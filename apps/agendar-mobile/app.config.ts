@@ -26,6 +26,8 @@ const config: ExpoConfig = {
   newArchEnabled: true,
   ios: {
     supportsTablet: false,
+    // Logo ampliado: iOS mostra o quadrado inteiro, o adaptive do Android dá zoom
+    icon: "./assets/ios-icon.png",
     bundleIdentifier,
     googleServicesFile: googleServicesFileIos,
     infoPlist: {
