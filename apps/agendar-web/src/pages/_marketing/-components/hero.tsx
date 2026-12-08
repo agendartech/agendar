@@ -264,7 +264,7 @@ export function Hero() {
                   className="bg-white hover:bg-gray-50 text-gray-900 h-auto px-3 py-1.5 lg:px-5 lg:py-3 rounded-lg lg:rounded-xl text-xs lg:text-sm font-semibold shadow-xl transition-all hover:shadow-2xl hover:scale-105 sm:w-auto lg:w-[170px]"
                 >
                   <a
-                    href="https://www.apple.com/app-store/"
+                    href="https://apps.apple.com/br/app/agendar/id6827653510"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-1.5 lg:gap-2"
