@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useSubscription } from "@/hooks/use-subscription"
+import { formatPrice } from "@/lib/utils"
 
 export function PlanExpiredWarning() {
   const navigate = useNavigate()
@@ -48,8 +49,8 @@ export function PlanExpiredWarning() {
             <div className="rounded-lg border bg-muted/50 p-4">
               <h3 className="mb-2 font-semibold">Último Plano Ativo:</h3>
               <p className="text-sm text-muted-foreground">
-                {currentSubscription.plan.name} - R${" "}
-                {currentSubscription.plan.price}
+                {currentSubscription.plan.name} -{" "}
+                {formatPrice(currentSubscription.plan.price)}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Status: {currentSubscription.status}

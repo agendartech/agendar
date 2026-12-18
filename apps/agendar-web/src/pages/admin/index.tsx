@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table"
 import { getPartners } from "@/http/admin/get-partners"
 import { requireAdminAuth } from "@/lib/admin-route-guards"
-import { cn } from "@/lib/utils"
+import { cn, formatPrice } from "@/lib/utils"
 
 function getTrialDaysRemaining(currentPeriodEnd: string): number {
   const endDate = new Date(currentPeriodEnd)
@@ -126,7 +126,7 @@ function AdminDashboard() {
                               {partner.subscription.plan.name}
                             </div>
                             <div className="text-muted-foreground text-xs">
-                              R$ {partner.subscription.plan.price}
+                              {formatPrice(partner.subscription.plan.price)}
                             </div>
                           </div>
                         ) : (

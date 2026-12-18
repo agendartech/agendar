@@ -164,7 +164,7 @@ function RouteComponent() {
                 <span className="text-sm">Valor</span>
               </div>
               <span className="font-semibold">
-                R$ {plan.price} /{" "}
+                {formatPrice(plan.price)} /{" "}
                 {plan.intervalMonth > 1 ? `${plan.intervalMonth} meses` : "mês"}
               </span>
             </div>
