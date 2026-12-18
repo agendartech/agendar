@@ -45,7 +45,11 @@ function RouteComponent() {
   const navigate = useNavigate()
 
   const { partner, isLoading: partnerIsLoading } = useAuth()
-  const { currentSubscription, hasActiveSubscription } = useSubscription()
+  const {
+    currentSubscription,
+    hasActiveSubscription,
+    isLoading: subscriptionIsLoading,
+  } = useSubscription()
 
   const { data: plan, isLoading: planIsLoading } = useQuery({
     queryKey: ["plan", planId],
@@ -94,7 +98,21 @@ function RouteComponent() {
   const isCurrentPlan =
     hasActiveSubscription && currentSubscription?.plan?.id === planId
 
-  if (partnerIsLoading || planIsLoading) {
+  // Teste grátis só vale se a conta ainda está em trial ativo.
+  // Espelha a API: se o trial já acabou, a cobrança é imediata.
+  const trialEndDate =
+    currentSubscription?.status === "trialing" &&
+    new Date(currentSubscription.currentPeriodEnd).getTime() > Date.now()
+      ? new Date(
+          Math.max(
+            new Date(currentSubscription.currentPeriodEnd).getTime(),
+            Date.now() + 48 * 60 * 60 * 1000
+          )
+        )
+      : null
+  const trialEndLabel = trialEndDate?.toLocaleDateString("pt-BR")
+
+  if (partnerIsLoading || planIsLoading || subscriptionIsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -146,10 +164,8 @@ function RouteComponent() {
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">{plan.name}</h3>
-            {plan.trialPeriodDays > 0 && (
-              <Badge variant="secondary">
-                {plan.trialPeriodDays} dias grátis
-              </Badge>
+            {trialEndLabel && (
+              <Badge variant="secondary">Teste grátis até {trialEndLabel}</Badge>
             )}
           </div>
 
@@ -169,13 +185,13 @@ function RouteComponent() {
               </span>
             </div>
 
-            {plan.trialPeriodDays > 0 && (
+            {trialEndLabel && (
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Gift className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">Período gratuito</span>
                 </div>
-                <span className="text-sm">{plan.trialPeriodDays} dias</span>
+                <span className="text-sm">até {trialEndLabel}</span>
               </div>
             )}
 
@@ -195,11 +211,11 @@ function RouteComponent() {
 
           <div className="flex items-center justify-between text-lg font-semibold">
             <span>Total hoje</span>
-            <span>R$ 0,00</span>
+            <span>{trialEndLabel ? "R$ 0,00" : formatPrice(plan.price)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {plan.trialPeriodDays > 0
-              ? `Você será cobrado ${formatPrice(plan.price)} após ${plan.trialPeriodDays} dias grátis.`
+            {trialEndLabel
+              ? `Você será cobrado ${formatPrice(plan.price)} em ${trialEndLabel}, quando o teste terminar.`
               : `Você será cobrado ${formatPrice(plan.price)} imediatamente.`}
           </p>
         </CardContent>
