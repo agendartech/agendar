@@ -4,7 +4,12 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { stripe } from "@/clients/stripe"
 import { db } from "@/db"
-import { partners, plans } from "@/db/schema"
+import {
+  partners,
+  plans,
+  subscriptionStatusEnum,
+  subscriptions,
+} from "@/db/schema"
 import { env } from "@/env"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
@@ -57,6 +62,27 @@ export async function createCheckoutSession(app: FastifyInstance) {
           throw new BadRequestError("Plan is not available")
         }
 
+        // Trial já iniciado no cadastro (sem cartão): a cobrança começa quando
+        // ele acabar, sem dar outro período grátis. Stripe exige ao menos 48h
+        // no futuro para trial_end.
+        const [currentSubscription] = await db
+          .select()
+          .from(subscriptions)
+          .where(eq(subscriptions.partnerId, partnerId))
+          .limit(1)
+
+        const now = Date.now()
+        const trialActive =
+          currentSubscription?.status === subscriptionStatusEnum.trialing &&
+          currentSubscription.currentPeriodEnd.getTime() > now
+
+        const trialEndMs = trialActive
+          ? Math.max(
+              currentSubscription.currentPeriodEnd.getTime(),
+              now + 48 * 60 * 60 * 1000
+            )
+          : undefined
+
         const session = await stripe.checkout.sessions.create({
           customer: partner.integrationPaymentId,
           mode: "subscription",
@@ -69,7 +95,7 @@ export async function createCheckoutSession(app: FastifyInstance) {
           success_url: `${env.FRONTEND_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${env.FRONTEND_URL}/checkout/cancel`,
           subscription_data: {
-            trial_period_days: plan.trialPeriodDays || undefined,
+            ...(trialEndMs ? { trial_end: Math.floor(trialEndMs / 1000) } : {}),
             metadata: {
               partnerId,
               planId,
