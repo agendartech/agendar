@@ -25,6 +25,7 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { createCheckoutSession } from "@/http/payments/create-checkout-session"
 import { createCustomerPortal } from "@/http/payments/create-customer-portal"
 import { getPlan } from "@/http/payments/get-plan"
+import { formatPrice } from "@/lib/utils"
 
 type CheckoutParams = {
   planId: string
@@ -198,8 +199,8 @@ function RouteComponent() {
           </div>
           <p className="text-xs text-muted-foreground">
             {plan.trialPeriodDays > 0
-              ? `Você será cobrado R$ ${plan.price} após ${plan.trialPeriodDays} dias.`
-              : `Você será cobrado R$ ${plan.price} imediatamente.`}
+              ? `Você será cobrado ${formatPrice(plan.price)} após ${plan.trialPeriodDays} dias grátis.`
+              : `Você será cobrado ${formatPrice(plan.price)} imediatamente.`}
           </p>
         </CardContent>
       </Card>

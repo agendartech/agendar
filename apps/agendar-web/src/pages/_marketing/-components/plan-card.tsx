@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { formatPrice } from "@/lib/utils"
 import type { Plan } from "@/lib/validations/plan"
 
 export function PlanCard({
@@ -30,6 +31,13 @@ export function PlanCard({
     return `${min} a ${max} profissionais`
   }
 
+  const periodLabel =
+    plan.intervalMonth === 1
+      ? "mês"
+      : plan.intervalMonth === 6
+        ? "semestre"
+        : "ano"
+
   return (
     <Card className="relative hover:shadow-lg transition-shadow duration-300">
       {getDiscountBadge(plan.intervalMonth) && (
@@ -46,15 +54,10 @@ export function PlanCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="text-center">
-          <div className="text-3xl font-bold text-primary">R$ {plan.price}</div>
-          <div className="text-sm text-muted-foreground">
-            por{" "}
-            {plan.intervalMonth === 1
-              ? "mês"
-              : plan.intervalMonth === 6
-                ? "semestre"
-                : "ano"}
+          <div className="text-3xl font-bold text-primary">
+            {formatPrice(plan.price)}
           </div>
+          <div className="text-sm text-muted-foreground">por {periodLabel}</div>
         </div>
 
         <div className="space-y-2">
@@ -69,7 +72,11 @@ export function PlanCard({
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Calendar className="h-4 w-4 text-blue-500" />
-            <span>{plan.trialPeriodDays} dias de teste grátis</span>
+            <span>
+              {plan.trialPeriodDays > 0
+                ? `${plan.trialPeriodDays} dias grátis, depois ${formatPrice(plan.price)} por ${periodLabel}`
+                : `Cobrança de ${formatPrice(plan.price)} por ${periodLabel}`}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Zap className="h-4 w-4 text-yellow-500" />
