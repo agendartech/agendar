@@ -11,6 +11,7 @@ import { UnauthorizedError } from "@/routes/_erros/unauthorized-error"
 const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "GET /establishments",
   "GET /establishments/appointments",
+  "GET /establishments/appointments/recent",
   "GET /services",
   "GET /check-bonus",
   "PATCH /partner/appointments/:id/cancel",

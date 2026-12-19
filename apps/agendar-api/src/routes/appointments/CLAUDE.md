@@ -40,8 +40,13 @@ endTime = startTime + service.durationInMinutes
 startTime < :newEndTime AND endTime > :newStartTime
 ```
 
-### Notificação Firebase
-Após criar, envia push notification ao estabelecimento (fire-and-forget).
+### Notificações (`utils/notify-new-appointment.ts`)
+Após criar (avulso ou com pacote), fire-and-forget:
+- Push FCM para o dono (token salvo com o id do partner) e para o profissional (id do employee)
+- WhatsApp de confirmação para o cliente (Z-API)
+
+O painel web avisa com som e notificação do navegador consultando
+`GET /establishments/appointments/recent` (últimas 24h; employee vê só os próprios).
 
 ## Completar Agendamento
 

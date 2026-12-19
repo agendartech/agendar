@@ -3,8 +3,6 @@ import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import { z } from "zod"
-import { messaging } from "@/clients/firebase"
-import { sendWhatsAppMessage } from "@/clients/zapi"
 import { db } from "@/db"
 import {
   appointments,
@@ -12,7 +10,6 @@ import {
   employeeServices,
   employees,
   establishments,
-  fcmTokens,
   services,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
@@ -22,6 +19,7 @@ import {
   lockEmployeeSchedule,
 } from "@/utils/appointment-conflicts"
 import { DateUtils } from "@/utils/get-date"
+import { notifyNewAppointment } from "@/utils/notify-new-appointment"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
 export async function createAppointment(app: FastifyInstance) {
@@ -136,56 +134,18 @@ export async function createAppointment(app: FastifyInstance) {
         // 🔥 envia resposta primeiro
         reply.status(201).send({ id: appointment.id })
 
-        const tokenRecord = await db.query.fcmTokens.findFirst({
-          where: eq(fcmTokens.userId, establishmentId),
-        })
-
-        if (tokenRecord) {
-          messaging
-            .send({
-              token: tokenRecord.token,
-              notification: {
-                title: `Novo agendamento em ${establishment.name}`,
-                body: `${customer.name} agendou ${service.name} para ${displayDate.short}.`,
-              },
-              data: {
-                establishmentId,
-                type: "new_appointment",
-                customerName: customer.name,
-                service: service.name,
-                date: appointment.date,
-              },
-            })
-            .catch(err => {
-              request.log.error(err, "Erro ao enviar notificação FCM")
-              console.error(err, "Erro ao enviar notificação FCM")
-            })
-        }
-
-        // 📱 Envia confirmação via WhatsApp para o cliente
-        if (customer.phoneNumber) {
-          const whatsappMessage = `✅ *Agendamento Confirmado!*
-
-Olá, ${customer.name}!
-
-Seu agendamento foi confirmado:
-
-📍 *${establishment.name}*
-💇 *Serviço:* ${service.name}
-👤 *Profissional:* ${employee?.name ?? "A definir"}
-📅 *Data:* ${displayDate.full}
-
-Qualquer dúvida, entre em contato conosco.
-
-_Mensagem automática - Agendar_`
-
-          sendWhatsAppMessage({
-            phone: customer.phoneNumber,
-            message: whatsappMessage,
-          }).catch(err => {
-            request.log.error(err, "Erro ao enviar WhatsApp")
-          })
-        }
+        // 🔔 avisa dono, profissional (push) e cliente (WhatsApp)
+        notifyNewAppointment(
+          {
+            appointmentId: appointment.id,
+            establishment,
+            employee: employee ? { id: employeeId, name: employee.name } : null,
+            customer,
+            serviceName: service.name,
+            when: displayDate.full,
+          },
+          request.log
+        )
       }
     )
   })

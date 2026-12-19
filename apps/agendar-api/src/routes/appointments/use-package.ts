@@ -7,17 +7,21 @@ import { db } from "@/db"
 import {
   appointments,
   customerServicePackages,
+  customers,
   employeeServices,
   employees,
+  establishments,
   packageItems,
   packages,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
 import {
   findScheduleConflict,
+  formatAppointmentDateTime,
   lockEmployeeSchedule,
 } from "@/utils/appointment-conflicts"
 import { DateUtils } from "@/utils/get-date"
+import { notifyNewAppointment } from "@/utils/notify-new-appointment"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
 export const createAppointmentSchema = z.object({
@@ -214,25 +218,54 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
             selectedPackage = newCustomerPackage
           }
 
-          await tx.insert(appointments).values({
-            employeeId,
-            serviceId,
-            customerId,
-            startTime: startDatetime,
-            endTime,
-            date: formattedDate,
-            establishmentId,
-            customerServicePackageId: selectedPackage.id,
-          })
+          const [created] = await tx
+            .insert(appointments)
+            .values({
+              employeeId,
+              serviceId,
+              customerId,
+              startTime: startDatetime,
+              endTime,
+              date: formattedDate,
+              establishmentId,
+              customerServicePackageId: selectedPackage.id,
+            })
+            .returning({ id: appointments.id })
 
-          return null
+          return { created }
         })
 
-        if (result) {
+        if (!("created" in result)) {
           return reply.status(result.status).send({ message: result.message })
         }
 
-        return reply.status(204).send()
+        reply.status(204).send()
+
+        // 🔔 avisa dono, profissional (push) e cliente (WhatsApp)
+        const [establishment, customer] = await Promise.all([
+          db.query.establishments.findFirst({
+            where: eq(establishments.id, establishmentId),
+            columns: { id: true, name: true, ownerId: true },
+          }),
+          db.query.customers.findFirst({
+            where: eq(customers.id, customerId),
+            columns: { name: true, phoneNumber: true },
+          }),
+        ])
+        if (establishment && customer && result.created) {
+          notifyNewAppointment(
+            {
+              appointmentId: result.created.id,
+              establishment,
+              employee: { id: employee.id, name: employee.name },
+              customer,
+              serviceName: employeeService.service.name,
+              when: formatAppointmentDateTime(date, startTime).full,
+              usingPackage: true,
+            },
+            request.log
+          )
+        }
       }
     )
   })
