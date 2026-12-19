@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify"
 import { getDailyRevenue } from "@/routes/dashboard/get-daily-revenue"
 import { getNetRevenue } from "@/routes/dashboard/get-net-revenue"
 import { listAppointments } from "@/routes/dashboard/list-appointments"
+import { listRecentAppointments } from "@/routes/dashboard/list-recent-appointments"
 import { getAppointmentsMetrics } from "./get-appointments-metrics"
 import { getAverageTicket } from "./get-average-ticket"
 import { getEmployeeCommission } from "./get-employee-commission"
@@ -14,6 +15,7 @@ import { getTopServices } from "./get-top-services"
 
 export async function dashboardRoutes(app: FastifyInstance) {
   await listAppointments(app)
+  await listRecentAppointments(app)
   await getDailyRevenue(app)
   await getNetRevenue(app)
   await getAverageTicket(app)

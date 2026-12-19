@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
 import { CustomerSearch } from "./customer-search"
+import { SaveToHomeScreen } from "./save-to-home-screen"
 
 export function EstablishmentHeader({
   establishment,
@@ -29,6 +30,11 @@ export function EstablishmentHeader({
       </div>
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
         <CustomerSearch slug={slug} compact />
+        <SaveToHomeScreen
+          slug={slug}
+          name={establishment.name}
+          logoUrl={establishment.logoUrl}
+        />
         <Button
           className="flex-1 sm:flex-none whitespace-nowrap"
           onClick={() => {

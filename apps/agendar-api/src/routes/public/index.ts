@@ -9,6 +9,7 @@ import { getServiceProfessionals } from "@/routes/public/get-service-professiona
 
 import { cancelAppointmentPublic } from "./cancel-appointment"
 import { getCustomerInfoByPhone } from "./get-customer-info-by-phone"
+import { getEstablishmentManifest } from "./get-establishment-manifest"
 import { getEstablishmentProfessionalById } from "./get-establishment-professional-by-id"
 import { getEstablishmentServiceById } from "./get-establishment-service-by-id"
 import { getPublicLoyaltyPrograms } from "./get-public-loyalty-programs"
@@ -28,4 +29,5 @@ export async function publicRoutes(app: FastifyInstance) {
   await getPublicLoyaltyPrograms(app)
   await getCustomerInfoByPhone(app)
   await cancelAppointmentPublic(app)
+  await getEstablishmentManifest(app)
 }

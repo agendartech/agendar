@@ -26,6 +26,8 @@ export interface CreateCustomerFormProps {
   serviceId?: string
   packageId?: string
   onPackageAvailable?: (hasPackage: boolean) => void
+  /** Dados já conhecidos (cliente lembrado no aparelho ou voltando do resumo). */
+  defaultValues?: Partial<CreateCustomerRequest>
 }
 
 export function CreateCustomerForm({
@@ -34,6 +36,7 @@ export function CreateCustomerForm({
   establishmentSlug,
   packageId,
   onPackageAvailable,
+  defaultValues,
 }: CreateCustomerFormProps) {
   const form = useForm<CreateCustomerRequest>({
     resolver: zodResolver(createCustomerSchema),
@@ -47,6 +50,7 @@ export function CreateCustomerForm({
       state: "",
       city: "",
       address: "",
+      ...defaultValues,
     },
   })
 
@@ -67,11 +71,13 @@ export function CreateCustomerForm({
       if (debounceRef.current) clearTimeout(debounceRef.current)
 
       debounceRef.current = setTimeout(async () => {
+        // Telefone novo responde 404: segue com o formulário em branco.
         const verified = await customerVerify(
           numbers,
           establishmentSlug,
           packageId
-        )
+        ).catch(() => null)
+        if (!verified) return
 
         const birthDate = formatIsoToDateBr(verified.birthDate ?? "")
 

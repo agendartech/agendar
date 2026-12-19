@@ -76,6 +76,14 @@ Axios configurado em `src/http/` com interceptors para:
 ### Rotas protegidas com `requirePartner`:
 Todas as rotas de gestão (dashboard, employees, services, categories, customers, packages, loyalty-programs, store) e suas sub-rotas
 
+## Avisos e link do cliente
+
+- `components/appointment-alerts.tsx`: no painel (dono e profissional), consulta `/establishments/appointments/recent` a cada 20s; agendamento novo toca som, mostra notificação do navegador e faixa laranja no topo
+- `lib/customer-session.ts`: "login automático" do cliente no link público. O telefone fica no `localStorage` por slug depois do primeiro agendamento ou consulta; no próximo agendamento a etapa "Seus dados" é pulada. "Não é você?" apaga
+- `lib/use-customer-appointment-watcher.ts`: com o link aberto, avisa o cliente quando o salão cancela, conclui ou marca horário
+- `$slug/-components/save-to-home-screen.tsx`: botão "Salvar no celular" (manifesto em `GET /public/:slug/manifest.webmanifest`)
+- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo
+
 ## Temas
 
 - Suporte a dark/light mode (`next-themes`)

@@ -16,6 +16,11 @@ import { createPublicCustomer } from "@/http/public/create-public-customer"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
 import { getPublicPackageById } from "@/http/public/get-public-package-by-id"
 import { getPublicServiceProfessionals } from "@/http/public/get-public-service-professionals"
+import {
+  forgetCustomer,
+  saveCustomer,
+  useRememberedCustomer,
+} from "@/lib/customer-session"
 import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { CalendarBooking } from "./calendar-booking"
@@ -57,6 +62,28 @@ export function SchedulingFromPackage({
   const [hasPackageAvailable, setHasPackageAvailable] = React.useState(false)
 
   const customerFormRef = React.useRef<any>(null)
+
+  // Login automático: cliente lembrado neste aparelho pula "Seus dados".
+  const remembered = useRememberedCustomer(slug, packageId)
+
+  function chooseTime(time: string | null) {
+    setSelectedTime(time)
+    if (!time) return
+    if (remembered.customer) {
+      setCustomerData(remembered.customer.data)
+      if (remembered.customer.hasPackageAvailable !== undefined)
+        setHasPackageAvailable(remembered.customer.hasPackageAvailable)
+      setStep("summary")
+      return
+    }
+    setStep("customer")
+  }
+
+  function notMe() {
+    forgetCustomer(slug)
+    setCustomerData(null)
+    setStep("customer")
+  }
 
   const { data: pkg, isLoading: packageLoading } = useQuery({
     queryKey: ["package", slug, packageId],
@@ -151,6 +178,10 @@ export function SchedulingFromPackage({
       }
 
       await createAppointmentWithPackageMutate(payload)
+      saveCustomer(slug, {
+        phone: customerData.phoneNumber ?? "",
+        name: customerData.name,
+      })
       setStep("success")
     } catch {
       toast.error("Falha ao criar o agendamento")
@@ -201,11 +232,7 @@ export function SchedulingFromPackage({
                   <div
                     className={`
                       flex items-center justify-center w-9 h-9 shrink-0 rounded-full border-2 transition-all
-                      ${
-                        isActive
-                          ? "border-primary bg-primary text-white"
-                          : ""
-                      }
+                      ${isActive ? "border-primary bg-primary text-white" : ""}
                       ${
                         isCompleted
                           ? "border-primary bg-primary/20 text-primary"
@@ -274,7 +301,10 @@ export function SchedulingFromPackage({
                         ? "border-primary bg-primary/5"
                         : "hover:border-primary/50"
                     }`}
-                    onClick={() => setSelectedProfessionalId(p.id)}
+                    onClick={() => {
+                      setSelectedProfessionalId(p.id)
+                      setStep("calendar")
+                    }}
                   >
                     {p.avatarUrl ? (
                       <img
@@ -307,7 +337,7 @@ export function SchedulingFromPackage({
               selectedDate={selectedDate}
               setSelectedDate={setSelectedDate}
               selectedTime={selectedTime}
-              setSelectedTime={setSelectedTime}
+              setSelectedTime={chooseTime}
             />
           )}
 
@@ -318,6 +348,7 @@ export function SchedulingFromPackage({
                 setStep("summary")
               }}
               formRef={customerFormRef}
+              defaultValues={customerData ?? remembered.customer?.data}
               establishmentSlug={establishment.slug}
               packageId={packageId}
               onPackageAvailable={setHasPackageAvailable}
@@ -349,6 +380,13 @@ export function SchedulingFromPackage({
                 <span className="font-medium">Telefone:</span>{" "}
                 {customerData?.phoneNumber}
               </p>
+              <button
+                type="button"
+                onClick={notMe}
+                className="cursor-pointer text-xs text-primary underline-offset-2 hover:underline"
+              >
+                Não é você? Trocar cliente
+              </button>
             </div>
           )}
 
@@ -426,7 +464,7 @@ export function SchedulingFromPackage({
                   onClick={handleConfirmBooking}
                   disabled={isPending || loading}
                 >
-                  {(isPending || loading) ? (
+                  {isPending || loading ? (
                     <Loader2 className="animate-spin w-4 h-4" />
                   ) : (
                     "Confirmar"

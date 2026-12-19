@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   AlertCircle,
+  Bell,
   Calendar,
   Loader2,
   Package,
@@ -36,7 +37,18 @@ import {
   type GetCustomerInfoByPhoneResponse,
 } from "@/http/customers/get-customer-info-by-phone"
 import { cancelAppointmentPublic } from "@/http/public/cancel-appointment-public"
+import { askPermission, canAskPermission } from "@/lib/browser-alerts"
+import {
+  firstName,
+  forgetCustomer,
+  saveCustomer,
+  useSavedCustomer,
+} from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
+import {
+  rememberAppointmentStatus,
+  useCustomerAppointmentWatcher,
+} from "@/lib/use-customer-appointment-watcher"
 import { cn } from "@/lib/utils"
 
 interface CustomerSearchProps {
@@ -62,6 +74,26 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
 
   const queryClient = useQueryClient()
 
+  // Login automático: cliente que já agendou ou consultou neste aparelho.
+  const savedCustomer = useSavedCustomer(slug)
+  const [askAlerts, setAskAlerts] = React.useState(canAskPermission)
+  useCustomerAppointmentWatcher(slug, compact ? savedCustomer : null)
+
+  function openSavedCustomer() {
+    if (!savedCustomer) return
+    lastSearchedPhoneRef.current = savedCustomer.phone
+    setPhoneNumber(maskPhone(savedCustomer.phone))
+    searchCustomerMutation.mutate(savedCustomer.phone)
+  }
+
+  function notMe() {
+    forgetCustomer(slug)
+    lastSearchedPhoneRef.current = null
+    setCustomerData(null)
+    setPhoneNumber("")
+    setIsModalOpen(false)
+  }
+
   const searchCustomerMutation = useMutation({
     mutationFn: async (phone: string) => {
       return await GetCustomerInfoByPhone({ slug, phone })
@@ -70,10 +102,19 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
       setCustomerData(data)
       setIsModalOpen(true)
       setError(null)
+      saveCustomer(slug, {
+        phone: data.customer.phoneNumber,
+        name: data.customer.name,
+      })
     },
-    onError: () => {
+    onError: (_error, phone) => {
       setCustomerData(null)
       lastSearchedPhoneRef.current = null
+      // Cliente lembrado que não existe mais no salão: volta a pedir o telefone.
+      if (savedCustomer?.phone === phone) {
+        forgetCustomer(slug)
+        toast.error("Não encontramos seu cadastro. Informe seu telefone.")
+      }
       setError("Cliente não encontrado. Verifique o número e tente novamente.")
     },
   })
@@ -88,7 +129,8 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
     }) => {
       return await cancelAppointmentPublic({ slug, id, phoneNumber })
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      rememberAppointmentStatus(slug, variables.id, "canceled")
       toast.success("Agendamento cancelado com sucesso!")
       setCancelDialogOpen(false)
       setAppointmentToCancel(null)
@@ -174,30 +216,73 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
   if (compact) {
     return (
       <>
-        <div className="relative flex-1 sm:min-w-[250px]">
-          <Input
-            placeholder="Consulta de agendamos, pacotes e fidelidade"
-            value={phoneNumber}
-            onChange={e => setPhoneNumber(maskPhone(e.target.value))}
-            className={cn("pr-9 h-10", error && "border-destructive")}
-            onKeyDown={e => {
-              if (e.key === "Enter") {
-                handleSearch()
-              }
-            }}
-          />
-          {searchCustomerMutation.isPending ? (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-          ) : (
+        {savedCustomer ? (
+          <div className="flex flex-1 items-center gap-2 sm:min-w-[250px]">
+            <Button
+              variant="outline"
+              className="h-10 flex-1 justify-start gap-2"
+              onClick={openSavedCustomer}
+              disabled={searchCustomerMutation.isPending}
+            >
+              {searchCustomerMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Calendar className="h-4 w-4" />
+              )}
+              <span className="truncate">
+                Olá, {firstName(savedCustomer.name) || "cliente"} · Meus
+                agendamentos
+              </span>
+            </Button>
+            {askAlerts && (
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 shrink-0"
+                title="Receber avisos do seu agendamento"
+                aria-label="Receber avisos do seu agendamento"
+                onClick={async () => {
+                  await askPermission()
+                  setAskAlerts(false)
+                }}
+              >
+                <Bell className="h-4 w-4" />
+              </Button>
+            )}
             <button
               type="button"
-              onClick={handleSearch}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-accent rounded-sm transition-colors"
+              onClick={notMe}
+              className="shrink-0 cursor-pointer text-xs text-muted-foreground underline-offset-2 hover:underline"
             >
-              <Search className="h-4 w-4 text-muted-foreground" />
+              Não é você?
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="relative flex-1 sm:min-w-[250px]">
+            <Input
+              placeholder="Consulta de agendamos, pacotes e fidelidade"
+              value={phoneNumber}
+              onChange={e => setPhoneNumber(maskPhone(e.target.value))}
+              className={cn("pr-9 h-10", error && "border-destructive")}
+              onKeyDown={e => {
+                if (e.key === "Enter") {
+                  handleSearch()
+                }
+              }}
+            />
+            {searchCustomerMutation.isPending ? (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+            ) : (
+              <button
+                type="button"
+                onClick={handleSearch}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-accent rounded-sm transition-colors"
+              >
+                <Search className="h-4 w-4 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        )}
 
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogContent

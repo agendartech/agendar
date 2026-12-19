@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router"
 import { AxiosError } from "axios"
 import React from "react"
+import { AppointmentAlerts } from "@/components/appointment-alerts"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -53,8 +54,7 @@ function RouteComponent() {
   }, [navigate, queryClient])
 
   const isEmployee = role === "employee"
-  const isLoading =
-    authIsLoading || (!isEmployee && subscriptionIsLoading)
+  const isLoading = authIsLoading || (!isEmployee && subscriptionIsLoading)
 
   if (isLoading) {
     return (
@@ -85,6 +85,7 @@ function RouteComponent() {
         </div>
       </SidebarInset>
       <WhatsAppButton />
+      <AppointmentAlerts />
     </SidebarProvider>
   )
 }

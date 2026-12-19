@@ -1,0 +1,75 @@
+import { eq } from "drizzle-orm"
+import type { FastifyInstance } from "fastify"
+import type { ZodTypeProvider } from "fastify-type-provider-zod"
+import z from "zod"
+import { db } from "@/db"
+import { establishments } from "@/db/schema"
+import { env } from "@/env"
+
+/** Nome que cabe embaixo do ícone: palavras inteiras até 20 letras. */
+export function shortName(name: string) {
+  if (name.length <= 20) return name
+  let short = ""
+  for (const word of name.split(/\s+/)) {
+    const next = short ? `${short} ${word}` : word
+    if (next.length > 20) break
+    short = next
+  }
+  return short || name.slice(0, 20)
+}
+
+/**
+ * Manifesto do app web de cada estabelecimento: permite ao cliente salvar o
+ * link de agendamento na tela inicial do celular, com o nome e a logo do salão.
+ */
+export async function getEstablishmentManifest(app: FastifyInstance) {
+  app.withTypeProvider<ZodTypeProvider>().get(
+    "/:slug/manifest.webmanifest",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Manifesto para salvar o link do salão no celular",
+        params: z.object({ slug: z.string() }),
+      },
+    },
+    async (request, reply) => {
+      const { slug } = request.params
+
+      const establishment = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, slug),
+        columns: { name: true, slug: true, logoUrl: true, about: true },
+      })
+
+      if (!establishment) {
+        return reply.status(404).send({ message: "Salão não encontrado" })
+      }
+
+      const web = env.FRONTEND_URL.replace(/\/+$/, "")
+      const start = `${web}/${establishment.slug}`
+      const icon = establishment.logoUrl || `${web}/agendar-logo.png`
+
+      return reply
+        .header("content-type", "application/manifest+json; charset=utf-8")
+        .header("cache-control", "public, max-age=300")
+        .send({
+          id: `/${establishment.slug}`,
+          name: establishment.name,
+          short_name: shortName(establishment.name),
+          description:
+            establishment.about ??
+            `Agende seu horário em ${establishment.name}`,
+          lang: "pt-BR",
+          start_url: start,
+          scope: `${start}`,
+          display: "standalone",
+          background_color: "#ffffff",
+          theme_color: "#ffffff",
+          icons: [192, 512].map(size => ({
+            src: icon,
+            sizes: `${size}x${size}`,
+            purpose: "any",
+          })),
+        })
+    }
+  )
+}
