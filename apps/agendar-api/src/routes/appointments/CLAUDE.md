@@ -20,9 +20,15 @@ type PaymentType = "pix" | "credit_card" | "debit_card" | "cash" | "package" | "
 
 ### Validações obrigatórias:
 1. **Funcionário presta o serviço** - Checa `employeeServices`
-2. **Sem conflito de horário** - Verifica overlap com agendamentos existentes
+2. **Sem conflito de horário** - Verifica overlap com agendamentos não cancelados
 3. **Sem bloqueio manual** - Verifica `employeeTimeBlocks`
 4. **Sem bloqueio recorrente** - Verifica `employeeRecurringBlocks` por dia da semana
+
+As checagens 2-4 ficam em `utils/appointment-conflicts.ts`
+(`findScheduleConflict`) e valem para `POST /appointments` e
+`POST /appointments/use-package`. Ambas rodam numa transação com
+`lockEmployeeSchedule` (advisory lock por profissional), o que impede duas
+reservas simultâneas no mesmo horário.
 
 ### Cálculo de horário:
 ```typescript
@@ -39,7 +45,8 @@ Após criar, envia push notification ao estabelecimento (fire-and-forget).
 
 ## Completar Agendamento
 
-Ao marcar como "completed", o sistema:
+Ao marcar como "completed", o sistema (numa transação, com a linha do
+agendamento travada via `FOR UPDATE`):
 
 1. **Se usou pacote** (`customerServicePackageId`):
    - Registra uso em `customerServicePackageUsages`
@@ -48,6 +55,10 @@ Ao marcar como "completed", o sistema:
 2. **Processa fidelidade**:
    - Se `paymentType === "loyalty"`: **deduz** `requiredPoints` do programa
    - Se outro pagamento: **adiciona** pontos conforme `loyaltyPointRules`
+
+Os efeitos acima só rodam na transição para "completed". Reenviar
+"completed" para um agendamento já concluído só atualiza os dados de
+pagamento.
 
 ## Agendamento com Pacote
 

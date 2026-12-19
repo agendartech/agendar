@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -18,6 +18,7 @@ import { customerLoyaltyPoints } from "@/db/schema/customer-loyalty-points"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import type { DbTransaction } from "@/utils/appointment-conflicts"
 
 export async function updateAppointmentStatus(app: FastifyInstance) {
   await app.register(async app => {
@@ -51,36 +52,46 @@ export async function updateAppointmentStatus(app: FastifyInstance) {
         const { id } = request.params
         const { status, paymentAmount, paymentNote, paymentType } = request.body
 
-        const appointment = await validateAppointment(
-          id,
-          establishmentId,
-          employeeId
-        )
-
-        validateStatusChange(appointment.status, status)
-
-        if (appointment.customerServicePackageId && status === "completed") {
-          await handlePackageUsageOnCompletion(
-            appointment.customerServicePackageId,
-            appointment.serviceId,
-            appointment.id
+        await db.transaction(async tx => {
+          // Trava a linha para que duas conclusões simultâneas não processem
+          // pacote/fidelidade em dobro.
+          const appointment = await validateAppointment(
+            tx,
+            id,
+            establishmentId,
+            employeeId
           )
-        }
 
-        // 4. Atualiza o agendamento no banco
-        await db
-          .update(appointments)
-          .set({ status, paymentAmount, paymentNote, paymentType })
-          .where(eq(appointments.id, id))
+          validateStatusChange(appointment.status, status)
 
-        // 5. Processa pontos de fidelidade se o agendamento foi completado
-        if (status === "completed") {
-          await handleLoyaltyPointsOnCompletion(
-            appointment.customerId,
-            appointment.serviceId,
-            paymentType
-          )
-        }
+          // Efeitos colaterais só na transição para "completed". Reenviar
+          // "completed" apenas atualiza os dados de pagamento.
+          const isCompleting =
+            status === "completed" && appointment.status !== "completed"
+
+          if (isCompleting && appointment.customerServicePackageId) {
+            await handlePackageUsageOnCompletion(
+              tx,
+              appointment.customerServicePackageId,
+              appointment.serviceId,
+              appointment.id
+            )
+          }
+
+          await tx
+            .update(appointments)
+            .set({ status, paymentAmount, paymentNote, paymentType })
+            .where(eq(appointments.id, id))
+
+          if (isCompleting) {
+            await handleLoyaltyPointsOnCompletion(
+              tx,
+              appointment.customerId,
+              appointment.serviceId,
+              paymentType
+            )
+          }
+        })
 
         return reply.status(204).send()
       }
@@ -93,10 +104,11 @@ export async function updateAppointmentStatus(app: FastifyInstance) {
  * Busca as regras de pontos do serviço e credita os pontos ao cliente
  */
 async function addLoyaltyPoints(
+  tx: DbTransaction,
   customerId: string,
   serviceId: string
 ): Promise<void> {
-  const [loyaltyService] = await db
+  const [loyaltyService] = await tx
     .select({
       programId: loyaltyPointRules.loyaltyProgramId,
       points: loyaltyPointRules.points,
@@ -110,7 +122,7 @@ async function addLoyaltyPoints(
 
   const { programId, points } = loyaltyService
 
-  const [existingPoints] = await db
+  const [existingPoints] = await tx
     .select()
     .from(customerLoyaltyPoints)
     .where(
@@ -122,15 +134,15 @@ async function addLoyaltyPoints(
 
   if (existingPoints) {
     // Cliente já tem pontos neste programa - adiciona mais pontos
-    await db
+    await tx
       .update(customerLoyaltyPoints)
       .set({
-        points: existingPoints.points + points,
+        points: sql`${customerLoyaltyPoints.points} + ${points}`,
       })
       .where(eq(customerLoyaltyPoints.id, existingPoints.id))
   } else {
     // Primeira vez do cliente neste programa - cria registro inicial
-    await db.insert(customerLoyaltyPoints).values({
+    await tx.insert(customerLoyaltyPoints).values({
       customerId,
       loyaltyProgramId: programId,
       points,
@@ -143,16 +155,17 @@ async function addLoyaltyPoints(
  * Subtrai os pontos necessários (requiredPoints) do programa de fidelidade
  */
 async function deductLoyaltyPoints(
+  tx: DbTransaction,
   customerId: string,
   serviceId: string
 ): Promise<void> {
-  const programIds = await db
+  const programIds = await tx
     .selectDistinctOn([loyaltyPointRules.loyaltyProgramId])
     .from(loyaltyPointRules)
     .where(eq(loyaltyPointRules.serviceId, serviceId))
 
   for (const { loyaltyProgramId } of programIds) {
-    const [customerPoints] = await db
+    const [customerPoints] = await tx
       .select()
       .from(customerLoyaltyPoints)
       .where(
@@ -166,7 +179,7 @@ async function deductLoyaltyPoints(
       continue
     }
 
-    const [program] = await db
+    const [program] = await tx
       .select()
       .from(loyaltyPrograms)
       .where(eq(loyaltyPrograms.id, loyaltyProgramId))
@@ -176,10 +189,10 @@ async function deductLoyaltyPoints(
     }
 
     // Subtrai os pontos necessários, garantindo que não fique negativo
-    await db
+    await tx
       .update(customerLoyaltyPoints)
       .set({
-        points: Math.max(0, customerPoints.points - program.requiredPoints),
+        points: sql`greatest(0, ${customerLoyaltyPoints.points} - ${program.requiredPoints})`,
       })
       .where(eq(customerLoyaltyPoints.id, customerPoints.id))
   }
@@ -191,16 +204,17 @@ async function deductLoyaltyPoints(
  * - Se pagamento for normal: adiciona pontos
  */
 async function handleLoyaltyPointsOnCompletion(
+  tx: DbTransaction,
   customerId: string,
   serviceId: string,
   paymentType: string
 ): Promise<void> {
   if (paymentType === "loyalty") {
     // Cliente pagou com fidelidade - DEDUZ pontos
-    await deductLoyaltyPoints(customerId, serviceId)
+    await deductLoyaltyPoints(tx, customerId, serviceId)
   } else {
     // Cliente pagou normalmente - ADICIONA pontos
-    await addLoyaltyPoints(customerId, serviceId)
+    await addLoyaltyPoints(tx, customerId, serviceId)
   }
 }
 
@@ -209,12 +223,13 @@ async function handleLoyaltyPointsOnCompletion(
  * Registra o uso e decrementa as sessões restantes do pacote
  */
 async function handlePackageUsageOnCompletion(
+  tx: DbTransaction,
   packageId: string,
   serviceId: string,
   appointmentId: string
 ): Promise<void> {
   // Registra o uso do pacote neste agendamento
-  await db.insert(customerServicePackageUsages).values({
+  await tx.insert(customerServicePackageUsages).values({
     customerServicePackageId: packageId,
     serviceId,
     appointmentId,
@@ -222,7 +237,7 @@ async function handlePackageUsageOnCompletion(
   })
 
   // Busca as sessões restantes do pacote
-  const [packageData] = await db
+  const [packageData] = await tx
     .select({
       remainingSessions: customerServicePackages.remainingSessions,
     })
@@ -234,10 +249,10 @@ async function handlePackageUsageOnCompletion(
   }
 
   // Decrementa as sessões restantes e marca como pago
-  await db
+  await tx
     .update(customerServicePackages)
     .set({
-      remainingSessions: Math.max(0, packageData.remainingSessions - 1),
+      remainingSessions: sql`greatest(0, ${customerServicePackages.remainingSessions} - 1)`,
       paid: true,
     })
     .where(eq(customerServicePackages.id, packageId))
@@ -247,11 +262,12 @@ async function handlePackageUsageOnCompletion(
  * Valida se o agendamento existe e pertence ao estabelecimento
  */
 async function validateAppointment(
+  tx: DbTransaction,
   appointmentId: string,
   establishmentId: string,
   employeeId?: string
 ) {
-  const [appointment] = await db
+  const [appointment] = await tx
     .select()
     .from(appointments)
     .where(
@@ -261,6 +277,7 @@ async function validateAppointment(
         employeeId ? eq(appointments.employeeId, employeeId) : undefined
       )
     )
+    .for("update")
 
   if (!appointment) {
     throw new BadRequestError("Agendamento não encontrado")

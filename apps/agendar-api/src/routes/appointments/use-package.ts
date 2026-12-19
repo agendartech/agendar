@@ -1,5 +1,5 @@
 import { addMinutes, format } from "date-fns"
-import { and, eq, gt, isNull, lt, or } from "drizzle-orm"
+import { and, eq, gt, isNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import { z } from "zod"
@@ -13,6 +13,10 @@ import {
   packages,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
+import {
+  findScheduleConflict,
+  lockEmployeeSchedule,
+} from "@/utils/appointment-conflicts"
 import { DateUtils } from "@/utils/get-date"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
@@ -39,6 +43,9 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
           response: {
             204: z.null(),
             400: z.object({
+              message: z.string(),
+            }),
+            409: z.object({
               message: z.string(),
             }),
           },
@@ -94,136 +101,136 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
         const startDatetime = DateUtils.combineDateAndTimeUTC(date, startTime)
         const endTime = addMinutes(startDatetime, duration)
 
-        const conflictingAppointment = await db
-          .select()
-          .from(appointments)
-          .where(
-            and(
-              eq(appointments.employeeId, employeeId),
-              eq(appointments.establishmentId, establishmentId),
-              lt(appointments.startTime, endTime),
-              gt(appointments.endTime, startDatetime),
-              eq(appointments.date, formattedDate)
-            )
-          )
-          .limit(1)
-          .then(res => res[0])
+        const result = await db.transaction(async tx => {
+          await lockEmployeeSchedule(tx, employeeId)
 
-        if (conflictingAppointment) {
-          return reply
-            .status(409)
-            .send({ message: "Já existe um agendamento neste horário" })
-        }
-
-        const validPackages = await db
-          .select({
-            id: customerServicePackages.id,
-            totalSessions: customerServicePackages.totalSessions,
-            servicePackageId: customerServicePackages.servicePackageId,
+          const conflict = await findScheduleConflict(tx, {
+            employeeId,
+            establishmentId,
+            start: startDatetime,
+            end: endTime,
           })
-          .from(customerServicePackages)
-          .innerJoin(
-            packages,
-            eq(packages.id, customerServicePackages.servicePackageId)
-          )
-          .innerJoin(packageItems, eq(packageItems.packageId, packages.id))
-          .where(
-            and(
-              eq(customerServicePackages.customerId, customerId),
-              gt(customerServicePackages.remainingSessions, 0),
-              eq(packageItems.serviceId, serviceId),
-              or(
-                isNull(customerServicePackages.expiresAt),
-                gt(customerServicePackages.expiresAt, new Date())
-              )
-            )
-          )
-          .orderBy(customerServicePackages.purchasedAt)
-
-        let selectedPackage = null
-        let packageIdForNewLink = null
-
-        // Busca um pacote que ainda tenha slots disponíveis para agendamento
-        for (const pkg of validPackages) {
-          // Guarda o packageId para criar um novo link se necessário
-          if (!packageIdForNewLink) {
-            packageIdForNewLink = pkg.servicePackageId
+          if (conflict) {
+            return { status: 409 as const, message: conflict }
           }
 
-          // Conta quantos agendamentos NÃO CANCELADOS já estão reservados com este pacote
-          const reservedAppointments = await db
-            .select()
-            .from(appointments)
+          const validPackages = await tx
+            .select({
+              id: customerServicePackages.id,
+              totalSessions: customerServicePackages.totalSessions,
+              servicePackageId: customerServicePackages.servicePackageId,
+            })
+            .from(customerServicePackages)
+            .innerJoin(
+              packages,
+              eq(packages.id, customerServicePackages.servicePackageId)
+            )
+            .innerJoin(packageItems, eq(packageItems.packageId, packages.id))
             .where(
               and(
-                eq(appointments.customerServicePackageId, pkg.id),
+                eq(customerServicePackages.customerId, customerId),
+                gt(customerServicePackages.remainingSessions, 0),
+                eq(packageItems.serviceId, serviceId),
                 or(
-                  eq(appointments.status, "scheduled"),
-                  eq(appointments.status, "completed")
+                  isNull(customerServicePackages.expiresAt),
+                  gt(customerServicePackages.expiresAt, new Date())
                 )
               )
             )
+            .orderBy(customerServicePackages.purchasedAt)
 
-          // Se ainda há slots disponíveis neste pacote, seleciona ele
-          if (reservedAppointments.length < pkg.totalSessions) {
-            selectedPackage = pkg
-            break
+          let selectedPackage = null
+          let packageIdForNewLink = null
+
+          // Busca um pacote que ainda tenha slots disponíveis para agendamento
+          for (const pkg of validPackages) {
+            // Guarda o packageId para criar um novo link se necessário
+            if (!packageIdForNewLink) {
+              packageIdForNewLink = pkg.servicePackageId
+            }
+
+            // Conta quantos agendamentos NÃO CANCELADOS já estão reservados com este pacote
+            const reservedAppointments = await tx
+              .select()
+              .from(appointments)
+              .where(
+                and(
+                  eq(appointments.customerServicePackageId, pkg.id),
+                  or(
+                    eq(appointments.status, "scheduled"),
+                    eq(appointments.status, "completed")
+                  )
+                )
+              )
+
+            // Se ainda há slots disponíveis neste pacote, seleciona ele
+            if (reservedAppointments.length < pkg.totalSessions) {
+              selectedPackage = pkg
+              break
+            }
           }
-        }
 
-        // Se nenhum pacote existente tem slots disponíveis, cria um novo link
-        if (!selectedPackage) {
-          if (!packageIdForNewLink) {
-            return reply
-              .status(400)
-              .send({ message: "No valid package available for this service." })
+          // Se nenhum pacote existente tem slots disponíveis, cria um novo link
+          if (!selectedPackage) {
+            if (!packageIdForNewLink) {
+              return {
+                status: 400 as const,
+                message: "No valid package available for this service.",
+              }
+            }
+
+            // Busca o package original para calcular totalSessions
+            const packageRecord = await tx.query.packages.findFirst({
+              where: eq(packages.id, packageIdForNewLink),
+              with: {
+                packageItems: true,
+              },
+            })
+
+            if (!packageRecord) {
+              return { status: 400 as const, message: "Package not found." }
+            }
+
+            const totalSessions = packageRecord.packageItems.reduce(
+              (total, item) => total + item.quantity,
+              0
+            )
+
+            // Cria um novo customerServicePackage
+            const [newCustomerPackage] = await tx
+              .insert(customerServicePackages)
+              .values({
+                customerId,
+                servicePackageId: packageIdForNewLink,
+                totalSessions,
+                remainingSessions: totalSessions,
+                paid: false,
+              })
+              .returning({
+                id: customerServicePackages.id,
+                totalSessions: customerServicePackages.totalSessions,
+              })
+
+            selectedPackage = newCustomerPackage
           }
 
-          // Busca o package original para calcular totalSessions
-          const packageRecord = await db.query.packages.findFirst({
-            where: eq(packages.id, packageIdForNewLink),
-            with: {
-              packageItems: true,
-            },
+          await tx.insert(appointments).values({
+            employeeId,
+            serviceId,
+            customerId,
+            startTime: startDatetime,
+            endTime,
+            date: formattedDate,
+            establishmentId,
+            customerServicePackageId: selectedPackage.id,
           })
 
-          if (!packageRecord) {
-            return reply.status(400).send({ message: "Package not found." })
-          }
-
-          const totalSessions = packageRecord.packageItems.reduce(
-            (total, item) => total + item.quantity,
-            0
-          )
-
-          // Cria um novo customerServicePackage
-          const [newCustomerPackage] = await db
-            .insert(customerServicePackages)
-            .values({
-              customerId,
-              servicePackageId: packageIdForNewLink,
-              totalSessions,
-              remainingSessions: totalSessions,
-              paid: false,
-            })
-            .returning({
-              id: customerServicePackages.id,
-              totalSessions: customerServicePackages.totalSessions,
-            })
-
-          selectedPackage = newCustomerPackage
-        }
-
-        await db.insert(appointments).values({
-          employeeId,
-          serviceId,
-          customerId,
-          startTime: startDatetime,
-          endTime,
-          date: formattedDate,
-          establishmentId,
-          customerServicePackageId: selectedPackage.id,
+          return null
         })
+
+        if (result) {
+          return reply.status(result.status).send({ message: result.message })
+        }
 
         return reply.status(204).send()
       }

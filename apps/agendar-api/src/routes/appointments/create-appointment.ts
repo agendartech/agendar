@@ -1,6 +1,5 @@
-import { addMinutes, format, isAfter, isBefore } from "date-fns"
-import { ptBR } from "date-fns/locale"
-import { and, eq, gt, lt } from "drizzle-orm"
+import { addMinutes, format } from "date-fns"
+import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import { z } from "zod"
@@ -10,15 +9,18 @@ import { db } from "@/db"
 import {
   appointments,
   customers,
-  employeeRecurringBlocks,
   employeeServices,
-  employeeTimeBlocks,
   employees,
   establishments,
   fcmTokens,
   services,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
+import {
+  findScheduleConflict,
+  formatAppointmentDateTime,
+  lockEmployeeSchedule,
+} from "@/utils/appointment-conflicts"
 import { DateUtils } from "@/utils/get-date"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
@@ -98,78 +100,38 @@ export async function createAppointment(app: FastifyInstance) {
         const startDatetime = DateUtils.combineDateAndTimeUTC(date, startTime)
         const endTime = addMinutes(startDatetime, duration)
 
-        const conflictingAppointment = await db
-          .select()
-          .from(appointments)
-          .where(
-            and(
-              eq(appointments.employeeId, employeeId),
-              eq(appointments.establishmentId, establishmentId),
-              lt(appointments.startTime, endTime),
-              gt(appointments.endTime, startDatetime),
-              eq(appointments.date, formattedDate)
-            )
-          )
-          .limit(1)
-          .then(res => res[0])
-        if (conflictingAppointment) {
-          return reply
-            .status(409)
-            .send({ message: "Já existe um agendamento neste horário" })
-        }
+        const result = await db.transaction(async tx => {
+          await lockEmployeeSchedule(tx, employeeId)
 
-        // 🔍 checa bloqueios manuais
-        const conflictingBlock = await db
-          .select()
-          .from(employeeTimeBlocks)
-          .where(
-            and(
-              eq(employeeTimeBlocks.employeeId, employeeId),
-              lt(employeeTimeBlocks.startsAt, endTime),
-              gt(employeeTimeBlocks.endsAt, startDatetime)
-            )
-          )
-          .limit(1)
-          .then(res => res[0])
-        if (conflictingBlock) {
-          return reply
-            .status(409)
-            .send({ message: "Horário bloqueado pelo funcionário" })
-        }
-
-        // 🔍 checa bloqueios recorrentes
-        const weekday = startDatetime.getDay()
-        const recurringBlocks = await db
-          .select()
-          .from(employeeRecurringBlocks)
-          .where(
-            and(
-              eq(employeeRecurringBlocks.employeeId, employeeId),
-              eq(employeeRecurringBlocks.weekday, weekday)
-            )
-          )
-        const hasRecurringConflict = recurringBlocks.some(_block => {
-          return isBefore(startTime, endTime) && isAfter(endTime, startDatetime)
-        })
-        if (hasRecurringConflict) {
-          return reply.status(409).send({
-            message: "Horário bloqueado recorrentemente pelo funcionário",
-          })
-        }
-
-        // ✅ cria agendamento
-        const [appointment] = await db
-          .insert(appointments)
-          .values({
+          const conflict = await findScheduleConflict(tx, {
             employeeId,
-            serviceId,
-            customerId,
-            startTime: startDatetime,
-            endTime,
-            date: formattedDate,
             establishmentId,
+            start: startDatetime,
+            end: endTime,
           })
-          .returning({ id: appointments.id, date: appointments.date })
+          if (conflict) return { conflict, appointment: null }
+
+          const [created] = await tx
+            .insert(appointments)
+            .values({
+              employeeId,
+              serviceId,
+              customerId,
+              startTime: startDatetime,
+              endTime,
+              date: formattedDate,
+              establishmentId,
+            })
+            .returning({ id: appointments.id, date: appointments.date })
+
+          return { conflict: null, appointment: created }
+        })
+
+        const { conflict, appointment } = result
+        if (conflict !== null) {
+          return reply.status(409).send({ message: conflict })
+        }
+        const displayDate = formatAppointmentDateTime(date, startTime)
 
         // 🔥 envia resposta primeiro
         reply.status(201).send({ id: appointment.id })
@@ -179,17 +141,12 @@ export async function createAppointment(app: FastifyInstance) {
         })
 
         if (tokenRecord) {
-          const appointmentDateFormatted = format(
-            appointment.date,
-            "dd/MM 'às' HH:mm",
-            { locale: ptBR }
-          )
           messaging
             .send({
               token: tokenRecord.token,
               notification: {
                 title: `Novo agendamento em ${establishment.name}`,
-                body: `${customer.name} agendou ${service.name} para ${appointmentDateFormatted}.`,
+                body: `${customer.name} agendou ${service.name} para ${displayDate.short}.`,
               },
               data: {
                 establishmentId,
@@ -207,11 +164,6 @@ export async function createAppointment(app: FastifyInstance) {
 
         // 📱 Envia confirmação via WhatsApp para o cliente
         if (customer.phoneNumber) {
-          const appointmentDate = format(
-            startDatetime,
-            "dd/MM/yyyy 'às' HH:mm",
-            { locale: ptBR }
-          )
           const whatsappMessage = `✅ *Agendamento Confirmado!*
 
 Olá, ${customer.name}!
@@ -221,7 +173,7 @@ Seu agendamento foi confirmado:
 📍 *${establishment.name}*
 💇 *Serviço:* ${service.name}
 👤 *Profissional:* ${employee?.name ?? "A definir"}
-📅 *Data:* ${appointmentDate}
+📅 *Data:* ${displayDate.full}
 
 Qualquer dúvida, entre em contato conosco.
 
