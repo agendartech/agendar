@@ -32,6 +32,7 @@ import { packagesRoutes } from "@/routes/packages"
 import { partnerRoutes } from "@/routes/partner"
 import { planRoutes } from "@/routes/plans"
 import { productsRoutes } from "@/routes/products"
+import { publicProductsRoutes } from "@/routes/products/public"
 import { productSalesRoutes } from "@/routes/products/sales"
 import { publicRoutes } from "@/routes/public"
 import { servicesRoutes } from "@/routes/services"
@@ -129,6 +130,7 @@ app.register(productsRoutes)
 app.register(productSalesRoutes)
 app.register(publicRoutes, { prefix: "/public" })
 app.register(publicClubRoutes, { prefix: "/public" })
+app.register(publicProductsRoutes, { prefix: "/public" })
 app.register(clubRoutes)
 app.register(cashRegisterRoutes)
 app.register(adminRoutes, { prefix: "/admin" })

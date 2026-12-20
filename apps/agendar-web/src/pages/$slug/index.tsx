@@ -19,6 +19,7 @@ import { getPublicLoyalties } from "@/http/public/get-public-loyalties"
 import { getPublicPackages } from "@/http/public/get-public-packages"
 import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
+import { getPublicProducts } from "@/http/public/products"
 import { useSavedCustomer } from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
@@ -26,8 +27,8 @@ import { EstablishmentClubList } from "./-components/establishment-club-list"
 import { EstablishmentFooter } from "./-components/establishment-footer"
 import { EstablishmentHeader } from "./-components/establishment-header"
 import { EstablishmentHeroBanner } from "./-components/establishment-hero-banner"
-import { EstablishmentLoyaltyProgramsList } from "./-components/establishment-loyalty-programs-list"
 import { EstablishmentPackagesList } from "./-components/establishment-package-list"
+import { EstablishmentProductsList } from "./-components/establishment-products-list"
 import { EstablishmentProfessionalsList } from "./-components/establishment-professionals-list"
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
@@ -95,6 +96,11 @@ function RouteComponent() {
   const { data: loyalties, isLoading: _loyaltiesIsLoading } = useQuery({
     queryKey: ["public", "loyalties", slug, savedCustomer?.phone ?? ""],
     queryFn: () => getPublicLoyalties(slug, savedCustomer?.phone),
+  })
+
+  const { data: products } = useQuery({
+    queryKey: ["public", "products", slug],
+    queryFn: () => getPublicProducts(slug),
   })
 
   const isLoading = professionalsIsLoading || servicesIsLoading
@@ -308,19 +314,19 @@ function RouteComponent() {
                   </button>
                 )}
 
-                {loyalties && loyalties?.length > 0 && (
+                {products && products.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setActiveTab("loyalties")}
+                    onClick={() => setActiveTab("products")}
                     className={cn(
                       "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
                       {
                         "text-foreground border-b-2 border-primary":
-                          activeTab === "loyalties",
+                          activeTab === "products",
                       }
                     )}
                   >
-                    Fidelidade
+                    Produtos
                   </button>
                 )}
               </div>
@@ -343,8 +349,8 @@ function RouteComponent() {
                 <EstablishmentClubList plans={clubPlans ?? []} />
               )}
 
-              {activeTab === "loyalties" && (
-                <EstablishmentLoyaltyProgramsList programs={loyalties ?? []} />
+              {activeTab === "products" && (
+                <EstablishmentProductsList products={products ?? []} />
               )}
             </div>
             <EstablishmentSidebar establishment={establishment} />

@@ -18,6 +18,9 @@ do cliente.
 | `GET /products/sales/open?customerId=` | dono e profissional | Itens lançados na comanda e ainda não pagos |
 | `DELETE /products/sales/:id` | dono e profissional | Tira item não pago da comanda e devolve ao estoque |
 | `POST /products/sales/pay` | dono e profissional | Recebe no balcão tudo que está em aberto do cliente |
+| `GET /public/:slug/products` | link público | Produtos ativos com estoque, para o cliente |
+| `GET /public/:slug/products/tab?phone=` | link público | Itens em aberto na comanda do cliente |
+| `POST /public/:slug/products/tab` | link público | Cliente lança produtos na própria comanda (nome + celular; cria o cliente se não existir) |
 
 Preço e custo trafegam em centavos (`"3500"`) e ficam em reais no banco, como
 em `services`.
@@ -38,3 +41,5 @@ em `services`.
 - `product_sales.sale_date` é o dia da comanda; os relatórios filtram por ele
   (`GET /establishments/product-sales`).
 - Foto opcional em `products.image` (URL do Firebase Storage, enviada pelo painel), devolvida também em `for-sale` para a comanda.
+- No link público (`public.ts`) o cliente lança os produtos como `paid=false`,
+  sem profissional (`employee_id` null); o salão recebe na comanda ou no caixa.
