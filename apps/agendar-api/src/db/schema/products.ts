@@ -9,10 +9,11 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { appointments, paymentTypeEnum } from "@/db/schema/appointments"
+import { appointments } from "@/db/schema/appointments"
 import { customers } from "@/db/schema/customers"
 import { employees } from "@/db/schema/employees"
 import { establishments } from "@/db/schema/establishments"
+import { paymentTypeEnum } from "@/db/schema/payment-type"
 import { lifecycleDates } from "@/db/schema/utils"
 
 /** Produtos que o salão vende no balcão (shampoo, pomada, etc). */
