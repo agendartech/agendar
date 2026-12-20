@@ -1,8 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { addDays, format, isSameDay, parseISO } from "date-fns"
+import {
+  addDays,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  isSameDay,
+  parseISO,
+  startOfMonth,
+} from "date-fns"
+import { ptBR } from "date-fns/locale"
 import {
   CalendarDays,
+  CalendarRange,
   MessageCircle,
   Plus,
   RefreshCw,
@@ -32,6 +42,8 @@ import { CheckinDialog } from "../-components/checkin-dialog"
 import { TabDialog } from "../-components/tab-dialog"
 
 const LIVE_REFRESH_MS = 10_000
+/** Período máximo de uma consulta, para a lista não ficar enorme. */
+const MAX_RANGE_DAYS = 62
 
 type StatusFilter = "scheduled" | "completed" | "canceled" | "all"
 
@@ -119,6 +131,8 @@ function RouteComponent() {
   const today = ymd(new Date())
   const [filters, setFilters] = useQueryStates({
     day: parseAsString.withDefault(today),
+    // Com "to" preenchido a agenda mostra o período de "day" até "to".
+    to: parseAsString,
     status: parseAsString.withDefault("scheduled"),
     employeeId: parseAsString,
     q: parseAsString,
@@ -126,6 +140,9 @@ function RouteComponent() {
   const [searching, setSearching] = React.useState(!!filters.q)
   const status = filters.status as StatusFilter
   const employeeId = isEmployee ? employee?.id : filters.employeeId
+  const isRange = !!filters.to
+  const endDay =
+    filters.to && filters.to >= filters.day ? filters.to : filters.day
 
   // Agenda ao vivo: busca o dia todo de novo a cada 10s (e ao voltar para a
   // aba); status, profissional e busca filtram aqui, então as contagens dos
@@ -133,12 +150,12 @@ function RouteComponent() {
   const { data, isLoading, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: [
       "appointments",
-      { day: filters.day, employeeId: employeeId ?? null },
+      { day: filters.day, to: endDay, employeeId: employeeId ?? null },
     ],
     queryFn: () =>
       getAppointments({
         startDate: filters.day,
-        endDate: filters.day,
+        endDate: endDay,
         perPage: SHOW_ALL,
         ...(employeeId && { employeeId }),
       }),
@@ -185,7 +202,7 @@ function RouteComponent() {
 
   const selectedDay = parseISO(filters.day)
   const days = Array.from({ length: 15 }, (_, i) => addDays(new Date(), i - 2))
-  const isToday = filters.day === today
+  const isToday = !isRange && filters.day === today
   const now = new Date()
   const nowIndex = isToday ? list.findIndex(a => new Date(a.endTime) > now) : -1
 
@@ -236,49 +253,69 @@ function RouteComponent() {
           />
         )}
 
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {days.map(day => {
-            const selected = isSameDay(day, selectedDay)
-            const label = isSameDay(day, new Date())
-              ? "Hoje"
-              : WEEKDAYS[day.getDay()]
-            return (
-              <button
-                key={ymd(day)}
-                type="button"
-                onClick={() => setFilters({ day: ymd(day) })}
-                className={cn(
-                  "flex min-w-13 shrink-0 cursor-pointer flex-col items-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
-                  selected &&
-                    "border-primary bg-primary text-primary-foreground/80"
-                )}
-              >
-                {label}
-                <span
+        {isRange ? (
+          <RangePicker
+            from={filters.day}
+            to={endDay}
+            onChange={(from, to) => setFilters({ day: from, to })}
+            onClose={() => setFilters({ to: null })}
+          />
+        ) : (
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            {days.map(day => {
+              const selected = isSameDay(day, selectedDay)
+              const label = isSameDay(day, new Date())
+                ? "Hoje"
+                : WEEKDAYS[day.getDay()]
+              return (
+                <button
+                  key={ymd(day)}
+                  type="button"
+                  onClick={() => setFilters({ day: ymd(day) })}
                   className={cn(
-                    "text-lg font-bold leading-tight text-foreground",
-                    selected && "text-primary-foreground"
+                    "flex min-w-13 shrink-0 cursor-pointer flex-col items-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
+                    selected &&
+                      "border-primary bg-primary text-primary-foreground/80"
                   )}
                 >
-                  {format(day, "dd")}
-                </span>
-              </button>
-            )
-          })}
-          <label className="relative flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground">
-            <CalendarDays className="size-5 text-foreground" />
-            Outra
-            <input
-              type="date"
-              aria-label="Escolher outra data"
-              className="absolute inset-0 cursor-pointer opacity-0"
-              value={filters.day}
-              onChange={event =>
-                event.target.value && setFilters({ day: event.target.value })
-              }
-            />
-          </label>
-        </div>
+                  {label}
+                  <span
+                    className={cn(
+                      "text-lg font-bold leading-tight text-foreground",
+                      selected && "text-primary-foreground"
+                    )}
+                  >
+                    {format(day, "dd")}
+                  </span>
+                </button>
+              )
+            })}
+            <label className="relative flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground">
+              <CalendarDays className="size-5 text-foreground" />
+              Outra
+              <input
+                type="date"
+                aria-label="Escolher outra data"
+                className="absolute inset-0 cursor-pointer opacity-0"
+                value={filters.day}
+                onChange={event =>
+                  event.target.value && setFilters({ day: event.target.value })
+                }
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setFilters({ to: ymd(addDays(selectedDay, 6)) })}
+              className={cn(
+                "flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
+                isRange && "border-primary bg-primary/10 text-primary"
+              )}
+            >
+              <CalendarRange className="size-5" />
+              Período
+            </button>
+          </div>
+        )}
 
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
           {STATUS_CHIPS.map(chip => (
@@ -329,12 +366,32 @@ function RouteComponent() {
         ) : list.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
             {status === "scheduled"
-              ? "Nenhum atendimento a fazer neste dia."
+              ? isRange
+                ? "Nenhum atendimento a fazer neste período."
+                : "Nenhum atendimento a fazer neste dia."
               : "Nenhum agendamento aqui."}
           </p>
         ) : (
           list.map((appointment, index) => (
             <React.Fragment key={appointment.id}>
+              {isRange &&
+                (index === 0 ||
+                  !isSameDay(
+                    parseISO(list[index - 1].startTime),
+                    parseISO(appointment.startTime)
+                  )) && (
+                  <DayHeader
+                    date={new Date(appointment.startTime)}
+                    count={
+                      list.filter(a =>
+                        isSameDay(
+                          parseISO(a.startTime),
+                          parseISO(appointment.startTime)
+                        )
+                      ).length
+                    }
+                  />
+                )}
               {index === nowIndex && <NowLine />}
               <AppointmentCard
                 appointment={appointment}
@@ -394,6 +451,106 @@ function Summary({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** Escolha do período: datas De/Até e atalhos. */
+function RangePicker({
+  from,
+  to,
+  onChange,
+  onClose,
+}: {
+  from: string
+  to: string
+  onChange: (from: string, to: string) => void
+  onClose: () => void
+}) {
+  const now = new Date()
+  const set = (nextFrom: string, nextTo: string) => {
+    if (!nextFrom || !nextTo) return
+    let end = nextTo < nextFrom ? nextFrom : nextTo
+    if (
+      differenceInCalendarDays(parseISO(end), parseISO(nextFrom)) >
+      MAX_RANGE_DAYS
+    )
+      end = ymd(addDays(parseISO(nextFrom), MAX_RANGE_DAYS))
+    onChange(nextFrom, end)
+  }
+  const presets = [
+    { label: "Próx. 7 dias", from: ymd(now), to: ymd(addDays(now, 6)) },
+    { label: "Últimos 7 dias", from: ymd(addDays(now, -6)), to: ymd(now) },
+    {
+      label: "Este mês",
+      from: ymd(startOfMonth(now)),
+      to: ymd(endOfMonth(now)),
+    },
+  ]
+  return (
+    <div className="space-y-2 rounded-xl border bg-background p-3">
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <CalendarRange className="size-4" /> Período
+        </p>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          <X className="size-4" /> Voltar para o dia
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <label
+          htmlFor="agenda-range-from"
+          className="space-y-1 text-xs text-muted-foreground"
+        >
+          De
+          <Input
+            id="agenda-range-from"
+            type="date"
+            value={from}
+            onChange={event => set(event.target.value, to)}
+          />
+        </label>
+        <label
+          htmlFor="agenda-range-to"
+          className="space-y-1 text-xs text-muted-foreground"
+        >
+          Até
+          <Input
+            id="agenda-range-to"
+            type="date"
+            value={to}
+            min={from}
+            onChange={event => set(from, event.target.value)}
+          />
+        </label>
+      </div>
+      <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3">
+        {presets.map(preset => (
+          <Chip
+            key={preset.label}
+            active={preset.from === from && preset.to === to}
+            onClick={() => set(preset.from, preset.to)}
+          >
+            {preset.label}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function DayHeader({ date, count }: { date: Date; count: number }) {
+  const label = isSameDay(date, new Date())
+    ? "Hoje"
+    : format(date, "EEEE", { locale: ptBR }).replace(/^./, c => c.toUpperCase())
+  return (
+    <div className="flex items-baseline justify-between pt-2 text-sm">
+      <span className="font-semibold">
+        {label}, {format(date, "dd/MM")}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {count} {count === 1 ? "agendamento" : "agendamentos"}
+      </span>
+    </div>
+  )
+}
+
 function NowLine() {
   return (
     <div className="flex items-center gap-2 text-[11px] font-semibold text-red-600">
@@ -428,41 +585,50 @@ function AppointmentCard({
       )}
     >
       <span className={cn("w-1.5 shrink-0", style.bar)} />
-      <div className="w-16 shrink-0 pl-3 pt-3">
-        <p className="text-base font-bold leading-tight">
-          {format(start, "HH:mm")}
-        </p>
-        <p className="text-[11px] text-muted-foreground">{minutes} min</p>
-      </div>
-      <div className="min-w-0 flex-1 py-3 pr-3">
-        <p className="truncate font-semibold">{appointment.customer.name}</p>
-        <p className="truncate text-sm text-muted-foreground">
-          {appointment.service.name}
-          {appointment.package
-            ? ` · 📦 ${appointment.package.name}`
-            : value > 0
-              ? ` · ${brl(value)}`
-              : ""}
-        </p>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5 text-xs">
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: appointment.professional.color }}
-            />
-            <span className="truncate">{appointment.professional.name}</span>
-          </span>
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-              style.badge
-            )}
-          >
-            {style.label}
-          </span>
+      <div className="min-w-0 flex-1 p-3">
+        {/* Horário centralizado na altura do nome, serviço e profissional. */}
+        <div className="flex items-center gap-3">
+          <div className="flex w-16 shrink-0 flex-col items-center justify-center self-stretch rounded-xl bg-muted/60 py-2 text-center">
+            <p className="text-lg font-bold leading-tight">
+              {format(start, "HH:mm")}
+            </p>
+            <p className="text-[11px] text-muted-foreground">{minutes} min</p>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">
+              {appointment.customer.name}
+            </p>
+            <p className="truncate text-sm text-muted-foreground">
+              {appointment.service.name}
+              {appointment.package
+                ? ` · 📦 ${appointment.package.name}`
+                : value > 0
+                  ? ` · ${brl(value)}`
+                  : ""}
+            </p>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5 text-xs">
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: appointment.professional.color }}
+                />
+                <span className="truncate">
+                  {appointment.professional.name}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                  style.badge
+                )}
+              >
+                {style.label}
+              </span>
+            </div>
+          </div>
         </div>
         {appointment.status === "scheduled" && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             <TabDialog data={appointment} onSuccess={onChange} />
             <CheckinDialog
               data={appointment}
