@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify"
 
 import { cancelAppointment } from "@/routes/appointments/cancel-appointment"
+import { closeTab } from "@/routes/appointments/close-tab"
 import { createAppointment } from "@/routes/appointments/create-appointment"
 import { createCustomerPackageService } from "@/routes/appointments/create-customer-package-service"
 import { updateAppointmentStatus } from "@/routes/appointments/update-appointment-status"
@@ -12,4 +13,5 @@ export async function appointmentsRoutes(app: FastifyInstance) {
   await createCustomerPackageService(app)
   await updateAppointmentStatus(app)
   await cancelAppointment(app)
+  await closeTab(app)
 }

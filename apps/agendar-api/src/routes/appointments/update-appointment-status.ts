@@ -52,51 +52,85 @@ export async function updateAppointmentStatus(app: FastifyInstance) {
         const { id } = request.params
         const { status, paymentAmount, paymentNote, paymentType } = request.body
 
-        await db.transaction(async tx => {
-          // Trava a linha para que duas conclusões simultâneas não processem
-          // pacote/fidelidade em dobro.
-          const appointment = await validateAppointment(
-            tx,
-            id,
+        await db.transaction(tx =>
+          completeOrUpdateAppointment(tx, {
+            appointmentId: id,
             establishmentId,
-            employeeId
-          )
-
-          validateStatusChange(appointment.status, status)
-
-          // Efeitos colaterais só na transição para "completed". Reenviar
-          // "completed" apenas atualiza os dados de pagamento.
-          const isCompleting =
-            status === "completed" && appointment.status !== "completed"
-
-          if (isCompleting && appointment.customerServicePackageId) {
-            await handlePackageUsageOnCompletion(
-              tx,
-              appointment.customerServicePackageId,
-              appointment.serviceId,
-              appointment.id
-            )
-          }
-
-          await tx
-            .update(appointments)
-            .set({ status, paymentAmount, paymentNote, paymentType })
-            .where(eq(appointments.id, id))
-
-          if (isCompleting) {
-            await handleLoyaltyPointsOnCompletion(
-              tx,
-              appointment.customerId,
-              appointment.serviceId,
-              paymentType
-            )
-          }
-        })
+            employeeId,
+            status,
+            paymentAmount,
+            paymentNote,
+            paymentType,
+          })
+        )
 
         return reply.status(204).send()
       }
     )
   })
+}
+
+type PaymentType = (typeof paymentTypeValues)[number]
+
+/**
+ * Muda o status de um agendamento dentro de uma transação. Na transição para
+ * "completed" processa pacote e fidelidade. Usado também pela comanda.
+ */
+export async function completeOrUpdateAppointment(
+  tx: DbTransaction,
+  input: {
+    appointmentId: string
+    establishmentId: string
+    employeeId?: string
+    status: (typeof appointmentStatusValues)[number]
+    paymentType: PaymentType
+    paymentAmount: string
+    paymentNote?: string
+  }
+) {
+  const { appointmentId, status, paymentAmount, paymentNote, paymentType } =
+    input
+
+  // Trava a linha para que duas conclusões simultâneas não processem
+  // pacote/fidelidade em dobro.
+  const appointment = await validateAppointment(
+    tx,
+    appointmentId,
+    input.establishmentId,
+    input.employeeId
+  )
+
+  validateStatusChange(appointment.status, status)
+
+  // Efeitos colaterais só na transição para "completed". Reenviar
+  // "completed" apenas atualiza os dados de pagamento.
+  const isCompleting =
+    status === "completed" && appointment.status !== "completed"
+
+  if (isCompleting && appointment.customerServicePackageId) {
+    await handlePackageUsageOnCompletion(
+      tx,
+      appointment.customerServicePackageId,
+      appointment.serviceId,
+      appointment.id
+    )
+  }
+
+  await tx
+    .update(appointments)
+    .set({ status, paymentAmount, paymentNote, paymentType })
+    .where(eq(appointments.id, appointmentId))
+
+  if (isCompleting) {
+    await handleLoyaltyPointsOnCompletion(
+      tx,
+      appointment.customerId,
+      appointment.serviceId,
+      paymentType
+    )
+  }
+
+  return appointment
 }
 
 /**

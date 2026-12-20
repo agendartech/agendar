@@ -89,6 +89,16 @@ function RouteComponent() {
 
   const isLoading = professionalsIsLoading || servicesIsLoading
 
+  // "Fazer novo agendamento" volta com #servicos: rola até a lista de
+  // serviços para o cliente escolher o próximo.
+  React.useEffect(() => {
+    if (isLoading || window.location.hash !== "#servicos") return
+    setActiveTab("services")
+    document
+      .getElementById("tabs")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [isLoading])
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex-1 w-full flex justify-center items-center">
