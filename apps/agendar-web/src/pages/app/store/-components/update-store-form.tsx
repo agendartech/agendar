@@ -343,7 +343,7 @@ export function UpdateStoreForm({
             name="experienceTime"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tempo de experiência</FormLabel>
+                <FormLabel>Anos de experiência</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
