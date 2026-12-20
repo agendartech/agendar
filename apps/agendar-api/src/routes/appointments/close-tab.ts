@@ -118,6 +118,7 @@ export async function closeTab(app: FastifyInstance) {
               .update(productSales)
               .set({
                 paid: true,
+                paidAt: new Date(),
                 paymentType: productPaymentType,
                 appointmentId: items[0].appointmentId,
                 ...(saleDate && { saleDate }),

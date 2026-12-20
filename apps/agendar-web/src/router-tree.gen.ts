@@ -39,6 +39,7 @@ import { Route as AppDashboardIndexRouteImport } from './pages/app/dashboard/ind
 import { Route as AppCustomersIndexRouteImport } from './pages/app/customers/index'
 import { Route as AppClubIndexRouteImport } from './pages/app/club/index'
 import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/index'
+import { Route as AppCashRegisterIndexRouteImport } from './pages/app/cash-register/index'
 import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
@@ -205,6 +206,11 @@ const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
   path: '/categories/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppCashRegisterIndexRoute = AppCashRegisterIndexRouteImport.update({
+  id: '/cash-register/',
+  path: '/cash-register/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppAgendaIndexRoute = AppAgendaIndexRouteImport.update({
   id: '/agenda/',
   path: '/agenda/',
@@ -315,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
+  '/app/cash-register/': typeof AppCashRegisterIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
   '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
@@ -358,6 +365,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
   '/app/agenda': typeof AppAgendaIndexRoute
+  '/app/cash-register': typeof AppCashRegisterIndexRoute
   '/app/categories': typeof AppCategoriesIndexRoute
   '/app/club': typeof AppClubIndexRoute
   '/app/customers': typeof AppCustomersIndexRoute
@@ -407,6 +415,7 @@ export interface FileRoutesById {
   '/admin/_public/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
+  '/app/cash-register/': typeof AppCashRegisterIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
   '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/$slug/scheduling/'
     | '/app/agenda/'
+    | '/app/cash-register/'
     | '/app/categories/'
     | '/app/club/'
     | '/app/customers/'
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/$slug/scheduling'
     | '/app/agenda'
+    | '/app/cash-register'
     | '/app/categories'
     | '/app/club'
     | '/app/customers'
@@ -547,6 +558,7 @@ export interface FileRouteTypes {
     | '/admin/_public/login'
     | '/$slug/scheduling/'
     | '/app/agenda/'
+    | '/app/cash-register/'
     | '/app/categories/'
     | '/app/club/'
     | '/app/customers/'
@@ -795,6 +807,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/cash-register/': {
+      id: '/app/cash-register/'
+      path: '/cash-register'
+      fullPath: '/app/cash-register/'
+      preLoaderRoute: typeof AppCashRegisterIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/agenda/': {
       id: '/app/agenda/'
       path: '/agenda'
@@ -963,6 +982,7 @@ const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(
 interface AppLayoutRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppAgendaIndexRoute: typeof AppAgendaIndexRoute
+  AppCashRegisterIndexRoute: typeof AppCashRegisterIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppClubIndexRoute: typeof AppClubIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
@@ -992,6 +1012,7 @@ interface AppLayoutRouteChildren {
 const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppAgendaIndexRoute: AppAgendaIndexRoute,
+  AppCashRegisterIndexRoute: AppCashRegisterIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppClubIndexRoute: AppClubIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,

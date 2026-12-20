@@ -179,7 +179,14 @@ export async function completeOrUpdateAppointment(
 
   await tx
     .update(appointments)
-    .set({ status, paymentAmount, paymentNote, paymentType, commissionBase })
+    .set({
+      status,
+      paymentAmount,
+      paymentNote,
+      paymentType,
+      commissionBase,
+      ...(isCompleting && { completedAt: new Date() }),
+    })
     .where(eq(appointments.id, appointmentId))
 
   if (isCompleting) {
