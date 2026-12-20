@@ -77,14 +77,6 @@ const STATUS_STYLE: Record<
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 const ymd = (date: Date) => format(date, "yyyy-MM-dd")
-const brl = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-
-/** Valor do atendimento em reais (pacote pago antes não entra). */
-function amountOf(appointment: Appointment) {
-  if (appointment.package?.paid) return 0
-  return Number(appointment.package?.price ?? appointment.service.servicePrice)
-}
 
 /** Selo "Ao vivo" com a hora da última atualização. */
 function LiveBadge({ updatedAt }: { updatedAt: number }) {
@@ -114,7 +106,7 @@ export const Route = createFileRoute("/app/agenda/")({
 })
 
 /**
- * Agenda do dia em cartões: faixa de dias, filtros em botões, resumo do dia
+ * Agenda do dia em cartões: faixa de dias, filtros em botões (sem valores em R$)
  * e ações no próprio cartão. Os concluídos ficam fora da lista padrão ("A
  * atender") e aparecem no botão "Concluídos". Atualiza sozinha (ao vivo).
  */
@@ -146,7 +138,7 @@ function RouteComponent() {
 
   // Agenda ao vivo: busca o dia todo de novo a cada 10s (e ao voltar para a
   // aba); status, profissional e busca filtram aqui, então as contagens dos
-  // botões e o resumo saem da mesma lista.
+  // botões saem da mesma lista.
   const { data, isLoading, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: [
       "appointments",
@@ -188,11 +180,6 @@ function RouteComponent() {
     canceled: dayList.filter(a => a.status === "canceled").length,
     all: dayList.length,
   }
-  const active = dayList.filter(a => a.status !== "canceled")
-  const expected = active.reduce((sum, a) => sum + amountOf(a), 0)
-  const done = dayList
-    .filter(a => a.status === "completed")
-    .reduce((sum, a) => sum + amountOf(a), 0)
 
   const list =
     status === "all" ? dayList : dayList.filter(a => a.status === status)
@@ -354,13 +341,7 @@ function RouteComponent() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 px-4 py-3">
-        <Summary label="Atendimentos" value={String(active.length)} />
-        <Summary label="Previsto" value={brl(expected)} />
-        <Summary label="Concluído" value={brl(done)} />
-      </div>
-
-      <div className="space-y-2.5 px-4">
+      <div className="space-y-2.5 px-4 pt-3">
         {isLoading ? (
           <AppointmentsSkeleton />
         ) : list.length === 0 ? (
@@ -439,15 +420,6 @@ function Chip({
     >
       {children}
     </button>
-  )
-}
-
-function Summary({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 rounded-xl border bg-card px-3 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className="truncate text-base font-bold">{value}</p>
-    </div>
   )
 }
 
@@ -575,7 +547,6 @@ function AppointmentCard({
     (new Date(appointment.endTime).getTime() - start.getTime()) / 60000
   )
   const phone = appointment.customer.phoneNumber?.replace(/\D/g, "")
-  const value = amountOf(appointment)
 
   return (
     <div
@@ -600,11 +571,7 @@ function AppointmentCard({
             </p>
             <p className="truncate text-sm text-muted-foreground">
               {appointment.service.name}
-              {appointment.package
-                ? ` · 📦 ${appointment.package.name}`
-                : value > 0
-                  ? ` · ${brl(value)}`
-                  : ""}
+              {appointment.package && ` · 📦 ${appointment.package.name}`}
             </p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5 text-xs">

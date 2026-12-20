@@ -79,7 +79,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 ## Agenda (`app/agenda`)
 
-- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, resumo do dia, linha "Agora" e ações no cartão (Comanda, Check-out, WhatsApp, Cancelar)
+- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Comanda, Check-out, WhatsApp, Cancelar)
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
 - "+ Novo agendamento" abre o link público da loja
 
