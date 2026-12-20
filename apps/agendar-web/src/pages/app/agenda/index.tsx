@@ -15,7 +15,10 @@ import {
 import { getEmployees } from "@/http/employees/get-employees"
 import { getServices } from "@/http/services/get-services"
 import { AppointmentsEmpty } from "../-components/appointments-empty"
-import { AppointmentsFilters } from "../-components/appointments-filters"
+import {
+  AppointmentsFilters,
+  SHOW_ALL,
+} from "../-components/appointments-filters"
 import { AppointmentsPagination } from "../-components/appointments-pagination"
 import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
 import { AppointmentsTable } from "../-components/appointments-table"
@@ -31,7 +34,7 @@ function RouteComponent() {
 
   const [filters, setFilters] = useQueryStates({
     page: parseAsInteger.withDefault(1),
-    perPage: parseAsInteger.withDefault(10),
+    perPage: parseAsInteger.withDefault(SHOW_ALL),
     status: parseAsString.withDefault("all"),
     startDate: parseAsString,
     endDate: parseAsString,
