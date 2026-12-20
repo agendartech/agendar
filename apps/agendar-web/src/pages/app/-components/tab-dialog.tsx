@@ -155,9 +155,11 @@ export function TabDialog({
           Comanda
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[520px]">
-        <DialogHeader>
-          <DialogTitle>Comanda de {data.customer.name}</DialogTitle>
+      <DialogContent className="overflow-x-hidden sm:max-w-[520px]">
+        <DialogHeader className="min-w-0 pr-6">
+          <DialogTitle className="break-words">
+            Comanda de {data.customer.name}
+          </DialogTitle>
           <DialogDescription>
             Serviços em aberto em{" "}
             {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
@@ -171,15 +173,17 @@ export function TabDialog({
             <Loader2 className="size-6 animate-spin" />
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <ul className="divide-y rounded-md border">
               {items.map(item => (
                 <li
                   key={item.id}
                   className="flex items-center justify-between gap-3 p-3 text-sm"
                 >
-                  <div>
-                    <p className="font-medium">{item.service.name}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium">
+                      {item.service.name}
+                    </p>
                     <p className="text-muted-foreground">
                       {format(new Date(item.startTime), "HH:mm")} ·{" "}
                       {item.professional.name}
@@ -200,8 +204,8 @@ export function TabDialog({
                   key={line.productId}
                   className="flex items-center justify-between gap-3 p-3 text-sm"
                 >
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-medium">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex min-w-0 items-center gap-2 font-medium">
                       {line.product.image ? (
                         <img
                           src={line.product.image}
@@ -278,7 +282,7 @@ export function TabDialog({
                 }
                 disabled={available.length === 0}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue
                     placeholder={
                       available.length === 0
