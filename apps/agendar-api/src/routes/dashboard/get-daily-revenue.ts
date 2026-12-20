@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments } from "@/db/schema"
+import { appointments, productSales } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 
 export async function getDailyRevenue(app: FastifyInstance) {
@@ -29,7 +29,10 @@ export async function getDailyRevenue(app: FastifyInstance) {
               items: z.array(
                 z.object({
                   date: z.string(),
+                  // Total do dia (serviços + produtos), em centavos.
                   value: z.number(),
+                  services: z.number(),
+                  products: z.number(),
                 })
               ),
             }),
@@ -60,22 +63,52 @@ export async function getDailyRevenue(app: FastifyInstance) {
           )
           .groupBy(appointments.date)
 
+        // Vendas de produtos já pagas, pelo dia da venda.
+        const productData = await db
+          .select({
+            date: productSales.saleDate,
+            total: sql<string>`COALESCE(SUM(${productSales.quantity} * ${productSales.unitPrice}), 0)`,
+          })
+          .from(productSales)
+          .where(
+            and(
+              eq(productSales.establishmentId, establishmentId),
+              eq(productSales.paid, true),
+              gte(productSales.saleDate, startDate),
+              lte(productSales.saleDate, endDate)
+            )
+          )
+          .groupBy(productSales.saleDate)
+
+        const toCents = (reais: string) =>
+          Math.round(Number.parseFloat(reais) * 100)
         const revenueMap = new Map<string, number>()
         for (const row of revenueData) {
-          // Convert to cents
-          const valueInCents = Math.round(Number.parseFloat(row.total) * 100)
-          revenueMap.set(row.date, valueInCents)
+          revenueMap.set(row.date, toCents(row.total))
+        }
+        const productMap = new Map<string, number>()
+        for (const row of productData) {
+          productMap.set(row.date, toCents(row.total))
         }
 
-        const items: Array<{ date: string; value: number }> = []
+        const items: Array<{
+          date: string
+          value: number
+          services: number
+          products: number
+        }> = []
         const currentDate = new Date(startDate)
         const endDateTime = new Date(endDate)
 
         while (currentDate <= endDateTime) {
           const dateStr = currentDate.toISOString().split("T")[0]
+          const services = revenueMap.get(dateStr) || 0
+          const products = productMap.get(dateStr) || 0
           items.push({
             date: dateStr,
-            value: revenueMap.get(dateStr) || 0,
+            value: services + products,
+            services,
+            products,
           })
           currentDate.setDate(currentDate.getDate() + 1)
         }

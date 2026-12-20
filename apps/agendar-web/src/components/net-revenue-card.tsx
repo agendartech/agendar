@@ -22,7 +22,7 @@ export function NetRevenueCard({ params }: NetRevenueCardProps) {
         <CardHeader>
           <CardDescription>Receita Líquida</CardDescription>
           <p className="text-xs text-muted-foreground">
-            Receita Total - Comissões
+            Receita total - comissões - custo dos produtos
           </p>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
             Carregando...
@@ -38,7 +38,7 @@ export function NetRevenueCard({ params }: NetRevenueCardProps) {
         <CardHeader>
           <CardDescription>Receita Líquida</CardDescription>
           <p className="text-xs text-muted-foreground">
-            Receita Total - Comissões
+            Receita total - comissões - custo dos produtos
           </p>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
             Erro
@@ -58,7 +58,7 @@ export function NetRevenueCard({ params }: NetRevenueCardProps) {
       <CardHeader>
         <CardDescription>Receita Líquida</CardDescription>
         <p className="text-xs text-muted-foreground">
-          Receita Total - Comissões
+          Receita total - comissões - custo dos produtos
         </p>
         <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
           {formatPriceFromCents(String(data.value))}
