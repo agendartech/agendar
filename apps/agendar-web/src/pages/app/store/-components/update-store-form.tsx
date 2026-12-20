@@ -4,7 +4,7 @@ import { Check, Loader2, Share2 } from "lucide-react"
 import React from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import type z from "zod"
+import z from "zod"
 
 import LogoUploader from "@/components/logo-uploader"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,17 @@ import {
   updateEstablishmentSchema,
 } from "@/lib/validations/establishment"
 
-type Inputs = z.infer<typeof updateEstablishmentSchema>
+// Nome e link que a API da a toda loja nova. O formulario mostra os campos
+// vazios, com o exemplo so como marca d'agua, para o dono preencher.
+const DEFAULT_NAME = "Nome da loja"
+const DEFAULT_SLUG = /^nome-da-loja-[\w-]{4}$/
+
+const updateStoreFormSchema = updateEstablishmentSchema.extend({
+  name: z.string().trim().min(1, "Informe o nome da loja"),
+  slug: z.string().min(1, "Informe o link da loja"),
+})
+
+type Inputs = z.infer<typeof updateStoreFormSchema>
 
 export function UpdateStoreForm({
   establishment,
@@ -51,11 +61,11 @@ export function UpdateStoreForm({
   const [copied, setCopied] = React.useState(false)
 
   const form = useForm<Inputs>({
-    resolver: zodResolver(updateEstablishmentSchema),
+    resolver: zodResolver(updateStoreFormSchema),
     defaultValues: {
       id: establishment.id,
-      name: establishment.name,
-      slug: establishment.slug,
+      name: establishment.name === DEFAULT_NAME ? "" : establishment.name,
+      slug: DEFAULT_SLUG.test(establishment.slug) ? "" : establishment.slug,
       about: establishment.about,
       activeCustomers: establishment.activeCustomers,
       servicesPerformed: establishment.servicesPerformed,
@@ -181,7 +191,7 @@ export function UpdateStoreForm({
             <FormItem>
               <FormLabel>Nome do estabelecimento</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input placeholder="Nome da loja" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -196,7 +206,7 @@ export function UpdateStoreForm({
               <FormLabel>Link da loja</FormLabel>
               <FormControl>
                 <div className="flex gap-2">
-                  <Input {...field} />
+                  <Input placeholder="nome-da-loja" {...field} />
                   <Button
                     type="button"
                     variant="outline"
@@ -261,7 +271,6 @@ export function UpdateStoreForm({
               <FormLabel>Telefone</FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskPhone(e.target.value))}
                 />
@@ -336,10 +345,7 @@ export function UpdateStoreForm({
             <FormItem>
               <FormLabel>Link do Google Maps</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <p className="text-xs text-muted-foreground mt-1">
                 Para obter: abra o <b>Google Maps</b>, busque pelo endereço da
@@ -358,10 +364,7 @@ export function UpdateStoreForm({
             <FormItem>
               <FormLabel>Endereço da loja</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
