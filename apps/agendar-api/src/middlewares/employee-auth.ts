@@ -1,52 +1,69 @@
+import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { fastifyPlugin } from "fastify-plugin"
+import { db } from "@/db"
+import { employees } from "@/db/schema"
 import { ForbiddenError } from "@/routes/_erros/forbidden-request-error"
 import { UnauthorizedError } from "@/routes/_erros/unauthorized-error"
+import { employeeCanAccess } from "@/utils/employee-permissions"
 
-export const employeeAuth = fastifyPlugin(
-  async (app: FastifyInstance) => {
-    app.addHook("preHandler", async request => {
-      request.getCurrentEmployeeId = async () => {
-        try {
-          const { sub, role } = await request.jwtVerify<{
-            sub: string
-            role?: string
-          }>()
+// Perfil é sempre liberado; agenda e ganhos dependem das permissões.
+const ALWAYS_ALLOWED = new Set(["GET /employee/me"])
 
-          if (role !== "employee") {
-            throw new ForbiddenError(
-              "Only employees can access this resource"
-            )
-          }
+export const employeeAuth = fastifyPlugin(async (app: FastifyInstance) => {
+  app.addHook("preHandler", async request => {
+    request.getCurrentEmployeeId = async () => {
+      try {
+        const { sub, role } = await request.jwtVerify<{
+          sub: string
+          role?: string
+        }>()
 
-          return sub
-        } catch (error) {
-          if (error instanceof ForbiddenError) throw error
-          throw new UnauthorizedError("Invalid token")
+        if (role !== "employee") {
+          throw new ForbiddenError("Only employees can access this resource")
         }
+
+        return sub
+      } catch (error) {
+        if (error instanceof ForbiddenError) throw error
+        throw new UnauthorizedError("Invalid token")
       }
+    }
 
-      request.getCurrentEmployeeEstablishmentId = async () => {
-        try {
-          const { sub, role, establishmentId } =
-            await request.jwtVerify<{
-              sub: string
-              role?: string
-              establishmentId?: string
-            }>()
+    request.getCurrentEmployeeEstablishmentId = async () => {
+      try {
+        const { sub, role, establishmentId } = await request.jwtVerify<{
+          sub: string
+          role?: string
+          establishmentId?: string
+        }>()
 
-          if (role !== "employee" || !establishmentId) {
-            throw new ForbiddenError(
-              "Only employees can access this resource"
-            )
-          }
-
-          return { employeeId: sub, establishmentId }
-        } catch (error) {
-          if (error instanceof ForbiddenError) throw error
-          throw new UnauthorizedError("Invalid token")
+        if (role !== "employee" || !establishmentId) {
+          throw new ForbiddenError("Only employees can access this resource")
         }
+
+        const url = request.routeOptions.url ?? ""
+        if (!ALWAYS_ALLOWED.has(`${request.method} ${url}`)) {
+          const employee = await db.query.employees.findFirst({
+            where: and(
+              eq(employees.id, sub),
+              eq(employees.establishmentId, establishmentId)
+            ),
+            columns: { permissions: true },
+          })
+          if (
+            !employee ||
+            !employeeCanAccess(employee.permissions, request.method, url)
+          ) {
+            throw new ForbiddenError("You do not have access to this resource")
+          }
+        }
+
+        return { employeeId: sub, establishmentId }
+      } catch (error) {
+        if (error instanceof ForbiddenError) throw error
+        throw new UnauthorizedError("Invalid token")
       }
-    })
-  }
-)
+    }
+  })
+})

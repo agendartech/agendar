@@ -153,19 +153,24 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
     const area = SHORTCUT_AREA[item.to]
     return area && canAccess(auth, area)
   })
-  return EMPLOYEE_SHORTCUTS.flatMap(item =>
-    item.to === "/app/agenda" && wholeAgenda
-      ? [
+  return EMPLOYEE_SHORTCUTS.flatMap(item => {
+    if (item.to === "/app/agenda") {
+      if (wholeAgenda) {
+        return [
           {
             ...item,
             title: "Agenda",
             hint: "Agenda do salão, check-in e comanda",
           },
         ]
-      : item.to === "/app/my-dashboard"
-        ? [...extras, item]
-        : [item]
-  )
+      }
+      return canAccess(auth, "minha_agenda") ? [item] : []
+    }
+    if (item.to === "/app/my-dashboard") {
+      return canAccess(auth, "meus_relatorios") ? [...extras, item] : extras
+    }
+    return [item]
+  })
 }
 
 const EMPLOYEE_SHORTCUTS: Shortcut[] = [

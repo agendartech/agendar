@@ -1,10 +1,13 @@
 /**
- * Acessos extras que o dono libera para cada profissional no cadastro, como
- * no PedeAí. Sem nenhum, o profissional só vê a própria agenda, comandas e
- * ganhos. Cadastro de profissionais e permissões continua só do dono.
+ * Acessos que o dono libera para cada profissional no cadastro, como no
+ * PedeAí. "minha_agenda" e "meus_relatorios" mostram só os dados do próprio
+ * profissional (vêm marcados); as demais áreas valem para o salão todo.
+ * Cadastro de profissionais e permissões continua só do dono.
  */
 export const EMPLOYEE_AREAS = [
+  "minha_agenda",
   "agenda",
+  "meus_relatorios",
   "caixa",
   "clientes",
   "produtos",
@@ -14,6 +17,12 @@ export const EMPLOYEE_AREAS = [
   "loja",
 ] as const
 export type EmployeeArea = (typeof EMPLOYEE_AREAS)[number]
+
+/** Marcadas no cadastro de um profissional novo. */
+export const DEFAULT_EMPLOYEE_AREAS: EmployeeArea[] = [
+  "minha_agenda",
+  "meus_relatorios",
+]
 
 const APPOINTMENT_ROUTES = [
   "GET /establishments/appointments",
@@ -44,7 +53,10 @@ const REPORT_ROUTES = [
  * em rotas que começam com o prefixo).
  */
 const AREA_ROUTES: Record<EmployeeArea, string[]> = {
+  // Sem agenda/caixa, a API filtra pelo próprio profissional.
+  minha_agenda: APPOINTMENT_ROUTES,
   agenda: APPOINTMENT_ROUTES,
+  meus_relatorios: ["GET /employee/earnings", "GET /employee/appointments"],
   caixa: [...APPOINTMENT_ROUTES, "* /cash-register"],
   clientes: ["* /customers"],
   produtos: ["* /products"],

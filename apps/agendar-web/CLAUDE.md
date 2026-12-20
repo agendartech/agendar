@@ -75,7 +75,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 ### Rotas protegidas:
 - `requirePartner`: employees, packages, loyalty-programs e sub-rotas (só o dono)
-- `requireArea(area)`: dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo
+- `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
 
 ## Avisos e link do cliente
 

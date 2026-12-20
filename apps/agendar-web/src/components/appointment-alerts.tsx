@@ -13,6 +13,7 @@ import {
   canAskPermission,
   showAlert,
 } from "@/lib/browser-alerts"
+import { canAccessAny } from "@/lib/employee-permissions"
 
 const POLL_MS = 20_000
 const DISMISS_KEY = "agendar.alerts.ask-dismissed"
@@ -34,8 +35,12 @@ function body(a: RecentAppointment, forEmployee: boolean) {
  * agendamentos (a API já filtra).
  */
 export function AppointmentAlerts() {
-  const { role, isAuthenticated } = useAuth()
+  const { role, employee, isAuthenticated } = useAuth()
   const forEmployee = role === "employee"
+  // Profissional sem acesso à agenda não recebe avisos.
+  const watching =
+    isAuthenticated &&
+    canAccessAny({ role, employee }, ["minha_agenda", "agenda", "caixa"])
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const known = React.useRef<Set<string> | null>(null)
@@ -81,7 +86,7 @@ export function AppointmentAlerts() {
   }, [forEmployee, openAgenda, queryClient])
 
   React.useEffect(() => {
-    if (!isAuthenticated) return
+    if (!watching) return
     known.current = null
     check()
     const id = window.setInterval(check, POLL_MS)
@@ -93,7 +98,7 @@ export function AppointmentAlerts() {
       window.clearInterval(id)
       document.removeEventListener("visibilitychange", onVisible)
     }
-  }, [isAuthenticated, check])
+  }, [watching, check])
 
   const [first] = fresh
 

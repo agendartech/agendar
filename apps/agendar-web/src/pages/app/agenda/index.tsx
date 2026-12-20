@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { RefreshCw } from "lucide-react"
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs"
 import * as React from "react"
+import { AreaGate } from "@/components/area-gate"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -15,6 +16,7 @@ import {
 import { getEmployees } from "@/http/employees/get-employees"
 import { getServices } from "@/http/services/get-services"
 import { canAccess } from "@/lib/employee-permissions"
+import { requireArea } from "@/lib/route-guards"
 import { AppointmentsEmpty } from "../-components/appointments-empty"
 import {
   AppointmentsFilters,
@@ -25,7 +27,12 @@ import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
 import { AppointmentsTable } from "../-components/appointments-table"
 
 export const Route = createFileRoute("/app/agenda/")({
-  component: RouteComponent,
+  beforeLoad: requireArea("minha_agenda", "agenda", "caixa"),
+  component: () => (
+    <AreaGate areas={["minha_agenda", "agenda", "caixa"]}>
+      <RouteComponent />
+    </AreaGate>
+  ),
 })
 
 function RouteComponent() {
