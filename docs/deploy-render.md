@@ -59,6 +59,18 @@ build, não basta reiniciar.
   https://render.com/docs/free). Para manter, trocar `plan` por um pago.
 - O banco do Render começa vazio: é um ambiente novo, sem os dados do Coolify.
 
+## Sem Stripe e sem Resend
+
+Para o ambiente de teste funcionar antes das chaves:
+
+- **Sem `RESEND_API_KEY`**: nenhum email sai. O conteúdo (inclusive o código
+  de 6 dígitos do cadastro e o link de nova senha) aparece no log da API, em
+  uma linha `[email desligado] para ... | assunto | texto`. No Render:
+  `agendar-api-dev` > Logs, buscar por `email desligado`.
+- **Sem `STRIPE_SECRET_KEY`**: o cadastro cria o cliente só no banco e um
+  teste grátis local de 30 dias (plano "Teste sem Stripe"), então o painel
+  abre normalmente. Checkout e portal de pagamento não funcionam.
+
 ## Log do primeiro boot
 
 Um `NOTICE` com `routine: 'transformCreateStmt'` antes de "Migrations
