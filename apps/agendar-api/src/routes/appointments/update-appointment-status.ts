@@ -18,6 +18,7 @@ import { customerLoyaltyPoints } from "@/db/schema/customer-loyalty-points"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { getClubCoverage } from "@/routes/club/coverage"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
 
 export async function updateAppointmentStatus(app: FastifyInstance) {
@@ -88,8 +89,8 @@ export async function completeOrUpdateAppointment(
     paymentNote?: string
   }
 ) {
-  const { appointmentId, status, paymentAmount, paymentNote, paymentType } =
-    input
+  const { appointmentId, status, paymentNote, paymentType } = input
+  let { paymentAmount } = input
 
   // Trava a linha para que duas conclusões simultâneas não processem
   // pacote/fidelidade em dobro.
@@ -106,6 +107,27 @@ export async function completeOrUpdateAppointment(
   // "completed" apenas atualiza os dados de pagamento.
   const isCompleting =
     status === "completed" && appointment.status !== "completed"
+
+  // Assinatura do clube: só com assinatura ativa no dia e dentro do limite
+  // do mês; o serviço sai sem cobrança (a receita é a mensalidade).
+  if (paymentType === "subscription") {
+    if (isCompleting) {
+      const coverage = await getClubCoverage(tx, {
+        establishmentId: input.establishmentId,
+        customerId: appointment.customerId,
+        day: appointment.date,
+      })
+      if (!coverage) {
+        throw new BadRequestError("Cliente sem assinatura ativa nesta data")
+      }
+      if (!coverage.covered) {
+        throw new BadRequestError(
+          `Limite da assinatura atingido (${coverage.usedThisMonth} de ${coverage.monthlyLimit} no mês)`
+        )
+      }
+    }
+    paymentAmount = "0"
+  }
 
   if (isCompleting && appointment.customerServicePackageId) {
     await handlePackageUsageOnCompletion(

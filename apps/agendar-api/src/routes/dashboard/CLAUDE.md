@@ -57,10 +57,12 @@ comanda (`product_sales`), filtradas por `sale_date` (o dia da comanda, como
 gravado na venda) e os produtos ativos com estoque até 3. Fica fora da receita
 dos serviços e das comissões. Só o dono acessa.
 
-## Vendas de produtos no financeiro
+## Produtos e assinaturas no financeiro
 
-- `daily-revenue` soma serviços concluídos e produtos pagos
-  (`product_sales.paid`, pelo `sale_date`); cada dia traz `value` (total),
-  `services` e `products` em centavos. O card "Receita Total" soma os dias.
+- `daily-revenue` soma serviços concluídos, produtos pagos
+  (`product_sales.paid`, pelo `sale_date`) e mensalidades do clube
+  (`club_payments.paid_at`); cada dia traz `value` (total), `services`,
+  `products` e `subscriptions` em centavos. O card "Receita Total" soma os
+  dias.
 - `net-revenue` = serviços − comissões + lucro dos produtos
-  (preço de venda − custo).
+  (preço de venda − custo) + mensalidades do clube.

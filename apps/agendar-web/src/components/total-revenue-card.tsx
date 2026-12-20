@@ -17,17 +17,24 @@ interface TotalRevenueCardProps {
 export function TotalRevenueCard({ params }: TotalRevenueCardProps) {
   const { data, isLoading, isError } = useDailyRevenue(params)
 
-  const { totalInCents, servicesInCents, productsInCents } = useMemo(() => {
-    const items = data?.items ?? []
-    return items.reduce(
-      (acc, curr) => ({
-        totalInCents: acc.totalInCents + curr.value,
-        servicesInCents: acc.servicesInCents + (curr.services ?? curr.value),
-        productsInCents: acc.productsInCents + (curr.products ?? 0),
-      }),
-      { totalInCents: 0, servicesInCents: 0, productsInCents: 0 }
-    )
-  }, [data])
+  const { totalInCents, servicesInCents, productsInCents, clubInCents } =
+    useMemo(() => {
+      const items = data?.items ?? []
+      return items.reduce(
+        (acc, curr) => ({
+          totalInCents: acc.totalInCents + curr.value,
+          servicesInCents: acc.servicesInCents + (curr.services ?? curr.value),
+          productsInCents: acc.productsInCents + (curr.products ?? 0),
+          clubInCents: acc.clubInCents + (curr.subscriptions ?? 0),
+        }),
+        {
+          totalInCents: 0,
+          servicesInCents: 0,
+          productsInCents: 0,
+          clubInCents: 0,
+        }
+      )
+    }, [data])
 
   if (isLoading) {
     return (
@@ -72,6 +79,8 @@ export function TotalRevenueCard({ params }: TotalRevenueCardProps) {
         <div className="text-muted-foreground">
           Serviços {formatPriceFromCents(String(servicesInCents))} · Produtos{" "}
           {formatPriceFromCents(String(productsInCents))}
+          {clubInCents > 0 &&
+            ` · Assinaturas ${formatPriceFromCents(String(clubInCents))}`}
         </div>
       </CardFooter>
     </Card>

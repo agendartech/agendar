@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { format } from "date-fns"
 import { Loader2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -35,6 +36,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cancelAppointment } from "@/http/appointments/cancel-appointment"
 import { checkin, type PaymentType } from "@/http/appointments/checkin"
 import type { Appointment } from "@/http/appointments/get-appointments"
+import { getClubCoverage } from "@/http/club/club"
 import { checkBonus } from "@/http/loyalty/check-bonus"
 
 const checkinCompletedSchema = z.object({
@@ -74,6 +76,16 @@ export function CheckinDialog({
       }),
     enabled: open,
   })
+
+  // Assinatura do clube cobrindo o dia do atendimento.
+  const appointmentDay = format(new Date(data.startTime), "yyyy-MM-dd")
+  const { data: clubCoverage } = useQuery({
+    queryKey: ["club-coverage", data.customer.id, appointmentDay],
+    queryFn: () =>
+      getClubCoverage({ customerId: data.customer.id, date: appointmentDay }),
+    enabled: open && !data.package,
+  })
+  const canUseClub = !!clubCoverage?.covered
 
   const { mutate: mutateCheckin, isPending: isPendingCheckin } = useMutation({
     mutationFn: checkin,
@@ -153,7 +165,9 @@ export function CheckinDialog({
   useEffect(() => {
     const subscription = checkinForm.watch((value, { name }) => {
       if (name === "paymentType" && value.paymentType) {
-        if (value.paymentType === "loyalty") {
+        if (value.paymentType === "subscription") {
+          checkinForm.setValue("paymentAmount", "0")
+        } else if (value.paymentType === "loyalty") {
           checkinForm.setValue("paymentAmount", "0")
           checkinForm.setValue(
             "notes",
@@ -186,7 +200,9 @@ export function CheckinDialog({
 
   const currentPaymentType = checkinForm.watch("paymentType")
   const shouldDisablePaymentAmount =
-    isPackageAlreadyPaid || currentPaymentType === "loyalty"
+    isPackageAlreadyPaid ||
+    currentPaymentType === "loyalty" ||
+    currentPaymentType === "subscription"
 
   const handleCheckinSubmit = async (values: CheckinCompletedFormValues) => {
     mutateCheckin({
@@ -264,10 +280,7 @@ export function CheckinDialog({
                     <FormItem>
                       <FormLabel>Motivo do cancelamento (opcional)</FormLabel>
                       <FormControl>
-                        <Textarea
-                         
-                          {...field}
-                        />
+                        <Textarea {...field} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -310,7 +323,9 @@ export function CheckinDialog({
                         value={field.value}
                         onValueChange={value => {
                           field.onChange(value)
-                          if (value === "loyalty") {
+                          if (value === "subscription") {
+                            checkinForm.setValue("paymentAmount", "0")
+                          } else if (value === "loyalty") {
                             checkinForm.setValue("paymentAmount", "0")
                             checkinForm.setValue(
                               "notes",
@@ -347,6 +362,11 @@ export function CheckinDialog({
                           {hasBonus && (
                             <SelectItem value="loyalty">Fidelidade</SelectItem>
                           )}
+                          {canUseClub && (
+                            <SelectItem value="subscription">
+                              Assinatura ({clubCoverage?.planName})
+                            </SelectItem>
+                          )}
                           <SelectItem value="other">Outro</SelectItem>
                         </SelectContent>
                       </Select>
@@ -366,7 +386,6 @@ export function CheckinDialog({
                           mask="currency"
                           currency="BRL"
                           locale="pt-BR"
-                         
                           value={field.value}
                           onValueChange={(_maskedValue, unmaskedValue) => {
                             field.onChange(unmaskedValue)
@@ -386,10 +405,7 @@ export function CheckinDialog({
                     <FormItem>
                       <FormLabel>Anotações</FormLabel>
                       <FormControl>
-                        <Textarea
-                         
-                          {...field}
-                        />
+                        <Textarea {...field} />
                       </FormControl>
                     </FormItem>
                   )}

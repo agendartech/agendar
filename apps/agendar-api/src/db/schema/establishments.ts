@@ -24,6 +24,9 @@ export const establishments = pgTable("establishments", {
   googleMapsLink: text("google_maps_link"),
   address: text("address"),
   active: boolean("active").default(true).notNull(),
+  // Clube de assinatura para clientes: só aparece no link público e na
+  // comanda quando o dono ativa.
+  clubEnabled: boolean("club_enabled").default(false).notNull(),
 
   ...lifecycleDates,
 })

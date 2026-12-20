@@ -37,6 +37,7 @@ import { Route as AppLoyaltyProgramsIndexRouteImport } from './pages/app/loyalty
 import { Route as AppEmployeesIndexRouteImport } from './pages/app/employees/index'
 import { Route as AppDashboardIndexRouteImport } from './pages/app/dashboard/index'
 import { Route as AppCustomersIndexRouteImport } from './pages/app/customers/index'
+import { Route as AppClubIndexRouteImport } from './pages/app/club/index'
 import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/index'
 import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
@@ -194,6 +195,11 @@ const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
   path: '/customers/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppClubIndexRoute = AppClubIndexRouteImport.update({
+  id: '/club/',
+  path: '/club/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
   id: '/categories/',
   path: '/categories/',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
+  '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByTo {
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
   '/app/agenda': typeof AppAgendaIndexRoute
   '/app/categories': typeof AppCategoriesIndexRoute
+  '/app/club': typeof AppClubIndexRoute
   '/app/customers': typeof AppCustomersIndexRoute
   '/app/dashboard': typeof AppDashboardIndexRoute
   '/app/employees': typeof AppEmployeesIndexRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
+  '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/categories/'
+    | '/app/club/'
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
@@ -490,6 +500,7 @@ export interface FileRouteTypes {
     | '/$slug/scheduling'
     | '/app/agenda'
     | '/app/categories'
+    | '/app/club'
     | '/app/customers'
     | '/app/dashboard'
     | '/app/employees'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/categories/'
+    | '/app/club/'
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
@@ -769,6 +781,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/club/': {
+      id: '/app/club/'
+      path: '/club'
+      fullPath: '/app/club/'
+      preLoaderRoute: typeof AppClubIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/categories/': {
       id: '/app/categories/'
       path: '/categories'
@@ -945,6 +964,7 @@ interface AppLayoutRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppAgendaIndexRoute: typeof AppAgendaIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
+  AppClubIndexRoute: typeof AppClubIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
   AppEmployeesIndexRoute: typeof AppEmployeesIndexRoute
@@ -973,6 +993,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppAgendaIndexRoute: AppAgendaIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
+  AppClubIndexRoute: AppClubIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,
   AppEmployeesIndexRoute: AppEmployeesIndexRoute,

@@ -1,0 +1,487 @@
+import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import type { FastifyInstance } from "fastify"
+import type { ZodTypeProvider } from "fastify-type-provider-zod"
+import z from "zod"
+import { db } from "@/db"
+import {
+  clubMemberships,
+  clubPayments,
+  clubPlans,
+  customers,
+  establishments,
+} from "@/db/schema"
+import { paymentTypeValues } from "@/db/schema/payment-type"
+import { auth } from "@/middlewares/auth"
+import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { centsToReais, reaisToCents } from "@/utils/price"
+import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { getClubCoverage } from "./coverage"
+
+const cents = z.string().regex(/^\d+$/, "Valor em centavos, ex: 9990")
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato YYYY-MM-DD")
+
+const planInput = z.object({
+  name: z.string().trim().min(1),
+  description: z.string().nullish(),
+  price: cents,
+  monthlyLimit: z.number().int().min(1).nullish(),
+  active: z.boolean().default(true),
+})
+
+const planSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  description: z.string().nullable(),
+  price: z.string(),
+  monthlyLimit: z.number().int().nullable(),
+  active: z.boolean(),
+  activeMembers: z.number().int(),
+})
+
+const memberSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["pending", "active", "canceled"]),
+  paidUntil: z.string().nullable(),
+  createdAt: z.string(),
+  customer: z.object({
+    id: z.string().uuid(),
+    name: z.string(),
+    phoneNumber: z.string(),
+  }),
+  plan: z.object({
+    id: z.string().uuid(),
+    name: z.string(),
+    price: z.string(),
+  }),
+})
+
+/** Soma um mês a "YYYY-MM-DD" (31/01 vira 28 ou 29/02). */
+export function addMonth(dayStr: string) {
+  const [y, m, d] = dayStr.split("-").map(Number)
+  const lastOfNext = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+  const next = new Date(Date.UTC(y, m, Math.min(d, lastOfNext)))
+  return next.toISOString().slice(0, 10)
+}
+
+function addDays(dayStr: string, days: number) {
+  const date = new Date(`${dayStr}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * Clube de assinatura (painel). Dono: ativa o clube, cria planos, gerencia
+ * assinantes e registra mensalidades. Profissional: só consulta a cobertura
+ * do cliente na comanda.
+ */
+export async function clubRoutes(app: FastifyInstance) {
+  await app.register(async app => {
+    const typedApp = app.withTypeProvider<ZodTypeProvider>()
+    typedApp.register(auth)
+
+    typedApp.get(
+      "/club",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Clube de assinatura: situação e planos",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          response: {
+            200: z.object({ enabled: z.boolean(), plans: z.array(planSchema) }),
+          },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const establishment = await db.query.establishments.findFirst({
+          where: eq(establishments.id, establishmentId),
+          columns: { clubEnabled: true },
+        })
+        const plans = await db.query.clubPlans.findMany({
+          where: eq(clubPlans.establishmentId, establishmentId),
+          orderBy: asc(clubPlans.price),
+        })
+        const members = await db
+          .select({ planId: clubMemberships.planId })
+          .from(clubMemberships)
+          .where(
+            and(
+              eq(clubMemberships.establishmentId, establishmentId),
+              eq(clubMemberships.status, "active")
+            )
+          )
+        return reply.send({
+          enabled: establishment?.clubEnabled ?? false,
+          plans: plans.map(plan => ({
+            id: plan.id,
+            name: plan.name,
+            description: plan.description,
+            price: reaisToCents(plan.price),
+            monthlyLimit: plan.monthlyLimit,
+            active: plan.active,
+            activeMembers: members.filter(m => m.planId === plan.id).length,
+          })),
+        })
+      }
+    )
+
+    typedApp.patch(
+      "/club",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Ativar ou desativar o clube de assinatura",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          body: z.object({ enabled: z.boolean() }),
+          response: { 204: z.null() },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        await db
+          .update(establishments)
+          .set({ clubEnabled: request.body.enabled })
+          .where(eq(establishments.id, establishmentId))
+        return reply.status(204).send()
+      }
+    )
+
+    typedApp.post(
+      "/club/plans",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Criar plano de assinatura",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          body: planInput,
+          response: { 201: z.object({ id: z.string().uuid() }) },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { price, monthlyLimit, ...rest } = request.body
+        const [plan] = await db
+          .insert(clubPlans)
+          .values({
+            ...rest,
+            establishmentId,
+            price: centsToReais(price),
+            monthlyLimit: monthlyLimit ?? null,
+          })
+          .returning({ id: clubPlans.id })
+        return reply.status(201).send(plan)
+      }
+    )
+
+    typedApp.put(
+      "/club/plans/:id",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Editar plano de assinatura",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          params: z.object({ id: z.string().uuid() }),
+          body: planInput.partial(),
+          response: { 204: z.null() },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { price, monthlyLimit, ...rest } = request.body
+        const updated = await db
+          .update(clubPlans)
+          .set({
+            ...rest,
+            ...(price !== undefined && { price: centsToReais(price) }),
+            ...(monthlyLimit !== undefined && { monthlyLimit }),
+          })
+          .where(
+            and(
+              eq(clubPlans.id, request.params.id),
+              eq(clubPlans.establishmentId, establishmentId)
+            )
+          )
+          .returning({ id: clubPlans.id })
+        if (updated.length === 0) {
+          throw new BadRequestError("Plano não encontrado")
+        }
+        return reply.status(204).send()
+      }
+    )
+
+    typedApp.get(
+      "/club/members",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Assinantes do clube",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          response: { 200: z.array(memberSchema) },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const rows = await db
+          .select({
+            id: clubMemberships.id,
+            status: clubMemberships.status,
+            paidUntil: clubMemberships.paidUntil,
+            createdAt: clubMemberships.createdAt,
+            customerId: customers.id,
+            customerName: customers.name,
+            customerPhone: customers.phoneNumber,
+            planId: clubPlans.id,
+            planName: clubPlans.name,
+            planPrice: clubPlans.price,
+          })
+          .from(clubMemberships)
+          .innerJoin(customers, eq(clubMemberships.customerId, customers.id))
+          .innerJoin(clubPlans, eq(clubMemberships.planId, clubPlans.id))
+          .where(eq(clubMemberships.establishmentId, establishmentId))
+          .orderBy(asc(clubMemberships.status), desc(clubMemberships.createdAt))
+        return reply.send(
+          rows.map(row => ({
+            id: row.id,
+            status: row.status,
+            paidUntil: row.paidUntil,
+            createdAt: row.createdAt.toISOString(),
+            customer: {
+              id: row.customerId,
+              name: row.customerName,
+              phoneNumber: row.customerPhone,
+            },
+            plan: {
+              id: row.planId,
+              name: row.planName,
+              price: reaisToCents(row.planPrice),
+            },
+          }))
+        )
+      }
+    )
+
+    // O dono cadastra o assinante direto no painel (fica aguardando o
+    // primeiro pagamento).
+    typedApp.post(
+      "/club/members",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Adicionar assinante",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          body: z.object({
+            customerId: z.string().uuid(),
+            planId: z.string().uuid(),
+          }),
+          response: { 201: z.object({ id: z.string().uuid() }) },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const id = await createMembership({
+          establishmentId,
+          ...request.body,
+        })
+        return reply.status(201).send({ id })
+      }
+    )
+
+    // Registra uma mensalidade: ativa a assinatura e empurra o "pago até" um
+    // mês, a partir do vencimento atual (se ainda em dia) ou da data paga.
+    typedApp.post(
+      "/club/members/:id/payments",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Registrar mensalidade paga",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          params: z.object({ id: z.string().uuid() }),
+          body: z.object({
+            paymentType: z
+              .enum(paymentTypeValues)
+              .exclude(["package", "loyalty", "subscription"]),
+            date: day,
+          }),
+          response: { 200: z.object({ paidUntil: z.string() }) },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { paymentType, date } = request.body
+        const paidUntil = await db.transaction(async tx => {
+          const [membership] = await tx
+            .select({
+              id: clubMemberships.id,
+              status: clubMemberships.status,
+              paidUntil: clubMemberships.paidUntil,
+              customerId: clubMemberships.customerId,
+              planName: clubPlans.name,
+              price: clubPlans.price,
+            })
+            .from(clubMemberships)
+            .innerJoin(clubPlans, eq(clubMemberships.planId, clubPlans.id))
+            .where(
+              and(
+                eq(clubMemberships.id, request.params.id),
+                eq(clubMemberships.establishmentId, establishmentId)
+              )
+            )
+            .for("update")
+          if (!membership)
+            throw new BadRequestError("Assinatura não encontrada")
+          if (membership.status === "canceled") {
+            throw new BadRequestError("Assinatura cancelada")
+          }
+          const stillValid =
+            membership.paidUntil !== null && membership.paidUntil >= date
+          const periodStart = stillValid
+            ? addDays(membership.paidUntil as string, 1)
+            : date
+          const periodEnd = addDays(addMonth(periodStart), -1)
+          await tx.insert(clubPayments).values({
+            establishmentId,
+            membershipId: membership.id,
+            customerId: membership.customerId,
+            planName: membership.planName,
+            amount: membership.price,
+            paymentType,
+            paidAt: date,
+            periodStart,
+            periodEnd,
+          })
+          await tx
+            .update(clubMemberships)
+            .set({ status: "active", paidUntil: periodEnd })
+            .where(eq(clubMemberships.id, membership.id))
+          return periodEnd
+        })
+        return reply.send({ paidUntil })
+      }
+    )
+
+    typedApp.post(
+      "/club/members/:id/cancel",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Cancelar assinatura",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          params: z.object({ id: z.string().uuid() }),
+          response: { 204: z.null() },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        await db
+          .update(clubMemberships)
+          .set({ status: "canceled" })
+          .where(
+            and(
+              eq(clubMemberships.id, request.params.id),
+              eq(clubMemberships.establishmentId, establishmentId)
+            )
+          )
+        return reply.status(204).send()
+      }
+    )
+
+    // Usado pela comanda (dono e profissional).
+    typedApp.get(
+      "/club/coverage",
+      {
+        schema: {
+          tags: ["Club"],
+          summary: "Assinatura do cliente cobrindo um dia",
+          security: [{ bearerAuth: [] }],
+          headers: establishmentHeaderSchema,
+          querystring: z.object({
+            customerId: z.string().uuid(),
+            date: day,
+          }),
+          response: {
+            200: z.object({
+              coverage: z
+                .object({
+                  planName: z.string(),
+                  paidUntil: z.string(),
+                  monthlyLimit: z.number().nullable(),
+                  usedThisMonth: z.number(),
+                  covered: z.boolean(),
+                })
+                .nullable(),
+            }),
+          },
+        },
+      },
+      async (request, reply) => {
+        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const coverage = await getClubCoverage(db, {
+          establishmentId,
+          customerId: request.query.customerId,
+          day: request.query.date,
+        })
+        return reply.send({
+          coverage: coverage && {
+            planName: coverage.planName,
+            paidUntil: coverage.paidUntil,
+            monthlyLimit: coverage.monthlyLimit,
+            usedThisMonth: coverage.usedThisMonth,
+            covered: coverage.covered,
+          },
+        })
+      }
+    )
+  })
+}
+
+/**
+ * Cria a assinatura "aguardando pagamento". Recusa se o cliente já tem uma
+ * em andamento (pendente ou ativa).
+ */
+export async function createMembership(input: {
+  establishmentId: string
+  customerId: string
+  planId: string
+}) {
+  const plan = await db.query.clubPlans.findFirst({
+    where: and(
+      eq(clubPlans.id, input.planId),
+      eq(clubPlans.establishmentId, input.establishmentId),
+      eq(clubPlans.active, true)
+    ),
+    columns: { id: true },
+  })
+  if (!plan) throw new BadRequestError("Plano não encontrado")
+  const customer = await db.query.customers.findFirst({
+    where: and(
+      eq(customers.id, input.customerId),
+      eq(customers.establishmentId, input.establishmentId)
+    ),
+    columns: { id: true },
+  })
+  if (!customer) throw new BadRequestError("Cliente não encontrado")
+  const existing = await db.query.clubMemberships.findFirst({
+    where: and(
+      eq(clubMemberships.customerId, input.customerId),
+      eq(clubMemberships.establishmentId, input.establishmentId),
+      inArray(clubMemberships.status, ["pending", "active"])
+    ),
+    columns: { id: true },
+  })
+  if (existing) {
+    throw new BadRequestError("Este cliente já tem uma assinatura")
+  }
+  const [membership] = await db
+    .insert(clubMemberships)
+    .values({ ...input, status: "pending" })
+    .returning({ id: clubMemberships.id })
+  return membership.id
+}

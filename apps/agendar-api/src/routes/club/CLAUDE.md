@@ -1,0 +1,34 @@
+# Clube de assinatura
+
+O cliente final paga uma mensalidade fixa ao salão e tem os serviços
+cobertos. Não confundir com `routes/subscription`, que é o plano do salão no
+Agendar.
+
+## Endpoints
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `GET /club` | dono | `enabled` + planos (com assinantes ativos) |
+| `PATCH /club` | dono | Liga/desliga o clube (`establishments.club_enabled`) |
+| `POST /club/plans`, `PUT /club/plans/:id` | dono | Planos: nome, preço (centavos), limite mensal opcional, ativo |
+| `GET /club/members` | dono | Assinantes com plano, status e `paidUntil` |
+| `POST /club/members` | dono | Adiciona assinante (fica `pending`) |
+| `POST /club/members/:id/payments` | dono | Registra mensalidade: ativa e empurra `paidUntil` um mês |
+| `POST /club/members/:id/cancel` | dono | Cancela |
+| `GET /club/coverage?customerId&date` | dono e profissional | Assinatura cobrindo o dia, uso e limite (comanda) |
+| `GET /public/:slug/club` | público | Planos ativos (vazio com o clube desligado) |
+| `GET /public/:slug/club/me?phone` | público | Assinatura do cliente pelo celular |
+| `POST /public/:slug/club/subscribe` | público | Assina pelo link (acha ou cadastra o cliente), fica `pending` |
+
+## Regras de Negócio
+
+- Só vale com o clube ativado pelo dono. Desligado, o link não mostra planos
+  e a comanda não oferece assinatura.
+- Pagamento por enquanto é no salão: o dono registra cada mensalidade.
+  Se a assinatura ainda está em dia, o novo mês começa no dia seguinte ao
+  `paidUntil`; vencida, começa na data do pagamento.
+- Atendimento coberto é concluído com `paymentType = "subscription"` e valor
+  0 (a receita é a mensalidade, em `club_payments`). A conclusão valida
+  assinatura ativa no dia do agendamento e o limite do mês
+  (`coverage.ts`), contando atendimentos concluídos como `subscription`.
+- Um cliente tem no máximo uma assinatura pendente ou ativa por vez.

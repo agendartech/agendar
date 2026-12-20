@@ -51,7 +51,7 @@ export async function closeTab(app: FastifyInstance) {
             // Forma de pagamento dos produtos (pacote e fidelidade não valem).
             productPaymentType: z
               .enum(paymentTypeValues)
-              .exclude(["package", "loyalty"])
+              .exclude(["package", "loyalty", "subscription"])
               .default("other"),
             paymentNote: z.string().optional(),
           }),

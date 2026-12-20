@@ -14,7 +14,7 @@ import { sellProducts } from "./sell-products"
 
 const counterPaymentType = z
   .enum(paymentTypeValues)
-  .exclude(["package", "loyalty"])
+  .exclude(["package", "loyalty", "subscription"])
   .default("other")
 
 // Dia da venda no fuso do salão, mandado pelo painel ("YYYY-MM-DD").

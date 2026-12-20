@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, productSales } from "@/db/schema"
+import { appointments, clubPayments, productSales } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 
 export async function getDailyRevenue(app: FastifyInstance) {
@@ -33,6 +33,7 @@ export async function getDailyRevenue(app: FastifyInstance) {
                   value: z.number(),
                   services: z.number(),
                   products: z.number(),
+                  subscriptions: z.number(),
                 })
               ),
             }),
@@ -80,11 +81,31 @@ export async function getDailyRevenue(app: FastifyInstance) {
           )
           .groupBy(productSales.saleDate)
 
+        // Mensalidades do clube de assinatura, pelo dia do pagamento.
+        const clubData = await db
+          .select({
+            date: clubPayments.paidAt,
+            total: sql<string>`COALESCE(SUM(${clubPayments.amount}), 0)`,
+          })
+          .from(clubPayments)
+          .where(
+            and(
+              eq(clubPayments.establishmentId, establishmentId),
+              gte(clubPayments.paidAt, startDate),
+              lte(clubPayments.paidAt, endDate)
+            )
+          )
+          .groupBy(clubPayments.paidAt)
+
         const toCents = (reais: string) =>
           Math.round(Number.parseFloat(reais) * 100)
         const revenueMap = new Map<string, number>()
         for (const row of revenueData) {
           revenueMap.set(row.date, toCents(row.total))
+        }
+        const clubMap = new Map<string, number>()
+        for (const row of clubData) {
+          clubMap.set(row.date, toCents(row.total))
         }
         const productMap = new Map<string, number>()
         for (const row of productData) {
@@ -96,6 +117,7 @@ export async function getDailyRevenue(app: FastifyInstance) {
           value: number
           services: number
           products: number
+          subscriptions: number
         }> = []
         const currentDate = new Date(startDate)
         const endDateTime = new Date(endDate)
@@ -104,11 +126,13 @@ export async function getDailyRevenue(app: FastifyInstance) {
           const dateStr = currentDate.toISOString().split("T")[0]
           const services = revenueMap.get(dateStr) || 0
           const products = productMap.get(dateStr) || 0
+          const subscriptions = clubMap.get(dateStr) || 0
           items.push({
             date: dateStr,
-            value: services + products,
+            value: services + products + subscriptions,
             services,
             products,
+            subscriptions,
           })
           currentDate.setDate(currentDate.getDate() + 1)
         }
