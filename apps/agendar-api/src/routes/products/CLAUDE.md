@@ -27,3 +27,4 @@ em `services`.
 - Produto inativo não aparece em `for-sale` e não pode ser vendido.
 - `product_sales.sale_date` é o dia da comanda; os relatórios filtram por ele
   (`GET /establishments/product-sales`).
+- Foto opcional em `products.image` (URL do Firebase Storage, enviada pelo painel), devolvida também em `for-sale` para a comanda.

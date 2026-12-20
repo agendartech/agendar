@@ -72,9 +72,17 @@ function Products() {
                 <CardContent className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                        <Package className="size-5 text-primary" />
-                      </div>
+                      {product.image ? (
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className="size-12 shrink-0 rounded-xl border object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                          <Package className="size-5 text-primary" />
+                        </div>
+                      )}
                       <h3 className="truncate font-semibold">{product.name}</h3>
                     </div>
                     {!product.active ? (
