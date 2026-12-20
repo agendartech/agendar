@@ -1,0 +1,1 @@
+ALTER TABLE "employees" ADD COLUMN "permissions" text[] DEFAULT '{}' NOT NULL;

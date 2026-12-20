@@ -45,12 +45,12 @@ import {
 } from "@/http/cash-register/cash-register"
 import { type CounterPaymentType, payOpenSales } from "@/http/products/sales"
 import { getErrorMessage } from "@/lib/error-message"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { cn, convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
 import { TabDialog } from "../-components/tab-dialog"
 
 export const Route = createFileRoute("/app/cash-register/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("caixa"),
   component: CashRegisterPage,
 })
 

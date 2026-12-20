@@ -242,7 +242,7 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, partnerId, employeeId } =
+        const { establishmentId, partnerId, actorEmployeeId } =
           await request.getCurrentEstablishmentId()
         const [open, closings, name] = await Promise.all([
           db.query.cashRegisters.findFirst({
@@ -259,7 +259,7 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
             orderBy: desc(cashRegisters.closedAt),
             limit: 30,
           }),
-          operatorName(partnerId, employeeId),
+          operatorName(partnerId, actorEmployeeId),
         ])
         return reply.send({
           operatorName: name,
@@ -282,14 +282,14 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, partnerId, employeeId } =
+        const { establishmentId, partnerId, actorEmployeeId } =
           await request.getCurrentEstablishmentId()
         const [created] = await db
           .insert(cashRegisters)
           .values({
             establishmentId,
             openingCents: request.body.openingCents,
-            openedByName: await operatorName(partnerId, employeeId),
+            openedByName: await operatorName(partnerId, actorEmployeeId),
           })
           .onConflictDoNothing()
           .returning({ id: cashRegisters.id })
@@ -320,7 +320,7 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, partnerId, employeeId } =
+        const { establishmentId, partnerId, actorEmployeeId } =
           await request.getCurrentEstablishmentId()
         const open = await db.query.cashRegisters.findFirst({
           where: and(
@@ -341,7 +341,7 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
           .update(cashRegisters)
           .set({
             closedAt,
-            closedByName: await operatorName(partnerId, employeeId),
+            closedByName: await operatorName(partnerId, actorEmployeeId),
             expected,
             counted: {
               cash: counted.cash,

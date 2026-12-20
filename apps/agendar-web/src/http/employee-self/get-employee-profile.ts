@@ -7,6 +7,8 @@ export type EmployeeProfile = {
   phone: string | null
   avatarUrl: string | null
   biography: string | null
+  /** Acessos extras liberados pelo dono (lib/employee-permissions.ts). */
+  permissions: string[]
 }
 
 export type EmployeeEstablishment = {
@@ -20,7 +22,6 @@ export interface GetEmployeeProfileResponse {
 }
 
 export async function getEmployeeProfile() {
-  const response =
-    await api.get<GetEmployeeProfileResponse>("/employee/me")
+  const response = await api.get<GetEmployeeProfileResponse>("/employee/me")
   return response.data
 }

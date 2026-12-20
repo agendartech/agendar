@@ -99,6 +99,13 @@
       "when": 1797792293262,
       "tag": "0013_cash_register",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797792698790,
+      "tag": "0014_employee_permissions",
+      "breakpoints": true
     }
   ]
 }

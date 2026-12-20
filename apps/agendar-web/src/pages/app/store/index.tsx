@@ -1,17 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft } from "lucide-react"
 import { useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
+import { requireArea } from "@/lib/route-guards"
 import { UpdateAvailabilityForm } from "./-components/update-availability-form"
 import { UpdateStoreForm } from "./-components/update-store-form"
 
 export const Route = createFileRoute("/app/store/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("loja"),
   component: Store,
 })
 

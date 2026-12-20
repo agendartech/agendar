@@ -121,7 +121,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId } =
+        const { establishmentId, actorEmployeeId: employeeId } =
           await request.getCurrentEstablishmentId()
         const { customerId, items, paid, paymentType, date } = request.body
 

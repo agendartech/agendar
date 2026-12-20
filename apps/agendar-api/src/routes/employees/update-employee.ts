@@ -8,6 +8,7 @@ import { categories, employees, partners } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { EMPLOYEE_COLORS } from "@/utils/employee-colors"
+import { EMPLOYEE_AREAS } from "@/utils/employee-permissions"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -36,6 +37,7 @@ export async function updateEmployee(app: FastifyInstance) {
             biography: z.string().optional(),
             avatarUrl: z.string().optional(),
             color: z.enum(EMPLOYEE_COLORS).optional(),
+            permissions: z.array(z.enum(EMPLOYEE_AREAS)).optional(),
           }),
           response: {
             204: z.null(),
@@ -64,35 +66,25 @@ export async function updateEmployee(app: FastifyInstance) {
         }
 
         if (inputs.email) {
-          const normalizedEmail =
-            inputs.email.toLowerCase()
+          const normalizedEmail = inputs.email.toLowerCase()
 
-          const existingPartner =
-            await db.query.partners.findFirst({
-              where: eq(partners.email, normalizedEmail),
-            })
+          const existingPartner = await db.query.partners.findFirst({
+            where: eq(partners.email, normalizedEmail),
+          })
 
           if (existingPartner) {
-            throw new BadRequestError(
-              "Este email já está em uso"
-            )
+            throw new BadRequestError("Este email já está em uso")
           }
 
-          const existingEmployee =
-            await db.query.employees.findFirst({
-              where: and(
-                eq(employees.email, normalizedEmail),
-                isNotNull(employees.password)
-              ),
-            })
+          const existingEmployee = await db.query.employees.findFirst({
+            where: and(
+              eq(employees.email, normalizedEmail),
+              isNotNull(employees.password)
+            ),
+          })
 
-          if (
-            existingEmployee &&
-            existingEmployee.id !== employeeId
-          ) {
-            throw new BadRequestError(
-              "Este email já está em uso"
-            )
+          if (existingEmployee && existingEmployee.id !== employeeId) {
+            throw new BadRequestError("Este email já está em uso")
           }
 
           inputs.email = normalizedEmail
@@ -103,10 +95,7 @@ export async function updateEmployee(app: FastifyInstance) {
         }
 
         if (password) {
-          updateData.password = await bcrypt.hash(
-            password,
-            10
-          )
+          updateData.password = await bcrypt.hash(password, 10)
         }
 
         await db

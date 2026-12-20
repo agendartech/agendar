@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { useSubscription } from "@/hooks/use-subscription"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
+import { canAccess, type EmployeeArea } from "@/lib/employee-permissions"
 import { getErrorMessage } from "@/lib/error-message"
 import { formatPrice } from "@/lib/utils"
 
@@ -134,6 +135,39 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
   },
 ]
 
+// Área de cada atalho do dono: aparece para o profissional que tem o acesso.
+const SHORTCUT_AREA: Record<string, EmployeeArea> = {
+  "/app/cash-register": "caixa",
+  "/app/customers": "clientes",
+  "/app/services": "servicos",
+  "/app/categories": "servicos",
+  "/app/products": "produtos",
+  "/app/club": "assinaturas",
+  "/app/dashboard": "relatorios",
+  "/app/store": "loja",
+}
+
+function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
+  const wholeAgenda = canAccess(auth, "agenda") || canAccess(auth, "caixa")
+  const extras = PARTNER_SHORTCUTS.filter(item => {
+    const area = SHORTCUT_AREA[item.to]
+    return area && canAccess(auth, area)
+  })
+  return EMPLOYEE_SHORTCUTS.flatMap(item =>
+    item.to === "/app/agenda" && wholeAgenda
+      ? [
+          {
+            ...item,
+            title: "Agenda",
+            hint: "Agenda do salão, check-in e comanda",
+          },
+        ]
+      : item.to === "/app/my-dashboard"
+        ? [...extras, item]
+        : [item]
+  )
+}
+
 const EMPLOYEE_SHORTCUTS: Shortcut[] = [
   {
     title: "Minha agenda",
@@ -195,7 +229,10 @@ function Home() {
       {!isEmployee && <StoreStatusCard />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {(isEmployee ? EMPLOYEE_SHORTCUTS : PARTNER_SHORTCUTS).map(item => (
+        {(isEmployee
+          ? employeeShortcuts({ role, employee })
+          : PARTNER_SHORTCUTS
+        ).map(item => (
           <ShortcutCard key={item.to} {...item} />
         ))}
       </div>

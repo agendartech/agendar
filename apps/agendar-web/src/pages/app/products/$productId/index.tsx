@@ -21,12 +21,12 @@ import {
   updateProduct,
 } from "@/http/products/products"
 import { getErrorMessage } from "@/lib/error-message"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { uploadImage } from "@/lib/upload-image"
 import { ProductForm } from "../-components/product-form"
 
 export const Route = createFileRoute("/app/products/$productId/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("produtos"),
   component: EditProduct,
 })
 

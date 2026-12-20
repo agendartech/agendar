@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft } from "lucide-react"
 import { useQueryState } from "nuqs"
+import { EmployeePermissionsForm } from "@/components/employee-permissions-field"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { getEmployee } from "@/http/employees/get-employee"
 import { getServices } from "@/http/services/get-services"
+import { requirePartner } from "@/lib/route-guards"
 import { EmployeeBlocks } from "./-components/blocks"
-
 import { UpdateEmployeeForm } from "./-components/update-employee-form"
 import { UpdateEmployeeServices } from "./-components/update-employee-service"
 
@@ -61,6 +61,7 @@ function Employee() {
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="services">Serviços</TabsTrigger>
             <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
+            <TabsTrigger value="permissions">Permissões</TabsTrigger>
           </TabsList>
         </div>
 
@@ -105,6 +106,23 @@ function Employee() {
           </div>
 
           <EmployeeBlocks employeeId={employeeId} />
+        </TabsContent>
+
+        <TabsContent value="permissions">
+          <div className="my-4">
+            <h1 className="text-2xl font-bold text-foreground">
+              Permissões do profissional
+            </h1>
+            <p className="text-muted-foreground">
+              Escolha o que {data.name} pode acessar no painel
+            </p>
+          </div>
+
+          <EmployeePermissionsForm
+            key={data.id}
+            employeeId={employeeId}
+            permissions={data.permissions ?? []}
+          />
         </TabsContent>
       </Tabs>
     </div>
