@@ -1,32 +1,78 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { RefreshCw } from "lucide-react"
-import { parseAsInteger, parseAsString, useQueryStates } from "nuqs"
-import * as React from "react"
-import { AreaGate } from "@/components/area-gate"
-
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-
-import { useAuth } from "@/hooks/use-auth"
+import { addDays, format, isSameDay, parseISO } from "date-fns"
 import {
-  type GetAppointmentsParams,
+  CalendarDays,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react"
+import { parseAsString, useQueryStates } from "nuqs"
+import * as React from "react"
+import { toast } from "sonner"
+import { AreaGate } from "@/components/area-gate"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useAuth } from "@/hooks/use-auth"
+import { useEstablishment } from "@/hooks/use-establishment"
+import {
+  type Appointment,
   getAppointments,
 } from "@/http/appointments/get-appointments"
 import { getEmployees } from "@/http/employees/get-employees"
-import { getServices } from "@/http/services/get-services"
 import { canAccess } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
-import { AppointmentsEmpty } from "../-components/appointments-empty"
-import {
-  AppointmentsFilters,
-  SHOW_ALL,
-} from "../-components/appointments-filters"
-import { AppointmentsPagination } from "../-components/appointments-pagination"
+import { cn } from "@/lib/utils"
+import { SHOW_ALL } from "../-components/appointments-filters"
 import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
-import { AppointmentsTable } from "../-components/appointments-table"
+import { CancelDialog } from "../-components/cancel-dialog"
+import { CheckinDialog } from "../-components/checkin-dialog"
+import { TabDialog } from "../-components/tab-dialog"
 
 const LIVE_REFRESH_MS = 10_000
+
+type StatusFilter = "scheduled" | "completed" | "canceled" | "all"
+
+const STATUS_CHIPS: { value: StatusFilter; label: string }[] = [
+  { value: "scheduled", label: "A atender" },
+  { value: "completed", label: "✓ Concluídos" },
+  { value: "canceled", label: "Cancelados" },
+  { value: "all", label: "Todos" },
+]
+
+const STATUS_STYLE: Record<
+  string,
+  { label: string; badge: string; bar: string }
+> = {
+  scheduled: {
+    label: "Agendado",
+    badge: "bg-blue-50 text-blue-700",
+    bar: "bg-blue-500",
+  },
+  completed: {
+    label: "Concluído",
+    badge: "bg-green-50 text-green-700",
+    bar: "bg-green-600",
+  },
+  canceled: {
+    label: "Cancelado",
+    badge: "bg-red-50 text-red-700",
+    bar: "bg-red-400",
+  },
+}
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+const ymd = (date: Date) => format(date, "yyyy-MM-dd")
+const brl = (value: number) =>
+  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+
+/** Valor do atendimento em reais (pacote pago antes não entra). */
+function amountOf(appointment: Appointment) {
+  if (appointment.package?.paid) return 0
+  return Number(appointment.package?.price ?? appointment.service.servicePrice)
+}
 
 /** Selo "Ao vivo" com a hora da última atualização. */
 function LiveBadge({ updatedAt }: { updatedAt: number }) {
@@ -55,62 +101,50 @@ export const Route = createFileRoute("/app/agenda/")({
   ),
 })
 
+/**
+ * Agenda do dia em cartões: faixa de dias, filtros em botões, resumo do dia
+ * e ações no próprio cartão. Os concluídos ficam fora da lista padrão ("A
+ * atender") e aparecem no botão "Concluídos". Atualiza sozinha (ao vivo).
+ */
 function RouteComponent() {
   const queryClient = useQueryClient()
   const { role, employee } = useAuth()
+  const { establishment } = useEstablishment()
   // Profissional sem "Agenda de todos" nem "Caixa" vê só a própria agenda.
   const isEmployee =
     role === "employee" &&
     !canAccess({ role, employee }, "agenda") &&
     !canAccess({ role, employee }, "caixa")
 
+  const today = ymd(new Date())
   const [filters, setFilters] = useQueryStates({
-    page: parseAsInteger.withDefault(1),
-    perPage: parseAsInteger.withDefault(SHOW_ALL),
-    status: parseAsString.withDefault("all"),
-    startDate: parseAsString,
-    endDate: parseAsString,
-    search: parseAsString,
-    serviceId: parseAsString,
+    day: parseAsString.withDefault(today),
+    status: parseAsString.withDefault("scheduled"),
     employeeId: parseAsString,
+    q: parseAsString,
   })
+  const [searching, setSearching] = React.useState(!!filters.q)
+  const status = filters.status as StatusFilter
+  const employeeId = isEmployee ? employee?.id : filters.employeeId
 
-  // Force employee filter to logged-in employee's id
-  React.useEffect(() => {
-    if (isEmployee && employee?.id && filters.employeeId !== employee.id) {
-      setFilters({ employeeId: employee.id })
-    }
-  }, [isEmployee, employee?.id, filters.employeeId])
-
-  const effectiveEmployeeId =
-    isEmployee && employee?.id ? employee.id : filters.employeeId
-
-  const queryParams: GetAppointmentsParams = {
-    page: filters.page,
-    perPage: filters.perPage,
-    ...(filters.status !== "all" && {
-      status: filters.status as "scheduled" | "completed" | "canceled",
-    }),
-    ...(filters.startDate && { startDate: filters.startDate }),
-    ...(filters.endDate && { endDate: filters.endDate }),
-    ...(filters.search && { search: filters.search }),
-    ...(filters.serviceId && { serviceId: filters.serviceId }),
-    ...(effectiveEmployeeId && { employeeId: effectiveEmployeeId }),
-  }
-
-  // Agenda ao vivo: com a tela aberta, busca de novo a cada 10s (e ao voltar
-  // para a aba), então agendamentos, check-ins e mudanças aparecem sozinhos.
+  // Agenda ao vivo: busca o dia todo de novo a cada 10s (e ao voltar para a
+  // aba); status, profissional e busca filtram aqui, então as contagens dos
+  // botões e o resumo saem da mesma lista.
   const { data, isLoading, refetch, isFetching, dataUpdatedAt } = useQuery({
-    queryKey: ["appointments", queryParams],
-    queryFn: () => getAppointments(queryParams),
+    queryKey: [
+      "appointments",
+      { day: filters.day, employeeId: employeeId ?? null },
+    ],
+    queryFn: () =>
+      getAppointments({
+        startDate: filters.day,
+        endDate: filters.day,
+        perPage: SHOW_ALL,
+        ...(employeeId && { employeeId }),
+      }),
     refetchInterval: LIVE_REFRESH_MS,
     refetchOnWindowFocus: true,
     placeholderData: previous => previous,
-  })
-
-  const { data: services } = useQuery({
-    queryKey: ["services"],
-    queryFn: getServices,
   })
 
   const { data: employees } = useQuery({
@@ -119,85 +153,345 @@ function RouteComponent() {
     enabled: !isEmployee,
   })
 
-  const totalPages = data ? Math.ceil(data.total / filters.perPage) : 0
+  const dayList = React.useMemo(() => {
+    const search = filters.q?.trim().toLowerCase()
+    return [...(data?.appointments ?? [])]
+      .filter(
+        a =>
+          !search ||
+          a.customer.name.toLowerCase().includes(search) ||
+          a.customer.phoneNumber?.includes(search.replace(/\D/g, "") || "§")
+      )
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+  }, [data, filters.q])
 
-  const clearFilters = () => {
-    setFilters({
-      page: 1,
-      status: "all",
-      startDate: null,
-      endDate: null,
-      search: null,
-      serviceId: null,
-      employeeId: isEmployee && employee?.id ? employee.id : null,
-    })
+  const counts = {
+    scheduled: dayList.filter(a => a.status === "scheduled").length,
+    completed: dayList.filter(a => a.status === "completed").length,
+    canceled: dayList.filter(a => a.status === "canceled").length,
+    all: dayList.length,
   }
+  const active = dayList.filter(a => a.status !== "canceled")
+  const expected = active.reduce((sum, a) => sum + amountOf(a), 0)
+  const done = dayList
+    .filter(a => a.status === "completed")
+    .reduce((sum, a) => sum + amountOf(a), 0)
 
-  const handlePageChange = (page: number) => setFilters({ page })
+  const list =
+    status === "all" ? dayList : dayList.filter(a => a.status === status)
 
-  const handleFiltersChange = (newFilters: any) => {
-    setFilters(newFilters)
-  }
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["appointments"] })
 
-  const handleInvalidateQueries = () => {
-    queryClient.invalidateQueries({
-      queryKey: ["appointments", queryParams],
-    })
-  }
+  const selectedDay = parseISO(filters.day)
+  const days = Array.from({ length: 15 }, (_, i) => addDays(new Date(), i - 2))
+  const isToday = filters.day === today
+  const now = new Date()
+  const nowIndex = isToday ? list.findIndex(a => new Date(a.endTime) > now) : -1
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
-          <LiveBadge updatedAt={dataUpdatedAt} />
+    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden pb-28">
+      <div className="space-y-3 border-b bg-card px-4 pb-3 pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground">Agenda</h1>
+            <LiveBadge updatedAt={dataUpdatedAt} />
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Buscar cliente"
+              onClick={() => {
+                if (searching) setFilters({ q: null })
+                setSearching(!searching)
+              }}
+            >
+              {searching ? (
+                <X className="size-4" />
+              ) : (
+                <Search className="size-4" />
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Atualizar"
+              disabled={isFetching}
+              onClick={() => refetch()}
+            >
+              <RefreshCw
+                className={cn("size-4", isFetching && "animate-spin")}
+              />
+            </Button>
+          </div>
         </div>
-        <Button
-          onClick={() => refetch()}
-          disabled={isFetching}
-          variant="outline"
-          size="sm"
-        >
-          <RefreshCw
-            className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`}
+
+        {searching && (
+          <Input
+            autoFocus
+            placeholder="Nome ou celular do cliente"
+            value={filters.q ?? ""}
+            onChange={event => setFilters({ q: event.target.value || null })}
           />
-          Atualizar
-        </Button>
+        )}
+
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {days.map(day => {
+            const selected = isSameDay(day, selectedDay)
+            const label = isSameDay(day, new Date())
+              ? "Hoje"
+              : WEEKDAYS[day.getDay()]
+            return (
+              <button
+                key={ymd(day)}
+                type="button"
+                onClick={() => setFilters({ day: ymd(day) })}
+                className={cn(
+                  "flex min-w-13 shrink-0 cursor-pointer flex-col items-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
+                  selected &&
+                    "border-primary bg-primary text-primary-foreground/80"
+                )}
+              >
+                {label}
+                <span
+                  className={cn(
+                    "text-lg font-bold leading-tight text-foreground",
+                    selected && "text-primary-foreground"
+                  )}
+                >
+                  {format(day, "dd")}
+                </span>
+              </button>
+            )
+          })}
+          <label className="relative flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground">
+            <CalendarDays className="size-5 text-foreground" />
+            Outra
+            <input
+              type="date"
+              aria-label="Escolher outra data"
+              className="absolute inset-0 cursor-pointer opacity-0"
+              value={filters.day}
+              onChange={event =>
+                event.target.value && setFilters({ day: event.target.value })
+              }
+            />
+          </label>
+        </div>
+
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
+          {STATUS_CHIPS.map(chip => (
+            <Chip
+              key={chip.value}
+              active={status === chip.value}
+              onClick={() => setFilters({ status: chip.value })}
+            >
+              {chip.label} {counts[chip.value]}
+            </Chip>
+          ))}
+        </div>
+
+        {!isEmployee && employees && employees.length > 1 && (
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
+            <Chip
+              active={!filters.employeeId}
+              onClick={() => setFilters({ employeeId: null })}
+            >
+              Todos os profissionais
+            </Chip>
+            {employees.map(item => (
+              <Chip
+                key={item.id}
+                active={filters.employeeId === item.id}
+                onClick={() => setFilters({ employeeId: item.id })}
+              >
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                {item.name}
+              </Chip>
+            ))}
+          </div>
+        )}
       </div>
 
-      <AppointmentsFilters
-        filters={filters}
-        services={services}
-        employees={employees}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={clearFilters}
-        hideEmployeeFilter={isEmployee}
-      />
+      <div className="grid grid-cols-3 gap-2 px-4 py-3">
+        <Summary label="Atendimentos" value={String(active.length)} />
+        <Summary label="Previsto" value={brl(expected)} />
+        <Summary label="Concluído" value={brl(done)} />
+      </div>
 
-      <Card className="shadow-sm p-0">
-        <CardContent className="p-4">
-          {isLoading ? (
-            <AppointmentsSkeleton />
-          ) : !data?.appointments.length ? (
-            <AppointmentsEmpty />
-          ) : (
-            <div className="space-y-4">
-              <AppointmentsTable
-                appointments={data.appointments}
-                onInvalidateQueries={handleInvalidateQueries}
+      <div className="space-y-2.5 px-4">
+        {isLoading ? (
+          <AppointmentsSkeleton />
+        ) : list.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            {status === "scheduled"
+              ? "Nenhum atendimento a fazer neste dia."
+              : "Nenhum agendamento aqui."}
+          </p>
+        ) : (
+          list.map((appointment, index) => (
+            <React.Fragment key={appointment.id}>
+              {index === nowIndex && <NowLine />}
+              <AppointmentCard
+                appointment={appointment}
+                past={isToday && new Date(appointment.endTime) <= now}
+                onChange={refresh}
               />
+            </React.Fragment>
+          ))
+        )}
+        {isToday && list.length > 0 && nowIndex === -1 && <NowLine />}
+      </div>
 
-              <AppointmentsPagination
-                currentPage={filters.page}
-                totalPages={totalPages}
-                perPage={filters.perPage}
-                total={data.total}
-                onPageChange={handlePageChange}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {establishment?.slug && (
+        <Button
+          size="lg"
+          className="fixed bottom-5 left-4 z-30 h-12 rounded-full px-5 shadow-lg"
+          onClick={() =>
+            window.open(`/${establishment.slug}`, "_blank", "noopener")
+          }
+        >
+          <Plus className="size-5" /> Novo agendamento
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border bg-card px-3 py-1.5 text-[13px]",
+        active && "border-primary/40 bg-primary/10 font-semibold text-primary"
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Summary({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border bg-card px-3 py-2">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="truncate text-base font-bold">{value}</p>
+    </div>
+  )
+}
+
+function NowLine() {
+  return (
+    <div className="flex items-center gap-2 text-[11px] font-semibold text-red-600">
+      AGORA · {format(new Date(), "HH:mm")}
+      <span className="h-px flex-1 bg-red-600" />
+    </div>
+  )
+}
+
+function AppointmentCard({
+  appointment,
+  past,
+  onChange,
+}: {
+  appointment: Appointment
+  past: boolean
+  onChange: () => void
+}) {
+  const style = STATUS_STYLE[appointment.status] ?? STATUS_STYLE.scheduled
+  const start = new Date(appointment.startTime)
+  const minutes = Math.round(
+    (new Date(appointment.endTime).getTime() - start.getTime()) / 60000
+  )
+  const phone = appointment.customer.phoneNumber?.replace(/\D/g, "")
+  const value = amountOf(appointment)
+
+  return (
+    <div
+      className={cn(
+        "flex overflow-hidden rounded-2xl border bg-card",
+        past && appointment.status !== "scheduled" && "opacity-60"
+      )}
+    >
+      <span className={cn("w-1.5 shrink-0", style.bar)} />
+      <div className="w-16 shrink-0 pl-3 pt-3">
+        <p className="text-base font-bold leading-tight">
+          {format(start, "HH:mm")}
+        </p>
+        <p className="text-[11px] text-muted-foreground">{minutes} min</p>
+      </div>
+      <div className="min-w-0 flex-1 py-3 pr-3">
+        <p className="truncate font-semibold">{appointment.customer.name}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {appointment.service.name}
+          {appointment.package
+            ? ` · 📦 ${appointment.package.name}`
+            : value > 0
+              ? ` · ${brl(value)}`
+              : ""}
+        </p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs">
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: appointment.professional.color }}
+            />
+            <span className="truncate">{appointment.professional.name}</span>
+          </span>
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              style.badge
+            )}
+          >
+            {style.label}
+          </span>
+        </div>
+        {appointment.status === "scheduled" && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <TabDialog data={appointment} onSuccess={onChange} />
+            <CheckinDialog
+              data={appointment}
+              onSuccess={() => {
+                toast.success("Check-out realizado com sucesso!")
+                onChange()
+              }}
+            />
+            {phone && (
+              <Button variant="outline" size="sm" asChild>
+                <a
+                  href={`https://wa.me/55${phone}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle className="size-4" /> WhatsApp
+                </a>
+              </Button>
+            )}
+            <CancelDialog
+              data={appointment}
+              onSuccess={() => {
+                toast.success("Agendamento cancelado com sucesso!")
+                onChange()
+              }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
