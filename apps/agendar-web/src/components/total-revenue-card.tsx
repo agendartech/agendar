@@ -17,12 +17,16 @@ interface TotalRevenueCardProps {
 export function TotalRevenueCard({ params }: TotalRevenueCardProps) {
   const { data, isLoading, isError } = useDailyRevenue(params)
 
-  const totalInCents = useMemo(() => {
-    if (!data?.items || data.items.length === 0) {
-      return 0
-    }
-
-    return data.items.reduce((acc, curr) => acc + curr.value, 0)
+  const { totalInCents, servicesInCents, productsInCents } = useMemo(() => {
+    const items = data?.items ?? []
+    return items.reduce(
+      (acc, curr) => ({
+        totalInCents: acc.totalInCents + curr.value,
+        servicesInCents: acc.servicesInCents + (curr.services ?? curr.value),
+        productsInCents: acc.productsInCents + (curr.products ?? 0),
+      }),
+      { totalInCents: 0, servicesInCents: 0, productsInCents: 0 }
+    )
   }, [data])
 
   if (isLoading) {
@@ -66,7 +70,8 @@ export function TotalRevenueCard({ params }: TotalRevenueCardProps) {
       </CardHeader>
       <CardFooter className="flex-col items-start gap-1.5 text-sm">
         <div className="text-muted-foreground">
-          Receita para o período selecionado
+          Serviços {formatPriceFromCents(String(servicesInCents))} · Produtos{" "}
+          {formatPriceFromCents(String(productsInCents))}
         </div>
       </CardFooter>
     </Card>

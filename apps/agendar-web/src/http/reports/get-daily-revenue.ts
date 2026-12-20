@@ -15,7 +15,10 @@ export type GetDailyRevenueParams = z.infer<typeof getDailyRevenueParamsSchema>
 export type GetDailyRevenue = {
   items: {
     date: string
+    /** Total do dia em centavos: serviços + produtos. */
     value: number
+    services: number
+    products: number
   }[]
 }
 

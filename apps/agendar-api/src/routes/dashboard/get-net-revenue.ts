@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, employeeServices } from "@/db/schema"
+import { appointments, employeeServices, productSales } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 
 export async function getNetRevenue(app: FastifyInstance) {
@@ -15,7 +15,8 @@ export async function getNetRevenue(app: FastifyInstance) {
       {
         schema: {
           tags: ["Dashboard"],
-          summary: "Obter receita líquida (receita total - comissões)",
+          summary:
+            "Obter receita líquida (serviços - comissões + lucro dos produtos)",
           querystring: z.object({
             startDate: z
               .string()
@@ -82,7 +83,25 @@ export async function getNetRevenue(app: FastifyInstance) {
           commissionsResult[0]?.total || "0"
         )
 
-        const netRevenue = totalRevenue - totalCommissions
+        // Produtos pagos entram pelo lucro: preço de venda menos custo.
+        const [productProfit] = await db
+          .select({
+            total: sql<string>`COALESCE(SUM(${productSales.quantity} * (${productSales.unitPrice} - ${productSales.unitCost})), 0)`,
+          })
+          .from(productSales)
+          .where(
+            and(
+              eq(productSales.establishmentId, establishmentId),
+              eq(productSales.paid, true),
+              gte(productSales.saleDate, startDate),
+              lte(productSales.saleDate, endDate)
+            )
+          )
+
+        const netRevenue =
+          totalRevenue -
+          totalCommissions +
+          Number.parseFloat(productProfit?.total || "0")
 
         // Convert to cents
         const netRevenueInCents = Math.round(netRevenue * 100)
