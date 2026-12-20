@@ -36,6 +36,7 @@ export async function listAppointments(app: FastifyInstance) {
             status: appointmentStatusSchema.optional(),
             employeeId: z.string().uuid().optional(),
             serviceId: z.string().uuid().optional(),
+            customerId: z.string().uuid().optional(),
           }),
           response: {
             200: z.object({
@@ -81,8 +82,15 @@ export async function listAppointments(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId, employeeId: currentEmployeeId } =
           await request.getCurrentEstablishmentId()
-        const { page, perPage, startDate, endDate, status, serviceId } =
-          request.query
+        const {
+          page,
+          perPage,
+          startDate,
+          endDate,
+          status,
+          serviceId,
+          customerId,
+        } = request.query
         const employeeId = currentEmployeeId ?? request.query.employeeId
 
         const offset = (page - 1) * perPage
@@ -98,6 +106,7 @@ export async function listAppointments(app: FastifyInstance) {
           status && eq(appointments.status, status),
           employeeId && eq(appointments.employeeId, employeeId),
           serviceId && eq(appointments.serviceId, serviceId),
+          customerId && eq(appointments.customerId, customerId),
         ].filter(Boolean) as Parameters<typeof and>[0][]
 
         console.log({ startDate, endDate })

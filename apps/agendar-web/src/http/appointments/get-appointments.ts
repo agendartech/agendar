@@ -44,6 +44,7 @@ export interface GetAppointmentsParams {
   status?: "scheduled" | "completed" | "canceled"
   employeeId?: string
   serviceId?: string
+  customerId?: string
 }
 
 export async function getAppointments(params?: GetAppointmentsParams) {

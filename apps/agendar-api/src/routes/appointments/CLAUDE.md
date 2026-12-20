@@ -81,3 +81,10 @@ pagamento.
 
 - **Criação**: Customer Auth (headers `x-customer-phone` + `x-establishment-id`)
 - **Atualização de status**: Partner Auth (JWT) + Subscription ativa
+
+## Comanda (`POST /partner/appointments/close-tab`)
+
+Fecha de uma vez vários agendamentos `scheduled` do mesmo cliente (no painel,
+os do mesmo dia). Cada item passa por `completeOrUpdateAppointment` (a mesma
+conclusão do check-out individual: pacote e fidelidade), tudo numa transação:
+se um item falhar (já concluído, outro cliente, repetido), nada é gravado.
