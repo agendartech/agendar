@@ -16,7 +16,8 @@ import { maskDate, maskPhone } from "@/lib/masks"
 import { formatIsoToDateBr, onlyNumbers } from "@/lib/utils"
 import {
   type CreateCustomerRequest,
-  createCustomerSchema,
+  type CustomerSignupMode,
+  customerSchemaFor,
 } from "@/lib/validations/customer"
 
 export interface CreateCustomerFormProps {
@@ -28,6 +29,8 @@ export interface CreateCustomerFormProps {
   onPackageAvailable?: (hasPackage: boolean) => void
   /** Dados já conhecidos (cliente lembrado no aparelho ou voltando do resumo). */
   defaultValues?: Partial<CreateCustomerRequest>
+  /** Configuração da loja; simplificado pede só nome, telefone e nascimento. */
+  signupMode?: CustomerSignupMode
 }
 
 export function CreateCustomerForm({
@@ -37,9 +40,11 @@ export function CreateCustomerForm({
   packageId,
   onPackageAvailable,
   defaultValues,
+  signupMode,
 }: CreateCustomerFormProps) {
+  const full = signupMode === "full"
   const form = useForm<CreateCustomerRequest>({
-    resolver: zodResolver(createCustomerSchema),
+    resolver: zodResolver(customerSchemaFor(signupMode)),
     defaultValues: {
       name: "",
       birthDate: "",
@@ -134,7 +139,7 @@ export function CreateCustomerForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Nome
+                {full ? "Nome" : "Nome completo"}
                 <span className="ml-1 text-xs font-normal text-red-600">
                   (obrigatório)
                 </span>
@@ -155,7 +160,7 @@ export function CreateCustomerForm({
               <FormLabel>
                 Data de Nascimento
                 <span className="ml-1 text-xs font-normal text-red-600">
-                  (opcional)
+                  {full ? "(opcional)" : "(obrigatório)"}
                 </span>
               </FormLabel>
               <FormControl>
@@ -170,89 +175,93 @@ export function CreateCustomerForm({
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>E-mail</FormLabel>
-              <FormControl>
-                <Input placeholder="exemplo@email.com" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {full && (
+          <>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>E-mail</FormLabel>
+                  <FormControl>
+                    <Input placeholder="exemplo@email.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="cpf"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>CPF</FormLabel>
-              <FormControl>
-                <Input placeholder="000.000.000-00" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="cpf"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>CPF</FormLabel>
+                  <FormControl>
+                    <Input placeholder="000.000.000-00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Observações</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Notas sobre o cliente" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Observações</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Notas sobre o cliente" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="state"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Estado</FormLabel>
-              <FormControl>
-                <Input placeholder="ES" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="state"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Estado</FormLabel>
+                  <FormControl>
+                    <Input placeholder="ES" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="city"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cidade</FormLabel>
-              <FormControl>
-                <Input placeholder="Vila Velha" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cidade</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Vila Velha" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="address"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Endereço</FormLabel>
-              <FormControl>
-                <Input placeholder="Rua, número, bairro" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Endereço</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Rua, número, bairro" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
       </form>
     </Form>
   )

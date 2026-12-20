@@ -30,6 +30,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
             googleMapsLink: z.string().nullable(),
             address: z.string().nullable(),
             active: z.boolean(),
+            customerSignupMode: z.enum(["simple", "full"]),
             availabilities: z.array(availabilitySchema),
           }),
         },
@@ -55,6 +56,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
           servicesPerformed: true,
           theme: true,
           active: true,
+          customerSignupMode: true,
         },
       })
 
