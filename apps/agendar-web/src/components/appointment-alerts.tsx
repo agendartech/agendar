@@ -14,6 +14,11 @@ import {
   showAlert,
 } from "@/lib/browser-alerts"
 import { canAccessAny } from "@/lib/employee-permissions"
+import {
+  enablePanelPush,
+  needsHomeScreen,
+  webPushSupported,
+} from "@/lib/web-push"
 
 const POLL_MS = 20_000
 const DISMISS_KEY = "agendar.alerts.ask-dismissed"
@@ -46,8 +51,26 @@ export function AppointmentAlerts() {
   const known = React.useRef<Set<string> | null>(null)
   const [fresh, setFresh] = React.useState<RecentAppointment[]>([])
   const [askVisible, setAskVisible] = React.useState(
-    () => canAskPermission() && !localStorage.getItem(DISMISS_KEY)
+    () =>
+      (canAskPermission() || needsHomeScreen()) &&
+      !localStorage.getItem(DISMISS_KEY)
   )
+  const homeScreenHint = needsHomeScreen()
+
+  // Painel salvo na tela de início vira app (manifesto) e, com permissão
+  // dada, este aparelho recebe os avisos mesmo com o painel fechado.
+  React.useEffect(() => {
+    if (!watching) return
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const link = document.createElement("link")
+      link.rel = "manifest"
+      link.href = "/app.webmanifest"
+      document.head.appendChild(link)
+    }
+    if (webPushSupported() && Notification.permission === "granted") {
+      enablePanelPush().catch(() => {})
+    }
+  }, [watching])
 
   const openAgenda = React.useCallback(() => {
     setFresh([])
@@ -142,16 +165,24 @@ export function AppointmentAlerts() {
             <Bell className="mt-0.5 size-4 shrink-0 text-primary" />
             <p className="text-sm">
               {forEmployee
-                ? "Receba um aviso com som quando um cliente agendar com você."
-                : "Receba um aviso com som quando um cliente agendar pelo link."}
+                ? "Receba um aviso no celular quando um cliente agendar com você, mesmo com o app fechado."
+                : "Receba um aviso no celular quando um cliente agendar pelo link, mesmo com o app fechado."}
+              {homeScreenHint && (
+                <span className="mt-1 block text-muted-foreground">
+                  No iPhone, primeiro toque em Compartilhar e em "Adicionar à
+                  Tela de Início", e abra o Agendar por lá.
+                </span>
+              )}
             </p>
           </div>
           <div className="flex gap-2">
             <Button
               size="sm"
               className="flex-1"
+              disabled={homeScreenHint}
               onClick={async () => {
                 await askPermission()
+                await enablePanelPush().catch(() => false)
                 setAskVisible(false)
               }}
             >

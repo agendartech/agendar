@@ -245,11 +245,11 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
         const [establishment, customer] = await Promise.all([
           db.query.establishments.findFirst({
             where: eq(establishments.id, establishmentId),
-            columns: { id: true, name: true, ownerId: true },
+            columns: { id: true, name: true, ownerId: true, slug: true },
           }),
           db.query.customers.findFirst({
             where: eq(customers.id, customerId),
-            columns: { name: true, phoneNumber: true },
+            columns: { id: true, name: true, phoneNumber: true },
           }),
         ])
         if (establishment && customer && result.created) {

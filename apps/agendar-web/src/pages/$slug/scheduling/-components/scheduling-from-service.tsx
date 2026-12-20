@@ -4,10 +4,8 @@ import { set } from "date-fns"
 import { ArrowLeft, Check, Loader2, User } from "lucide-react"
 import React from "react"
 import { toast } from "sonner"
-
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-
 import {
   type CreateAppointmentRequest,
   createAppointment,
@@ -26,6 +24,7 @@ import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { BookingPrice } from "../../-components/service-loyalty"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
+import { CustomerPushOptIn } from "./customer-push-opt-in"
 
 type Step = "professional" | "calendar" | "customer" | "summary" | "success"
 
@@ -57,6 +56,9 @@ export function SchedulingFromService({
   >(null)
   const [selectedDate, setSelectedDate] = React.useState<Date>()
   const [selectedTime, setSelectedTime] = React.useState<string | null>(null)
+  const [createdAppointmentId, setCreatedAppointmentId] = React.useState<
+    string | undefined
+  >()
   const [customerData, setCustomerData] =
     React.useState<CreateCustomerRequest | null>(null)
 
@@ -147,7 +149,8 @@ export function SchedulingFromService({
         establishmentId: establishment.id,
       }
 
-      await createAppointmentMutate(payload)
+      const createdId = await createAppointmentMutate(payload)
+      setCreatedAppointmentId(createdId ?? undefined)
       saveCustomer(slug, {
         phone: customerData.phoneNumber ?? "",
         name: customerData.name,
@@ -361,6 +364,11 @@ export function SchedulingFromService({
               <p className="text-sm text-muted-foreground">
                 Você receberá uma confirmação por WhatsApp.
               </p>
+              <CustomerPushOptIn
+                slug={slug}
+                phone={customerData?.phoneNumber}
+                appointmentId={createdAppointmentId}
+              />
               <div className="text-sm space-y-1">
                 <p>{service?.name}</p>
                 <p>{selectedProfessional?.name}</p>

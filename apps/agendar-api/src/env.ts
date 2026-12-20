@@ -26,6 +26,10 @@ const envSchema = z.object({
   // (previews da Vercel, domínio customizado). O FRONTEND_URL já entra sozinho.
   CORS_ORIGINS: z.string().optional(),
   // Z-API (opcional)
+  // Web Push: sem as chaves, a API gera e guarda em app_settings.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
   ZAPI_INSTANCE_ID: z.string().optional(),
   ZAPI_TOKEN: z.string().optional(),
   ZAPI_CLIENT_TOKEN: z.string().optional(),

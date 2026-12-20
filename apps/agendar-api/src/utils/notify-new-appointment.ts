@@ -4,12 +4,14 @@ import { messaging } from "@/clients/firebase"
 import { sendWhatsAppMessage } from "@/clients/zapi"
 import { db } from "@/db"
 import { fcmTokens } from "@/db/schema"
+import { env } from "@/env"
+import { sendWebPush } from "@/utils/web-push"
 
 export interface NewAppointmentNotice {
   appointmentId: string
-  establishment: { id: string; name: string; ownerId: string }
+  establishment: { id: string; name: string; ownerId: string; slug?: string }
   employee: { id: string; name: string } | null | undefined
-  customer: { name: string; phoneNumber: string | null }
+  customer: { id?: string; name: string; phoneNumber: string | null }
   serviceName: string
   /** Data e hora já formatadas para exibição, ex.: "20/12/2026 às 14:00". */
   when: string
@@ -21,7 +23,9 @@ export interface NewAppointmentNotice {
  * Avisa todo mundo de um agendamento novo feito pelo link público:
  * - o dono (push no app do celular, registrado com o id do partner);
  * - o profissional escolhido (push no app, registrado com o id do employee);
- * - o cliente (confirmação por WhatsApp).
+ * - o cliente (confirmação por WhatsApp);
+ * - quem ativou os avisos no navegador (Web Push): dono, profissional
+ *   escolhido e o próprio cliente.
  *
  * No painel web, o aviso com som e notificação do navegador vem de
  * `GET /establishments/appointments/recent`.
@@ -33,7 +37,11 @@ export async function notifyNewAppointment(
   log: FastifyBaseLogger
 ) {
   try {
-    await Promise.all([sendPushes(notice, log), sendWhatsApp(notice, log)])
+    await Promise.all([
+      sendPushes(notice, log),
+      sendWhatsApp(notice, log),
+      sendBrowserPushes(notice, log),
+    ])
   } catch (err) {
     log.error(err, "Erro ao avisar agendamento novo")
   }
@@ -89,6 +97,54 @@ async function sendPushes(
         log.error(err, "Erro ao enviar notificação FCM")
       }
     })
+  )
+}
+
+async function sendBrowserPushes(
+  notice: NewAppointmentNotice,
+  log: FastifyBaseLogger
+) {
+  const { establishment, employee, customer, serviceName, when } = notice
+  const tag = `agendamento-${notice.appointmentId}`
+  const panelUrl = `${env.FRONTEND_URL}/app/agenda`
+
+  await sendWebPush(
+    [
+      { type: "partner", id: establishment.ownerId },
+      ...(employee ? [{ type: "employee" as const, id: employee.id }] : []),
+      ...(customer.id ? [{ type: "customer" as const, id: customer.id }] : []),
+    ],
+    subscription => {
+      if (subscription.ownerType === "customer") {
+        return {
+          title: "Agendamento confirmado ✅",
+          body: `${serviceName} em ${establishment.name}${
+            employee ? ` com ${employee.name}` : ""
+          }, ${when}.`,
+          url: establishment.slug
+            ? `${env.FRONTEND_URL}/${establishment.slug}`
+            : env.FRONTEND_URL,
+          tag,
+        }
+      }
+      if (subscription.ownerType === "employee") {
+        return {
+          title: "Novo agendamento para você",
+          body: `${customer.name} agendou ${serviceName} para ${when}.`,
+          url: panelUrl,
+          tag,
+        }
+      }
+      return {
+        title: `Novo agendamento em ${establishment.name}`,
+        body: `${customer.name} agendou ${serviceName}${
+          employee ? ` com ${employee.name}` : ""
+        } para ${when}.`,
+        url: panelUrl,
+        tag,
+      }
+    },
+    log
   )
 }
 

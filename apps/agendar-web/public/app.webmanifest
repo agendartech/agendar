@@ -1,0 +1,12 @@
+{
+  "name": "Agendar - Painel",
+  "short_name": "Agendar",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a1b3a",
+  "icons": [
+    { "src": "/agendar-logo.png", "sizes": "500x500", "type": "image/png", "purpose": "any" }
+  ]
+}

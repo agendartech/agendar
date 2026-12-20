@@ -35,6 +35,7 @@ import { productsRoutes } from "@/routes/products"
 import { publicProductsRoutes } from "@/routes/products/public"
 import { productSalesRoutes } from "@/routes/products/sales"
 import { publicRoutes } from "@/routes/public"
+import { pushRoutes } from "@/routes/push"
 import { servicesRoutes } from "@/routes/services"
 import { subscriptionRoutes } from "@/routes/subscription"
 import { stripeWebhook } from "@/routes/subscription/stripe-webhook"
@@ -133,6 +134,7 @@ app.register(publicClubRoutes, { prefix: "/public" })
 app.register(publicProductsRoutes, { prefix: "/public" })
 app.register(clubRoutes)
 app.register(cashRegisterRoutes)
+app.register(pushRoutes)
 app.register(adminRoutes, { prefix: "/admin" })
 app.put("/fcm/register", async (request, reply) => {
   const { token, userId } = request.body as { token: string; userId: string }

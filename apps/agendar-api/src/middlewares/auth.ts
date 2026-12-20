@@ -20,6 +20,7 @@ const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "POST /products/sales/pay",
   "DELETE /products/sales/:id",
   "GET /check-bonus",
+  "POST /push/subscribe",
 ])
 
 export const auth = fastifyPlugin(async (app: FastifyInstance) => {

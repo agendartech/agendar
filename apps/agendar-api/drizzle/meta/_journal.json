@@ -120,6 +120,13 @@
       "when": 1797797439209,
       "tag": "0016_employee_permissions_opt_in",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797807156741,
+      "tag": "0017_web_push",
+      "breakpoints": true
     }
   ]
 }
