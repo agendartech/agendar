@@ -189,6 +189,24 @@ export function CheckinDialog({
     return () => subscription.unsubscribe()
   }, [checkinForm, bonusData?.currentPoints])
 
+  // Com brinde da fidelidade para o serviço, já sugere pagar com ele
+  // (valor zerado); o dono pode trocar a forma de pagamento.
+  useEffect(() => {
+    if (
+      hasBonus &&
+      !data.package &&
+      checkinForm.getValues("paymentType") === "pix" &&
+      !checkinForm.formState.dirtyFields.paymentType
+    ) {
+      checkinForm.setValue("paymentType", "loyalty")
+      checkinForm.setValue("paymentAmount", "0")
+      checkinForm.setValue(
+        "notes",
+        `Brinde da fidelidade - ${bonusData?.currentPoints || 0} pontos disponíveis`
+      )
+    }
+  }, [hasBonus, data.package, checkinForm, bonusData?.currentPoints])
+
   // Reseta os formulários ao alternar entre status
   useEffect(() => {
     if (selectedStatus === "canceled") {

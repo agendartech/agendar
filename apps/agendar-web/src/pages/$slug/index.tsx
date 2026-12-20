@@ -19,6 +19,7 @@ import { getPublicLoyalties } from "@/http/public/get-public-loyalties"
 import { getPublicPackages } from "@/http/public/get-public-packages"
 import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
+import { useSavedCustomer } from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
 import { EstablishmentClubList } from "./-components/establishment-club-list"
@@ -89,9 +90,11 @@ function RouteComponent() {
     queryFn: () => getPublicClubPlans(slug),
   })
 
+  // Com o cliente lembrado no aparelho, vem também o saldo de pontos.
+  const savedCustomer = useSavedCustomer(slug)
   const { data: loyalties, isLoading: _loyaltiesIsLoading } = useQuery({
-    queryKey: ["public", "loyalties", slug],
-    queryFn: () => getPublicLoyalties(slug),
+    queryKey: ["public", "loyalties", slug, savedCustomer?.phone ?? ""],
+    queryFn: () => getPublicLoyalties(slug, savedCustomer?.phone),
   })
 
   const isLoading = professionalsIsLoading || servicesIsLoading
@@ -322,7 +325,10 @@ function RouteComponent() {
                 )}
               </div>
               {activeTab === "services" && (
-                <EstablishmentServicesList services={services ?? []} />
+                <EstablishmentServicesList
+                  services={services ?? []}
+                  loyalties={loyalties ?? []}
+                />
               )}
               {activeTab === "professionals" && (
                 <EstablishmentProfessionalsList

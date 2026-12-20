@@ -42,10 +42,18 @@ Regras:
 - Sistema busca regra do serviço em `loyaltyPointRules`
 - Adiciona pontos ao saldo do cliente
 
-### Resgate de Pontos:
+### Resgate de Pontos (brinde):
 - Ao completar agendamento com `paymentType === "loyalty"`
-- Sistema deduz `requiredPoints` do programa
-- Pontos nunca ficam negativos (`Math.max(0, pontos - required)`)
+- Só vale se o serviço é o `serviceRewardId` de um programa ativo em que o
+  cliente tem pontos >= `requiredPoints` (`findLoyaltyReward`); senão 400
+- O valor é forçado para 0 e o sistema deduz `requiredPoints` desse programa
+- A comanda e o check-in já sugerem o brinde quando ele existe
+
+### Link público:
+- `GET /public/:slug/loyalty-programs?phone=` devolve ids, regras por serviço
+  e `customerPoints` (null quando o celular não é cliente)
+- O link mostra o selo e o cartão de carimbos em cada serviço e, no resumo
+  do agendamento, avisa do brinde com o valor zerado
 
 ## Validações
 
