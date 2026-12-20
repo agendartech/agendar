@@ -26,6 +26,26 @@ import { AppointmentsPagination } from "../-components/appointments-pagination"
 import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
 import { AppointmentsTable } from "../-components/appointments-table"
 
+const LIVE_REFRESH_MS = 10_000
+
+/** Selo "Ao vivo" com a hora da última atualização. */
+function LiveBadge({ updatedAt }: { updatedAt: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600/10 px-2.5 py-1 text-xs font-semibold text-red-600">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-red-600" />
+      </span>
+      Ao vivo
+      {updatedAt > 0 && (
+        <span className="font-normal text-muted-foreground">
+          · {new Date(updatedAt).toLocaleTimeString("pt-BR")}
+        </span>
+      )}
+    </span>
+  )
+}
+
 export const Route = createFileRoute("/app/agenda/")({
   beforeLoad: requireArea("minha_agenda", "agenda", "caixa"),
   component: () => (
@@ -78,10 +98,14 @@ function RouteComponent() {
     ...(effectiveEmployeeId && { employeeId: effectiveEmployeeId }),
   }
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  // Agenda ao vivo: com a tela aberta, busca de novo a cada 10s (e ao voltar
+  // para a aba), então agendamentos, check-ins e mudanças aparecem sozinhos.
+  const { data, isLoading, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ["appointments", queryParams],
     queryFn: () => getAppointments(queryParams),
-    refetchInterval: 5 * 60 * 1000,
+    refetchInterval: LIVE_REFRESH_MS,
+    refetchOnWindowFocus: true,
+    placeholderData: previous => previous,
   })
 
   const { data: services } = useQuery({
@@ -124,7 +148,10 @@ function RouteComponent() {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
+          <LiveBadge updatedAt={dataUpdatedAt} />
+        </div>
         <Button
           onClick={() => refetch()}
           disabled={isFetching}
