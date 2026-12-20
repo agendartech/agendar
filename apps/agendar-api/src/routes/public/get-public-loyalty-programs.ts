@@ -1,9 +1,11 @@
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import {
+  customerLoyaltyPoints,
+  customers,
   establishments,
   loyaltyPointRules,
   loyaltyPrograms,
@@ -17,19 +19,31 @@ export async function getPublicLoyaltyPrograms(app: FastifyInstance) {
       schema: {
         tags: ["Public"],
         summary: "Listar programas de fidelidade públicos da loja",
+        description:
+          "Com `phone`, devolve também os pontos do cliente em cada programa (null se o celular não é cliente da loja).",
         params: z.object({ slug: z.string() }),
+        querystring: z.object({
+          phone: z
+            .string()
+            .transform(value => value.replace(/\D/g, ""))
+            .optional(),
+        }),
         response: {
           200: z.array(
             z.object({
+              id: z.string().uuid(),
               name: z.string(),
+              serviceRewardId: z.string().uuid(),
               serviceRewardName: z.string(),
               requiredPoints: z.number(),
               rules: z.array(
                 z.object({
+                  serviceId: z.string().uuid(),
                   serviceName: z.string(),
                   points: z.number(),
                 })
               ),
+              customerPoints: z.number().nullable(),
             })
           ),
         },
@@ -89,10 +103,42 @@ export async function getPublicLoyaltyPrograms(app: FastifyInstance) {
         ruleServices.map(s => [s.id, s.name])
       )
 
+      // Pontos do cliente identificado pelo celular (link público).
+      const pointsByProgram = new Map<string, number>()
+      let isCustomer = false
+      const phone = req.query.phone
+      if (phone && phone.length >= 10) {
+        const customer = await db.query.customers.findFirst({
+          where: and(
+            eq(customers.establishmentId, est.id),
+            eq(customers.phoneNumber, phone)
+          ),
+          columns: { id: true },
+        })
+        if (customer) {
+          isCustomer = true
+          const balances = await db
+            .select({
+              programId: customerLoyaltyPoints.loyaltyProgramId,
+              points: customerLoyaltyPoints.points,
+            })
+            .from(customerLoyaltyPoints)
+            .where(eq(customerLoyaltyPoints.customerId, customer.id))
+          for (const balance of balances) {
+            pointsByProgram.set(balance.programId, balance.points)
+          }
+        }
+      }
+
       const result = programs
         .filter(p => p.active)
         .map(program => ({
+          id: program.id,
           name: program.name,
+          serviceRewardId: program.serviceRewardId,
+          customerPoints: isCustomer
+            ? (pointsByProgram.get(program.id) ?? 0)
+            : null,
           serviceRewardName:
             rewardServiceNameById[program.serviceRewardId] ??
             "Serviço não encontrado",
@@ -100,6 +146,7 @@ export async function getPublicLoyaltyPrograms(app: FastifyInstance) {
           rules: rules
             .filter(r => r.loyaltyProgramId === program.id)
             .map(r => ({
+              serviceId: r.serviceId,
               serviceName:
                 ruleServiceNameById[r.serviceId] ?? "Serviço não encontrado",
               points: r.points,

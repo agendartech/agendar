@@ -23,6 +23,7 @@ import {
 } from "@/lib/customer-session"
 import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
+import { BookingPrice } from "../../-components/service-loyalty"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
 
@@ -334,6 +335,12 @@ export function SchedulingFromService({
                   <span className="font-medium">Telefone:</span>{" "}
                   {customerData?.phoneNumber}
                 </p>
+                <BookingPrice
+                  slug={slug}
+                  serviceId={serviceId}
+                  price={service?.price}
+                  phone={customerData?.phoneNumber}
+                />
                 <button
                   type="button"
                   onClick={notMe}

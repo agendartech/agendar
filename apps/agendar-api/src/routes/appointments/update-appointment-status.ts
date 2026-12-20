@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, gte, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -138,6 +138,25 @@ export async function completeOrUpdateAppointment(
     paymentAmount = "0"
   }
 
+  // Brinde da fidelidade: o serviço é a recompensa de um programa em que o
+  // cliente já juntou os pontos; sai com valor 0 e desconta os pontos.
+  let rewardProgram: { id: string; requiredPoints: number } | null = null
+  if (paymentType === "loyalty") {
+    if (isCompleting) {
+      rewardProgram = await findLoyaltyReward(tx, {
+        establishmentId: input.establishmentId,
+        customerId: appointment.customerId,
+        serviceId: appointment.serviceId,
+      })
+      if (!rewardProgram) {
+        throw new BadRequestError(
+          "Cliente sem brinde de fidelidade para este serviço"
+        )
+      }
+    }
+    paymentAmount = "0"
+  }
+
   // Assinatura sai com valor 0, mas o profissional recebe comissão sobre o
   // preço do serviço.
   let commissionBase: string | null = null
@@ -164,12 +183,11 @@ export async function completeOrUpdateAppointment(
     .where(eq(appointments.id, appointmentId))
 
   if (isCompleting) {
-    await handleLoyaltyPointsOnCompletion(
-      tx,
-      appointment.customerId,
-      appointment.serviceId,
-      paymentType
-    )
+    if (rewardProgram) {
+      await deductLoyaltyPoints(tx, appointment.customerId, rewardProgram)
+    } else {
+      await addLoyaltyPoints(tx, appointment.customerId, appointment.serviceId)
+    }
   }
 
   return appointment
@@ -227,71 +245,55 @@ async function addLoyaltyPoints(
 }
 
 /**
- * Deduz pontos de fidelidade do cliente ao usar fidelidade como pagamento
- * Subtrai os pontos necessários (requiredPoints) do programa de fidelidade
+ * Programa de fidelidade em que o serviço é a recompensa e o cliente já tem
+ * pontos suficientes para o brinde. `null` quando não há brinde disponível.
  */
+export async function findLoyaltyReward(
+  tx: DbTransaction,
+  input: { establishmentId: string; customerId: string; serviceId: string }
+) {
+  const [reward] = await tx
+    .select({
+      id: loyaltyPrograms.id,
+      requiredPoints: loyaltyPrograms.requiredPoints,
+    })
+    .from(loyaltyPrograms)
+    .innerJoin(
+      customerLoyaltyPoints,
+      and(
+        eq(customerLoyaltyPoints.loyaltyProgramId, loyaltyPrograms.id),
+        eq(customerLoyaltyPoints.customerId, input.customerId)
+      )
+    )
+    .where(
+      and(
+        eq(loyaltyPrograms.establishmentId, input.establishmentId),
+        eq(loyaltyPrograms.serviceRewardId, input.serviceId),
+        eq(loyaltyPrograms.active, true),
+        gte(customerLoyaltyPoints.points, loyaltyPrograms.requiredPoints)
+      )
+    )
+    .limit(1)
+  return reward ?? null
+}
+
+/** Desconta do cliente os pontos do brinde usado. */
 async function deductLoyaltyPoints(
   tx: DbTransaction,
   customerId: string,
-  serviceId: string
+  program: { id: string; requiredPoints: number }
 ): Promise<void> {
-  const programIds = await tx
-    .selectDistinctOn([loyaltyPointRules.loyaltyProgramId])
-    .from(loyaltyPointRules)
-    .where(eq(loyaltyPointRules.serviceId, serviceId))
-
-  for (const { loyaltyProgramId } of programIds) {
-    const [customerPoints] = await tx
-      .select()
-      .from(customerLoyaltyPoints)
-      .where(
-        and(
-          eq(customerLoyaltyPoints.customerId, customerId),
-          eq(customerLoyaltyPoints.loyaltyProgramId, loyaltyProgramId)
-        )
+  await tx
+    .update(customerLoyaltyPoints)
+    .set({
+      points: sql`greatest(0, ${customerLoyaltyPoints.points} - ${program.requiredPoints})`,
+    })
+    .where(
+      and(
+        eq(customerLoyaltyPoints.customerId, customerId),
+        eq(customerLoyaltyPoints.loyaltyProgramId, program.id)
       )
-
-    if (!customerPoints) {
-      continue
-    }
-
-    const [program] = await tx
-      .select()
-      .from(loyaltyPrograms)
-      .where(eq(loyaltyPrograms.id, loyaltyProgramId))
-
-    if (!program) {
-      continue
-    }
-
-    // Subtrai os pontos necessários, garantindo que não fique negativo
-    await tx
-      .update(customerLoyaltyPoints)
-      .set({
-        points: sql`greatest(0, ${customerLoyaltyPoints.points} - ${program.requiredPoints})`,
-      })
-      .where(eq(customerLoyaltyPoints.id, customerPoints.id))
-  }
-}
-
-/**
- * Processa a lógica de fidelidade ao completar um agendamento
- * - Se pagamento for com fidelidade: deduz pontos
- * - Se pagamento for normal: adiciona pontos
- */
-async function handleLoyaltyPointsOnCompletion(
-  tx: DbTransaction,
-  customerId: string,
-  serviceId: string,
-  paymentType: string
-): Promise<void> {
-  if (paymentType === "loyalty") {
-    // Cliente pagou com fidelidade - DEDUZ pontos
-    await deductLoyaltyPoints(tx, customerId, serviceId)
-  } else {
-    // Cliente pagou normalmente - ADICIONA pontos
-    await addLoyaltyPoints(tx, customerId, serviceId)
-  }
+    )
 }
 
 /**

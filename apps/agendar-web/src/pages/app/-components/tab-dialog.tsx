@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Loader2, Minus, Package, Plus, Receipt, X } from "lucide-react"
@@ -34,6 +39,7 @@ import {
   getAppointments,
 } from "@/http/appointments/get-appointments"
 import { getClubCoverage } from "@/http/club/club"
+import { checkBonus } from "@/http/loyalty/check-bonus"
 import { getProductsForSale } from "@/http/products/products"
 import { getOpenSales, removeOpenSale } from "@/http/products/sales"
 import { formatPriceFromCents } from "@/lib/utils"
@@ -138,8 +144,45 @@ export function TabDialog({
       .slice(0, Number.isFinite(clubSlots) ? clubSlots : undefined)
       .map(item => item.id)
   )
+  // Brinde da fidelidade: serviço que é recompensa de um programa em que o
+  // cliente já tem os pontos sai grátis (um por brinde disponível).
+  const rewardServiceIds = [
+    ...new Set(
+      items
+        .filter(item => !item.package && !clubItemIds.has(item.id))
+        .map(item => item.service.id)
+    ),
+  ]
+  const bonuses = useQueries({
+    queries: rewardServiceIds.map(serviceId => ({
+      queryKey: ["check-bonus", data.customer.id, serviceId],
+      queryFn: () => checkBonus({ customerId: data.customer.id, serviceId }),
+      enabled: open,
+    })),
+  })
+  const [useLoyalty, setUseLoyalty] = useState(true)
+  const loyaltyItemIds = new Set<string>()
+  const rewardNames: string[] = []
+  rewardServiceIds.forEach((serviceId, index) => {
+    const bonus = bonuses[index]?.data
+    if (!bonus?.hasBonus || !bonus.requiredPoints) return
+    const available = Math.floor(bonus.currentPoints / bonus.requiredPoints)
+    const rewarded = items
+      .filter(
+        item =>
+          item.service.id === serviceId &&
+          !item.package &&
+          !clubItemIds.has(item.id)
+      )
+      .slice(0, available)
+    if (rewarded.length === 0) return
+    rewardNames.push(rewarded[0].service.name)
+    if (useLoyalty) for (const item of rewarded) loyaltyItemIds.add(item.id)
+  })
   const amountOf = (item: Appointment) =>
-    clubItemIds.has(item.id) ? "0" : itemAmount(item)
+    clubItemIds.has(item.id) || loyaltyItemIds.has(item.id)
+      ? "0"
+      : itemAmount(item)
   const cartLines = cart.flatMap(line => {
     const product = catalog.find(it => it.id === line.productId)
     return product ? [{ ...line, product }] : []
@@ -195,7 +238,9 @@ export function TabDialog({
         ? "package"
         : clubItemIds.has(item.id)
           ? "subscription"
-          : paymentType,
+          : loyaltyItemIds.has(item.id)
+            ? "loyalty"
+            : paymentType,
       paymentAmount: amountOf(item),
     }))
     mutate({
@@ -254,9 +299,11 @@ export function TabDialog({
                       ? "Pacote"
                       : clubItemIds.has(item.id)
                         ? "Assinatura"
-                        : formatPriceFromCents(
-                            String(reaisToCents(itemAmount(item)))
-                          )}
+                        : loyaltyItemIds.has(item.id)
+                          ? "🎁 Brinde"
+                          : formatPriceFromCents(
+                              String(reaisToCents(itemAmount(item)))
+                            )}
                   </span>
                 </li>
               ))}
@@ -393,6 +440,24 @@ export function TabDialog({
                   checked={useClub && clubCoverage.covered}
                   disabled={!clubCoverage.covered}
                   onCheckedChange={setUseClub}
+                />
+              </div>
+            )}
+
+            {rewardNames.length > 0 && (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-green-600/40 bg-green-600/5 p-3 text-sm">
+                <span className="min-w-0">
+                  <span className="block font-medium">
+                    🎁 Usar brinde da fidelidade
+                  </span>
+                  <span className="block text-muted-foreground">
+                    {rewardNames.join(", ")} sai grátis
+                  </span>
+                </span>
+                <Switch
+                  aria-label="Usar brinde da fidelidade"
+                  checked={useLoyalty}
+                  onCheckedChange={setUseLoyalty}
                 />
               </div>
             )}
