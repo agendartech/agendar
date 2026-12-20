@@ -4,7 +4,7 @@
 #
 # As variáveis com `sync: false` são pedidas pelo painel do Render na
 # primeira criação do Blueprint. Dá para deixar em branco e preencher depois
-# em cada serviço > Environment (a API só sobe com todas preenchidas).
+# em cada serviço > Environment (a API sobe sem elas; cada uma liga o seu recurso).
 
 services:
   - type: web

@@ -4,17 +4,19 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(3333),
   DATABASE_URL: z.string(),
   JWT_SECRET: z.string(),
-  STRIPE_SECRET_KEY: z.string(),
-  STRIPE_WEBHOOK_SECRET: z.string(),
+  // Chaves de servicos externos sao opcionais: sem elas a API sobe e so o
+  // recurso correspondente (pagamento, push, email) fica desligado.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PORTAL_CONFIG_ID: z.string().optional(),
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
-  FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON: z.string(),
+  FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON: z.string().optional(),
   // Bucket do Firebase Storage. Opcional: se ausente, o Admin SDK fica sem
   // bucket padrao (hoje nada na API usa Storage, so messaging).
   FIREBASE_STORAGE_BUCKET: z.string().optional(),
-  RESEND_API_KEY: z.string(),
+  RESEND_API_KEY: z.string().optional(),
   RESEND_EMAIL: z.string(),
   // Endereco de contato exibido nos templates de email. Cai no RESEND_EMAIL
   // quando nao definido.
@@ -30,6 +32,18 @@ const envSchema = z.object({
 })
 
 const parsedEnv = envSchema.parse(process.env)
+
+const missingKeys = [
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON",
+  "RESEND_API_KEY",
+] as const satisfies (keyof typeof parsedEnv)[]
+for (const key of missingKeys) {
+  if (!parsedEnv[key]) {
+    console.warn(`[env] ${key} ausente: recurso desligado ate ser preenchida`)
+  }
+}
 
 export const env = {
   ...parsedEnv,
