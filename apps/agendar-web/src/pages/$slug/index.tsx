@@ -198,13 +198,13 @@ function RouteComponent() {
 
               <Card className="mt-4 gap-2 md:mr-6">
                 <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-6">
                     <div className="flex flex-col items-center text-center">
                       <CheckCircle className="h-6 w-6 mb-2 text-primary" />
                       <span className="text-lg font-semibold">
                         {establishment.servicesPerformed ?? "—"}
                       </span>
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
                         Serviços Realizados
                       </span>
                     </div>
@@ -213,7 +213,7 @@ function RouteComponent() {
                       <span className="text-lg font-semibold">
                         {establishment.activeCustomers ?? "—"}
                       </span>
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
                         Clientes Ativos
                       </span>
                     </div>
@@ -222,7 +222,7 @@ function RouteComponent() {
                       <span className="text-lg font-semibold">
                         {establishment.experienceTime ?? "—"}
                       </span>
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
                         Tempo de Experiência
                       </span>
                     </div>
