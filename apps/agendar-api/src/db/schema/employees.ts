@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm"
+import { relations, sql } from "drizzle-orm"
 import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { appointments } from "@/db/schema/appointments"
 import { employeeServices } from "@/db/schema/employee-services"
@@ -25,8 +25,11 @@ export const employees = pgTable("employees", {
     .notNull()
     .default(DEFAULT_EMPLOYEE_COLOR),
   password: text("password"),
-  // Acessos extras liberados pelo dono (utils/employee-permissions.ts).
-  permissions: text("permissions").array().notNull().default([]),
+  // Acessos liberados pelo dono (utils/employee-permissions.ts).
+  permissions: text("permissions")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['minha_agenda','meus_relatorios']::text[]`),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 

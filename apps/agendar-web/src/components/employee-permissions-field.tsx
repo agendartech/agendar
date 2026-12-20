@@ -15,7 +15,7 @@ import { AREA_LABEL, EMPLOYEE_AREAS } from "@/lib/employee-permissions"
 import { getErrorMessage } from "@/lib/error-message"
 
 const BASE_TEXT =
-  "Sempre pode ver a própria agenda, fazer check-in e comanda dos seus atendimentos e acompanhar os próprios ganhos. Marque o que mais o profissional pode usar."
+  "Marque o que o profissional pode usar. Minha agenda e Meus relatórios mostram só os dados dele."
 const OWNER_ONLY_TEXT =
   "Cadastro de profissionais, permissões, pacotes, fidelidade e o plano continuam só com você."
 

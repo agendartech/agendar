@@ -3,13 +3,20 @@ import { createFileRoute } from "@tanstack/react-router"
 import { endOfMonth, format, startOfMonth } from "date-fns"
 import { CalendarDays, DollarSign, TrendingUp } from "lucide-react"
 import { parseAsIsoDate, useQueryState } from "nuqs"
+import { AreaGate } from "@/components/area-gate"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getMyAppointments } from "@/http/employee-self/get-my-appointments"
 import { getMyEarnings } from "@/http/employee-self/get-my-earnings"
+import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
 
 export const Route = createFileRoute("/app/my-dashboard/")({
-  component: MyDashboard,
+  beforeLoad: requireArea("meus_relatorios"),
+  component: () => (
+    <AreaGate areas={["meus_relatorios"]}>
+      <MyDashboard />
+    </AreaGate>
+  ),
 })
 
 const getCurrentMonthStart = () => startOfMonth(new Date())
@@ -28,59 +35,43 @@ function MyDashboard() {
   const formattedStart = format(startDate, "yyyy-MM-dd")
   const formattedEnd = format(endDate, "yyyy-MM-dd")
 
-  const { data: earnings, isLoading: earningsLoading } =
-    useQuery({
-      queryKey: [
-        "my-earnings",
-        formattedStart,
-        formattedEnd,
-      ],
-      queryFn: () =>
-        getMyEarnings({
-          startDate: formattedStart,
-          endDate: formattedEnd,
-        }),
-    })
+  const { data: earnings, isLoading: earningsLoading } = useQuery({
+    queryKey: ["my-earnings", formattedStart, formattedEnd],
+    queryFn: () =>
+      getMyEarnings({
+        startDate: formattedStart,
+        endDate: formattedEnd,
+      }),
+  })
 
-  const { data: appointmentsData, isLoading: appointmentsLoading } =
-    useQuery({
-      queryKey: [
-        "my-appointments",
-        formattedStart,
-        formattedEnd,
-      ],
-      queryFn: () =>
-        getMyAppointments({
-          startDate: formattedStart,
-          endDate: formattedEnd,
-          perPage: 100,
-        }),
-    })
+  const { data: appointmentsData, isLoading: appointmentsLoading } = useQuery({
+    queryKey: ["my-appointments", formattedStart, formattedEnd],
+    queryFn: () =>
+      getMyAppointments({
+        startDate: formattedStart,
+        endDate: formattedEnd,
+        perPage: 100,
+      }),
+  })
 
   const isLoading = earningsLoading || appointmentsLoading
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">
-          Meus Relatórios
-        </h1>
+        <h1 className="text-2xl font-bold">Meus Relatórios</h1>
         <div className="flex items-center gap-2">
           <input
             type="date"
             value={formattedStart}
-            onChange={e =>
-              setStartDate(new Date(e.target.value))
-            }
+            onChange={e => setStartDate(new Date(e.target.value))}
             className="rounded-md border px-3 py-1.5 text-sm"
           />
           <span className="text-muted-foreground">até</span>
           <input
             type="date"
             value={formattedEnd}
-            onChange={e =>
-              setEndDate(new Date(e.target.value))
-            }
+            onChange={e => setEndDate(new Date(e.target.value))}
             className="rounded-md border px-3 py-1.5 text-sm"
           />
         </div>
@@ -96,36 +87,28 @@ function MyDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {isLoading
-                ? "..."
-                : (earnings?.completedAppointments ?? 0)}
+              {isLoading ? "..." : (earnings?.completedAppointments ?? 0)}
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Faturamento
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Faturamento</CardTitle>
             <DollarSign className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {isLoading
                 ? "..."
-                : formatPriceFromCents(
-                    String(earnings?.revenueInCents ?? 0)
-                  )}
+                : formatPriceFromCents(String(earnings?.revenueInCents ?? 0))}
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Comissão
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Comissão</CardTitle>
             <TrendingUp className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -133,9 +116,7 @@ function MyDashboard() {
               {isLoading
                 ? "..."
                 : formatPriceFromCents(
-                    String(
-                      earnings?.commissionInCents ?? 0
-                    )
+                    String(earnings?.commissionInCents ?? 0)
                   )}
             </div>
           </CardContent>
@@ -160,55 +141,29 @@ function MyDashboard() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left">
-                    <th className="p-2 font-medium">
-                      Data/Hora
-                    </th>
-                    <th className="p-2 font-medium">
-                      Cliente
-                    </th>
-                    <th className="p-2 font-medium">
-                      Serviço
-                    </th>
-                    <th className="p-2 font-medium">
-                      Status
-                    </th>
-                    <th className="p-2 font-medium">
-                      Valor
-                    </th>
+                    <th className="p-2 font-medium">Data/Hora</th>
+                    <th className="p-2 font-medium">Cliente</th>
+                    <th className="p-2 font-medium">Serviço</th>
+                    <th className="p-2 font-medium">Status</th>
+                    <th className="p-2 font-medium">Valor</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {appointmentsData.appointments.map(
-                    apt => (
-                      <tr
-                        key={apt.id}
-                        className="border-b"
-                      >
-                        <td className="p-2">
-                          {format(
-                            new Date(apt.startTime),
-                            "dd/MM/yyyy HH:mm"
-                          )}
-                        </td>
-                        <td className="p-2">
-                          {apt.customer.name}
-                        </td>
-                        <td className="p-2">
-                          {apt.service.name}
-                        </td>
-                        <td className="p-2">
-                          <StatusBadge
-                            status={apt.status}
-                          />
-                        </td>
-                        <td className="p-2">
-                          {formatPriceFromCents(
-                            apt.service.servicePrice
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  )}
+                  {appointmentsData.appointments.map(apt => (
+                    <tr key={apt.id} className="border-b">
+                      <td className="p-2">
+                        {format(new Date(apt.startTime), "dd/MM/yyyy HH:mm")}
+                      </td>
+                      <td className="p-2">{apt.customer.name}</td>
+                      <td className="p-2">{apt.service.name}</td>
+                      <td className="p-2">
+                        <StatusBadge status={apt.status} />
+                      </td>
+                      <td className="p-2">
+                        {formatPriceFromCents(apt.service.servicePrice)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -226,12 +181,10 @@ function StatusBadge({ status }: { status: string }) {
     canceled: "Cancelado",
   }
   const colors: Record<string, string> = {
-    scheduled:
-      "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
+    scheduled: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
     completed:
       "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-    canceled:
-      "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300",
+    canceled: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300",
   }
 
   return (

@@ -11,8 +11,6 @@ import { employeeCanAccess, seesWholeSalon } from "@/utils/employee-permissions"
 // pelo employeeId retornado em getCurrentEstablishmentId.
 const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "GET /establishments",
-  "GET /establishments/appointments",
-  "GET /establishments/appointments/recent",
   "GET /services",
   "GET /products/for-sale",
   "GET /club/coverage",
@@ -21,10 +19,7 @@ const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "POST /products/sales",
   "POST /products/sales/pay",
   "DELETE /products/sales/:id",
-  "POST /partner/appointments/close-tab",
   "GET /check-bonus",
-  "PATCH /partner/appointments/:id/cancel",
-  "PATCH /partner/appointments/:id/status",
 ])
 
 export const auth = fastifyPlugin(async (app: FastifyInstance) => {

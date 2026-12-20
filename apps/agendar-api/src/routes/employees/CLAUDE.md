@@ -71,9 +71,14 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
 
 ## Permissões
 
-- `employees.permissions` (text[]): áreas extras que o dono libera no
-  cadastro (`utils/employee-permissions.ts`): agenda, caixa, clientes,
-  produtos, servicos, assinaturas, relatorios, loja.
+- `employees.permissions` (text[]): áreas que o dono libera no cadastro
+  (`utils/employee-permissions.ts`): minha_agenda, agenda, meus_relatorios,
+  caixa, clientes, produtos, servicos, assinaturas, relatorios, loja.
+- "minha_agenda" (agenda e comanda só dos próprios atendimentos) e
+  "meus_relatorios" (`/employee/earnings` e `/employee/appointments`) vêm
+  marcadas por padrão; sem elas o profissional perde esses acessos.
+  `middlewares/employee-auth.ts` checa as rotas `/employee/*`, menos
+  `GET /employee/me`.
 - `middlewares/auth.ts` libera ao profissional as rotas fixas
   (`EMPLOYEE_ALLOWED_ROUTES`) mais as rotas das áreas dele.
 - Com "agenda" ou "caixa", `getCurrentEstablishmentId` não devolve
