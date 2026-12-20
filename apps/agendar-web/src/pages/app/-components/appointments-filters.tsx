@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
+export const SHOW_ALL = 500
+
 interface Filters {
   status: string
   startDate: string | null
@@ -79,8 +81,8 @@ export function AppointmentsFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4 p-4 bg-muted/30 rounded-lg my-4">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-3 p-4 bg-muted/30 rounded-lg my-4">
+      <div className="flex w-full items-center gap-2 md:w-auto">
         <FilterIcon className="h-4 w-4 text-muted-foreground" />
         <span className="text-sm font-medium">Filtros:</span>
       </div>
@@ -100,61 +102,63 @@ export function AppointmentsFilters({
         </SelectContent>
       </Select>
 
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              "w-40 justify-start text-left font-normal",
-              !startDate && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {startDate ? format(startDate, "dd/MM/yyyy") : "Data inicial"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={startDate}
-            onSelect={handleStartDateChange}
-            initialFocus
-            locale={ptBR}
-            formatters={{
-              formatWeekdayName: date =>
-                date.toLocaleString("pt-BR", { weekday: "short" }),
-            }}
-          />
-        </PopoverContent>
-      </Popover>
+      <div className="grid w-full grid-cols-2 gap-2 md:w-80">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start px-3 text-left font-normal",
+                !startDate && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {startDate ? format(startDate, "dd/MM/yyyy") : "Data inicial"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={startDate}
+              onSelect={handleStartDateChange}
+              initialFocus
+              locale={ptBR}
+              formatters={{
+                formatWeekdayName: date =>
+                  date.toLocaleString("pt-BR", { weekday: "short" }),
+              }}
+            />
+          </PopoverContent>
+        </Popover>
 
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              "w-40 justify-start text-left font-normal",
-              !endDate && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {endDate ? format(endDate, "dd/MM/yyyy") : "Data final"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={endDate}
-            onSelect={handleEndDateChange}
-            initialFocus
-            locale={ptBR}
-            formatters={{
-              formatWeekdayName: date =>
-                date.toLocaleString("pt-BR", { weekday: "short" }),
-            }}
-          />
-        </PopoverContent>
-      </Popover>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start px-3 text-left font-normal",
+                !endDate && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {endDate ? format(endDate, "dd/MM/yyyy") : "Data final"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={endDate}
+              onSelect={handleEndDateChange}
+              initialFocus
+              locale={ptBR}
+              formatters={{
+                formatWeekdayName: date =>
+                  date.toLocaleString("pt-BR", { weekday: "short" }),
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
 
       <Select
         value={filters.serviceId || "all"}
@@ -208,14 +212,15 @@ export function AppointmentsFilters({
           onFiltersChange({ perPage: Number.parseInt(value, 10), page: 1 })
         }
       >
-        <SelectTrigger className="w-20">
-          <SelectValue />
+        <SelectTrigger className="w-36" aria-label="Quantidade por página">
+          <SelectValue placeholder="Quantidade" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="5">5</SelectItem>
-          <SelectItem value="10">10</SelectItem>
-          <SelectItem value="20">20</SelectItem>
-          <SelectItem value="50">50</SelectItem>
+          <SelectItem value="10">Mostrar 10</SelectItem>
+          <SelectItem value="20">Mostrar 20</SelectItem>
+          <SelectItem value="50">Mostrar 50</SelectItem>
+          <SelectItem value="100">Mostrar 100</SelectItem>
+          <SelectItem value={String(SHOW_ALL)}>Mostrar todos</SelectItem>
         </SelectContent>
       </Select>
 

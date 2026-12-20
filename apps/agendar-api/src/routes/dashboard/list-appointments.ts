@@ -30,7 +30,7 @@ export async function listAppointments(app: FastifyInstance) {
           summary: "Listar agendamentos com filtros e paginação",
           querystring: z.object({
             page: z.coerce.number().min(1).default(1),
-            perPage: z.coerce.number().min(1).max(100).default(10),
+            perPage: z.coerce.number().min(1).max(500).default(10),
             startDate: z.string().optional(),
             endDate: z.string().optional(),
             status: appointmentStatusSchema.optional(),
