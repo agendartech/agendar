@@ -110,7 +110,12 @@ export function CreateCustomerForm({
           name="phoneNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Telefone*</FormLabel>
+              <FormLabel>
+                Telefone
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
                   placeholder="(XX) XXXXX-XXXX"
@@ -128,7 +133,12 @@ export function CreateCustomerForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome*</FormLabel>
+              <FormLabel>
+                Nome
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input placeholder="Nome completo" {...field} />
               </FormControl>
@@ -142,7 +152,12 @@ export function CreateCustomerForm({
           name="birthDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Data de Nascimento</FormLabel>
+              <FormLabel>
+                Data de Nascimento
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (opcional)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
                   placeholder="DD/MM/AAAA"
