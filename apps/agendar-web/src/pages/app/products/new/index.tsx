@@ -1,0 +1,48 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { ChevronLeft } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { createProduct } from "@/http/products/products"
+import { getErrorMessage } from "@/lib/error-message"
+import { requirePartner } from "@/lib/route-guards"
+import { ProductForm } from "../-components/product-form"
+
+export const Route = createFileRoute("/app/products/new/")({
+  beforeLoad: requirePartner,
+  component: NewProduct,
+})
+
+function NewProduct() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: createProduct,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] })
+      toast.success("Produto cadastrado!")
+      navigate({ to: "/app/products" })
+    },
+    onError: error => toast.error(getErrorMessage(error)),
+  })
+
+  return (
+    <div className="p-6">
+      <Button size="icon" variant="outline" asChild>
+        <Link to="/app/products">
+          <ChevronLeft />
+        </Link>
+      </Button>
+
+      <div className="my-4">
+        <h1 className="text-2xl font-bold text-foreground">Novo produto</h1>
+        <p className="text-muted-foreground">
+          Cadastre um produto que o salão vende
+        </p>
+      </div>
+
+      <ProductForm isPending={isPending} onSubmit={input => mutate(input)} />
+    </div>
+  )
+}

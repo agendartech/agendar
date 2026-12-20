@@ -38,16 +38,6 @@ export function AppointmentsTable({
     onInvalidateQueries()
   }
 
-  // Clientes com mais de um serviço em aberto no mesmo dia ganham comanda.
-  const openPerCustomerDay = new Map<string, number>()
-  const tabKey = (appointment: Appointment) =>
-    `${appointment.customer.id}|${format(appointment.startTime, "yyyy-MM-dd")}`
-  for (const appointment of appointments) {
-    if (appointment.status !== "scheduled") continue
-    const key = tabKey(appointment)
-    openPerCustomerDay.set(key, (openPerCustomerDay.get(key) ?? 0) + 1)
-  }
-
   const handleCancelSuccess = () => {
     toast.success("Agendamento cancelado com sucesso!")
     onInvalidateQueries()
@@ -151,13 +141,10 @@ export function AppointmentsTable({
                 <TableCell className="text-right">
                   {appointment.status === "scheduled" && (
                     <div className="flex gap-2 justify-end">
-                      {(openPerCustomerDay.get(tabKey(appointment)) ?? 0) >
-                        1 && (
-                        <TabDialog
-                          data={appointment}
-                          onSuccess={onInvalidateQueries}
-                        />
-                      )}
+                      <TabDialog
+                        data={appointment}
+                        onSuccess={onInvalidateQueries}
+                      />
                       <CheckinDialog
                         onSuccess={handleCheckinSuccess}
                         data={appointment}

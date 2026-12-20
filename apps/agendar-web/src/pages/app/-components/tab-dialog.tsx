@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { Loader2, Receipt } from "lucide-react"
+import { Loader2, Minus, Package, Plus, Receipt, X } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -23,14 +23,28 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import type { PaymentType } from "@/http/appointments/checkin"
-import { type CloseTabItem, closeTab } from "@/http/appointments/close-tab"
+import {
+  type CloseTabItem,
+  type CloseTabProduct,
+  closeTab,
+} from "@/http/appointments/close-tab"
 import {
   type Appointment,
   getAppointments,
 } from "@/http/appointments/get-appointments"
+import { getProductsForSale } from "@/http/products/products"
 import { formatPriceFromCents } from "@/lib/utils"
 
-/** Valor em centavos de um item da comanda, como no check-out individual. */
+function reaisToCents(reais: string) {
+  const value = Number.parseFloat(reais)
+  return Number.isNaN(value) ? 0 : Math.round(value * 100)
+}
+
+/**
+ * Valor de um item da comanda em reais ("50.00"), o mesmo que o check-out
+ * individual envia: a agenda devolve servicePrice e o preço do pacote em
+ * reais, e é assim que paymentAmount fica gravado.
+ */
 function itemAmount(appointment: Appointment) {
   const pkg = appointment.package
   if (pkg?.paid) return "0"
@@ -39,8 +53,9 @@ function itemAmount(appointment: Appointment) {
 }
 
 /**
- * Comanda do cliente: junta todos os agendamentos ainda abertos dele no dia
- * e fecha tudo de uma vez, com uma forma de pagamento.
+ * Comanda do cliente: junta todos os agendamentos ainda abertos dele no dia,
+ * mais os produtos vendidos no salão, e fecha tudo de uma vez, com uma forma
+ * de pagamento. Os produtos baixam do estoque ao fechar.
  */
 export function TabDialog({
   data,
@@ -52,6 +67,7 @@ export function TabDialog({
   const [open, setOpen] = useState(false)
   const [paymentType, setPaymentType] = useState<PaymentType>("pix")
   const [notes, setNotes] = useState("")
+  const [cart, setCart] = useState<CloseTabProduct[]>([])
 
   const day = format(new Date(data.startTime), "yyyy-MM-dd")
 
@@ -68,16 +84,46 @@ export function TabDialog({
     enabled: open,
   })
 
+  const { data: catalog = [] } = useQuery({
+    queryKey: ["products", "for-sale"],
+    queryFn: getProductsForSale,
+    enabled: open,
+  })
+
   const items = tab?.appointments ?? []
-  const totalCents = items.reduce(
-    (sum, item) => sum + Number(itemAmount(item) || 0),
+  const cartLines = cart.flatMap(line => {
+    const product = catalog.find(it => it.id === line.productId)
+    return product ? [{ ...line, product }] : []
+  })
+  const servicesCents = items.reduce(
+    (sum, item) => sum + reaisToCents(itemAmount(item)),
     0
   )
+  const productsCents = cartLines.reduce(
+    (sum, line) => sum + Number(line.product.price) * line.quantity,
+    0
+  )
+  const totalCents = servicesCents + productsCents
+  const available = catalog.filter(
+    product => product.stock > 0 && !cart.some(l => l.productId === product.id)
+  )
+
+  function changeQuantity(productId: string, delta: number) {
+    setCart(current =>
+      current.flatMap(line => {
+        if (line.productId !== productId) return [line]
+        const stock = catalog.find(it => it.id === productId)?.stock ?? 0
+        const quantity = Math.min(line.quantity + delta, stock)
+        return quantity > 0 ? [{ ...line, quantity }] : []
+      })
+    )
+  }
 
   const { mutate, isPending } = useMutation({
     mutationFn: closeTab,
     onSuccess: () => {
       toast.success("Comanda fechada!")
+      setCart([])
       setOpen(false)
       onSuccess()
     },
@@ -93,7 +139,12 @@ export function TabDialog({
       paymentType: item.package?.paid ? "package" : paymentType,
       paymentAmount: itemAmount(item),
     }))
-    mutate({ items: payload, paymentNote: notes || undefined })
+    mutate({
+      items: payload,
+      products: cart,
+      productPaymentType: paymentType,
+      paymentNote: notes || undefined,
+    })
   }
 
   return (
@@ -109,8 +160,9 @@ export function TabDialog({
           <DialogTitle>Comanda de {data.customer.name}</DialogTitle>
           <DialogDescription>
             Serviços em aberto em{" "}
-            {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })}.
-            Fechar a comanda conclui todos de uma vez.
+            {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
+            produtos vendidos no salão. Fechar a comanda conclui tudo de uma vez
+            e baixa o estoque.
           </DialogDescription>
         </DialogHeader>
 
@@ -137,8 +189,71 @@ export function TabDialog({
                   <span className="whitespace-nowrap font-medium">
                     {item.package?.paid
                       ? "Pacote"
-                      : formatPriceFromCents(itemAmount(item))}
+                      : formatPriceFromCents(
+                          String(reaisToCents(itemAmount(item)))
+                        )}
                   </span>
+                </li>
+              ))}
+              {cartLines.map(line => (
+                <li
+                  key={line.productId}
+                  className="flex items-center justify-between gap-3 p-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1 font-medium">
+                      <Package className="size-3.5 shrink-0" />
+                      <span className="truncate">{line.product.name}</span>
+                    </p>
+                    <div className="mt-1 flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-6"
+                        aria-label="Diminuir quantidade"
+                        onClick={() => changeQuantity(line.productId, -1)}
+                      >
+                        <Minus className="size-3" />
+                      </Button>
+                      <span className="w-6 text-center">{line.quantity}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-6"
+                        aria-label="Aumentar quantidade"
+                        disabled={line.quantity >= line.product.stock}
+                        onClick={() => changeQuantity(line.productId, 1)}
+                      >
+                        <Plus className="size-3" />
+                      </Button>
+                      <span className="ml-1 text-muted-foreground">
+                        × {formatPriceFromCents(line.product.price)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="whitespace-nowrap font-medium">
+                      {formatPriceFromCents(
+                        String(Number(line.product.price) * line.quantity)
+                      )}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      aria-label={`Tirar ${line.product.name} da comanda`}
+                      onClick={() =>
+                        setCart(current =>
+                          current.filter(l => l.productId !== line.productId)
+                        )
+                      }
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
                 </li>
               ))}
               <li className="flex items-center justify-between p-3 font-semibold">
@@ -146,6 +261,34 @@ export function TabDialog({
                 <span>{formatPriceFromCents(String(totalCents))}</span>
               </li>
             </ul>
+
+            {catalog.length > 0 && (
+              <Select
+                value=""
+                onValueChange={productId =>
+                  setCart(current => [...current, { productId, quantity: 1 }])
+                }
+                disabled={available.length === 0}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue
+                    placeholder={
+                      available.length === 0
+                        ? "Todos os produtos já estão na comanda"
+                        : "+ Adicionar produto"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {available.map(product => (
+                    <SelectItem key={product.id} value={product.id}>
+                      {product.name} · {formatPriceFromCents(product.price)} (
+                      {product.stock} em estoque)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             <div className="space-y-2">
               <p className="text-sm font-medium">Forma de pagamento</p>

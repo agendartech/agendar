@@ -30,6 +30,7 @@ import { Route as AuthForgotPasswordRouteImport } from './pages/_auth/forgot-pas
 import { Route as AuthExcluirContaRouteImport } from './pages/_auth/excluir-conta'
 import { Route as AppStoreIndexRouteImport } from './pages/app/store/index'
 import { Route as AppServicesIndexRouteImport } from './pages/app/services/index'
+import { Route as AppProductsIndexRouteImport } from './pages/app/products/index'
 import { Route as AppPackagesIndexRouteImport } from './pages/app/packages/index'
 import { Route as AppMyDashboardIndexRouteImport } from './pages/app/my-dashboard/index'
 import { Route as AppLoyaltyProgramsIndexRouteImport } from './pages/app/loyalty-programs/index'
@@ -41,6 +42,8 @@ import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/schedulin
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
 import { Route as AppServicesNewIndexRouteImport } from './pages/app/services/new/index'
 import { Route as AppServicesServiceIdIndexRouteImport } from './pages/app/services/$serviceId/index'
+import { Route as AppProductsNewIndexRouteImport } from './pages/app/products/new/index'
+import { Route as AppProductsProductIdIndexRouteImport } from './pages/app/products/$productId/index'
 import { Route as AppPackagesNewIndexRouteImport } from './pages/app/packages/new/index'
 import { Route as AppPackagesPackageIdIndexRouteImport } from './pages/app/packages/$packageId/index'
 import { Route as AppLoyaltyProgramsNewIndexRouteImport } from './pages/app/loyalty-programs/new/index'
@@ -154,6 +157,11 @@ const AppServicesIndexRoute = AppServicesIndexRouteImport.update({
   path: '/services/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppPackagesIndexRoute = AppPackagesIndexRouteImport.update({
   id: '/packages/',
   path: '/packages/',
@@ -208,6 +216,17 @@ const AppServicesServiceIdIndexRoute =
   AppServicesServiceIdIndexRouteImport.update({
     id: '/services/$serviceId/',
     path: '/services/$serviceId/',
+    getParentRoute: () => AppLayoutRoute,
+  } as any)
+const AppProductsNewIndexRoute = AppProductsNewIndexRouteImport.update({
+  id: '/products/new/',
+  path: '/products/new/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppProductsProductIdIndexRoute =
+  AppProductsProductIdIndexRouteImport.update({
+    id: '/products/$productId/',
+    path: '/products/$productId/',
     getParentRoute: () => AppLayoutRoute,
   } as any)
 const AppPackagesNewIndexRoute = AppPackagesNewIndexRouteImport.update({
@@ -284,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
@@ -294,6 +314,8 @@ export interface FileRoutesByFullPath {
   '/app/loyalty-programs/new/': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId/': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
+  '/app/products/new/': typeof AppProductsNewIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -321,6 +343,7 @@ export interface FileRoutesByTo {
   '/app/loyalty-programs': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard': typeof AppMyDashboardIndexRoute
   '/app/packages': typeof AppPackagesIndexRoute
+  '/app/products': typeof AppProductsIndexRoute
   '/app/services': typeof AppServicesIndexRoute
   '/app/store': typeof AppStoreIndexRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdIndexRoute
@@ -331,6 +354,8 @@ export interface FileRoutesByTo {
   '/app/loyalty-programs/new': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId': typeof AppProductsProductIdIndexRoute
+  '/app/products/new': typeof AppProductsNewIndexRoute
   '/app/services/$serviceId': typeof AppServicesServiceIdIndexRoute
   '/app/services/new': typeof AppServicesNewIndexRoute
 }
@@ -364,6 +389,7 @@ export interface FileRoutesById {
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
@@ -374,6 +400,8 @@ export interface FileRoutesById {
   '/app/loyalty-programs/new/': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId/': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
+  '/app/products/new/': typeof AppProductsNewIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -407,6 +435,7 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/'
     | '/app/my-dashboard/'
     | '/app/packages/'
+    | '/app/products/'
     | '/app/services/'
     | '/app/store/'
     | '/app/customers/$customerId/'
@@ -417,6 +446,8 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new/'
     | '/app/packages/$packageId/'
     | '/app/packages/new/'
+    | '/app/products/$productId/'
+    | '/app/products/new/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesByTo: FileRoutesByTo
@@ -444,6 +475,7 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs'
     | '/app/my-dashboard'
     | '/app/packages'
+    | '/app/products'
     | '/app/services'
     | '/app/store'
     | '/app/customers/$customerId'
@@ -454,6 +486,8 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new'
     | '/app/packages/$packageId'
     | '/app/packages/new'
+    | '/app/products/$productId'
+    | '/app/products/new'
     | '/app/services/$serviceId'
     | '/app/services/new'
   id:
@@ -486,6 +520,7 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/'
     | '/app/my-dashboard/'
     | '/app/packages/'
+    | '/app/products/'
     | '/app/services/'
     | '/app/store/'
     | '/app/customers/$customerId/'
@@ -496,6 +531,8 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new/'
     | '/app/packages/$packageId/'
     | '/app/packages/new/'
+    | '/app/products/$productId/'
+    | '/app/products/new/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesById: FileRoutesById
@@ -659,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppServicesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/products/': {
+      id: '/app/products/'
+      path: '/products'
+      fullPath: '/app/products/'
+      preLoaderRoute: typeof AppProductsIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/packages/': {
       id: '/app/packages/'
       path: '/packages'
@@ -734,6 +778,20 @@ declare module '@tanstack/react-router' {
       path: '/services/$serviceId'
       fullPath: '/app/services/$serviceId/'
       preLoaderRoute: typeof AppServicesServiceIdIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/products/new/': {
+      id: '/app/products/new/'
+      path: '/products/new'
+      fullPath: '/app/products/new/'
+      preLoaderRoute: typeof AppProductsNewIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/products/$productId/': {
+      id: '/app/products/$productId/'
+      path: '/products/$productId'
+      fullPath: '/app/products/$productId/'
+      preLoaderRoute: typeof AppProductsProductIdIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/app/packages/new/': {
@@ -854,6 +912,7 @@ interface AppLayoutRouteChildren {
   AppLoyaltyProgramsIndexRoute: typeof AppLoyaltyProgramsIndexRoute
   AppMyDashboardIndexRoute: typeof AppMyDashboardIndexRoute
   AppPackagesIndexRoute: typeof AppPackagesIndexRoute
+  AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppStoreIndexRoute: typeof AppStoreIndexRoute
   AppCustomersCustomerIdIndexRoute: typeof AppCustomersCustomerIdIndexRoute
@@ -864,6 +923,8 @@ interface AppLayoutRouteChildren {
   AppLoyaltyProgramsNewIndexRoute: typeof AppLoyaltyProgramsNewIndexRoute
   AppPackagesPackageIdIndexRoute: typeof AppPackagesPackageIdIndexRoute
   AppPackagesNewIndexRoute: typeof AppPackagesNewIndexRoute
+  AppProductsProductIdIndexRoute: typeof AppProductsProductIdIndexRoute
+  AppProductsNewIndexRoute: typeof AppProductsNewIndexRoute
   AppServicesServiceIdIndexRoute: typeof AppServicesServiceIdIndexRoute
   AppServicesNewIndexRoute: typeof AppServicesNewIndexRoute
 }
@@ -877,6 +938,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppLoyaltyProgramsIndexRoute: AppLoyaltyProgramsIndexRoute,
   AppMyDashboardIndexRoute: AppMyDashboardIndexRoute,
   AppPackagesIndexRoute: AppPackagesIndexRoute,
+  AppProductsIndexRoute: AppProductsIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppStoreIndexRoute: AppStoreIndexRoute,
   AppCustomersCustomerIdIndexRoute: AppCustomersCustomerIdIndexRoute,
@@ -887,6 +949,8 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppLoyaltyProgramsNewIndexRoute: AppLoyaltyProgramsNewIndexRoute,
   AppPackagesPackageIdIndexRoute: AppPackagesPackageIdIndexRoute,
   AppPackagesNewIndexRoute: AppPackagesNewIndexRoute,
+  AppProductsProductIdIndexRoute: AppProductsProductIdIndexRoute,
+  AppProductsNewIndexRoute: AppProductsNewIndexRoute,
   AppServicesServiceIdIndexRoute: AppServicesServiceIdIndexRoute,
   AppServicesNewIndexRoute: AppServicesNewIndexRoute,
 }

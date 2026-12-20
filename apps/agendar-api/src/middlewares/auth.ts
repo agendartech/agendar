@@ -13,6 +13,8 @@ const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "GET /establishments/appointments",
   "GET /establishments/appointments/recent",
   "GET /services",
+  "GET /products/for-sale",
+  "POST /partner/appointments/close-tab",
   "GET /check-bonus",
   "PATCH /partner/appointments/:id/cancel",
   "PATCH /partner/appointments/:id/status",
