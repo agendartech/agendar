@@ -65,21 +65,13 @@ export function ServiceLoyaltyCard({
       ? Math.min(Math.floor(points / rule.points), stamps)
       : 0
 
-  // Uma frase curta: o cartão fica compacto, como na amostra aprovada.
-  let title: string
-  if (earned) {
-    title = isReward
-      ? `Brinde conquistado! Seu próximo ${program.serviceRewardName} sai grátis`
-      : `Brinde conquistado! 1 ${program.serviceRewardName} grátis para usar`
-  } else if (rule && points !== null) {
-    title = `${marked} de ${stamps} para 1 ${program.serviceRewardName} grátis`
-  } else if (rule) {
-    title = `Junte ${stamps} e ganhe 1 ${program.serviceRewardName} grátis`
-  } else if (points !== null) {
-    title = `${points} de ${required} pontos para ganhar este serviço grátis`
-  } else {
-    title = `${required} pontos = 1 ${program.serviceRewardName} grátis`
-  }
+  // Título com a regra do programa; o progresso fica ao lado dos carimbos.
+  const title = rule
+    ? `Junte ${stamps} e ganhe 1 ${program.serviceRewardName} grátis`
+    : `${required} pontos = 1 ${program.serviceRewardName} grátis`
+  const earnedText = isReward
+    ? `Brinde conquistado! Seu próximo ${program.serviceRewardName} sai grátis.`
+    : `Brinde conquistado! 1 ${program.serviceRewardName} grátis para usar.`
 
   return (
     <div className="space-y-1.5 rounded-lg border border-green-600/30 bg-green-600/5 px-2.5 py-2 text-sm">
@@ -108,6 +100,9 @@ export function ServiceLoyaltyCard({
           >
             <Gift className="size-2.5" />
           </span>
+          <span className="ml-1 text-xs font-semibold text-green-700">
+            {marked}/{stamps}
+          </span>
         </div>
       )}
       {points !== null && (!rule || stamps > 15) && (
@@ -117,6 +112,9 @@ export function ServiceLoyaltyCard({
             style={{ width: `${Math.min(100, (points / required) * 100)}%` }}
           />
         </div>
+      )}
+      {earned && (
+        <p className="text-xs font-bold text-green-700">{earnedText}</p>
       )}
       {points === null && (
         <p className="text-xs text-muted-foreground">
