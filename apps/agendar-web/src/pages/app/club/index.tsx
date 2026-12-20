@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,7 @@ import {
   updateClubPlan,
 } from "@/http/club/club"
 import { searchSaleCustomers } from "@/http/products/sales"
+import { getServices } from "@/http/services/get-services"
 import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { requirePartner } from "@/lib/route-guards"
@@ -235,6 +237,12 @@ function Club() {
                     · {plan.activeMembers}{" "}
                     {plan.activeMembers === 1 ? "assinante" : "assinantes"}
                   </p>
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">Inclui: </span>
+                    {plan.services.length === 0
+                      ? "todos os serviços"
+                      : plan.services.map(service => service.name).join(", ")}
+                  </p>
                   {plan.description && (
                     <p className="text-sm">{plan.description}</p>
                   )}
@@ -355,10 +363,28 @@ function PlanDialog({
   const [price, setPrice] = useState(
     plan ? convertCentsToUnmasked(plan.price) : ""
   )
+  const [unlimited, setUnlimited] = useState(!plan?.monthlyLimit)
   const [limit, setLimit] = useState(
     plan?.monthlyLimit ? String(plan.monthlyLimit) : ""
   )
+  const [allServices, setAllServices] = useState(
+    !plan || plan.services.length === 0
+  )
+  const [serviceIds, setServiceIds] = useState<string[]>(
+    plan?.services.map(service => service.id) ?? []
+  )
   const [active, setActive] = useState(plan?.active ?? true)
+
+  const { data: services = [] } = useQuery({
+    queryKey: ["services"],
+    queryFn: getServices,
+  })
+
+  function toggleService(id: string, checked: boolean) {
+    setServiceIds(current =>
+      checked ? [...current, id] : current.filter(item => item !== id)
+    )
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -366,8 +392,9 @@ function PlanDialog({
         name: name.trim(),
         description: description.trim() || null,
         price: convertUnmaskedToCents(price),
-        monthlyLimit: limit ? Number(limit) : null,
+        monthlyLimit: unlimited ? null : Number(limit),
         active,
+        serviceIds: allServices ? [] : serviceIds,
       }
       if (plan) await updateClubPlan({ id: plan.id, ...input })
       else await createClubPlan(input)
@@ -381,7 +408,10 @@ function PlanDialog({
   })
 
   const valid =
-    name.trim().length > 0 && Number(convertUnmaskedToCents(price)) > 0
+    name.trim().length > 0 &&
+    Number(convertUnmaskedToCents(price)) > 0 &&
+    (unlimited || Number(limit) > 0) &&
+    (allServices || serviceIds.length > 0)
 
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
@@ -415,19 +445,70 @@ function PlanDialog({
               onValueChange={(_masked, unmasked) => setPrice(unmasked)}
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="club-limit">
-              Atendimentos por mês (opcional, vazio = ilimitado)
-            </Label>
-            <Input
-              id="club-limit"
-              inputMode="numeric"
-              placeholder="Ilimitado"
-              value={limit}
-              onChange={event =>
-                setLimit(event.target.value.replace(/\D/g, "").slice(0, 3))
-              }
+          <div className="space-y-2">
+            <Label>Serviços incluídos</Label>
+            <ChoiceToggle
+              value={allServices}
+              onChange={setAllServices}
+              yes="Todos os serviços"
+              no="Escolher serviços"
             />
+            {!allServices && (
+              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-3">
+                {services.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Nenhum serviço cadastrado.
+                  </p>
+                )}
+                {services.map(service => (
+                  <div key={service.id} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`club-service-${service.id}`}
+                      checked={serviceIds.includes(service.id)}
+                      onCheckedChange={checked =>
+                        toggleService(service.id, checked === true)
+                      }
+                    />
+                    <Label
+                      htmlFor={`club-service-${service.id}`}
+                      className="min-w-0 flex-1 truncate font-normal"
+                    >
+                      {service.name}
+                    </Label>
+                    <span className="text-xs text-muted-foreground">
+                      {formatPriceFromCents(service.price)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>Quantidade de atendimentos</Label>
+            <ChoiceToggle
+              value={unlimited}
+              onChange={setUnlimited}
+              yes="Ilimitado"
+              no="Quantidade por mês"
+            />
+            {!unlimited && (
+              <div className="flex items-center gap-2">
+                <Input
+                  id="club-limit"
+                  aria-label="Atendimentos por mês"
+                  className="w-24"
+                  inputMode="numeric"
+                  placeholder="Ex: 4"
+                  value={limit}
+                  onChange={event =>
+                    setLimit(event.target.value.replace(/\D/g, "").slice(0, 3))
+                  }
+                />
+                <span className="text-sm text-muted-foreground">
+                  atendimentos por mês
+                </span>
+              </div>
+            )}
           </div>
           <div className="space-y-1">
             <Label htmlFor="club-description">Descrição (opcional)</Label>
@@ -463,6 +544,34 @@ function PlanDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ChoiceToggle({
+  value,
+  onChange,
+  yes,
+  no,
+}: {
+  value: boolean
+  onChange: (value: boolean) => void
+  yes: string
+  no: string
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {[true, false].map(option => (
+        <Button
+          key={String(option)}
+          type="button"
+          variant={value === option ? "default" : "outline"}
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+        >
+          {option ? yes : no}
+        </Button>
+      ))}
+    </div>
   )
 }
 

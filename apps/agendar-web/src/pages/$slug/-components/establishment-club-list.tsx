@@ -92,6 +92,12 @@ export function EstablishmentClubList({ plans }: { plans: PublicClubPlan[] }) {
                     ? "Serviços ilimitados"
                     : `Até ${plan.monthlyLimit} atendimentos por mês`}
                 </p>
+                <p className="text-sm">
+                  Inclui:{" "}
+                  {plan.services.length === 0
+                    ? "todos os serviços"
+                    : plan.services.join(", ")}
+                </p>
                 {plan.description && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     {plan.description}

@@ -7,6 +7,8 @@ export interface PublicClubPlan {
   /** Mensalidade em centavos. */
   price: string
   monthlyLimit: number | null
+  /** Nomes dos serviços incluídos; vazio = todos. */
+  services: string[]
 }
 
 export interface PublicClubMembership {

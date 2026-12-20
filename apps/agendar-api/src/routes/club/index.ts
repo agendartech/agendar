@@ -6,13 +6,16 @@ import { db } from "@/db"
 import {
   clubMemberships,
   clubPayments,
+  clubPlanServices,
   clubPlans,
   customers,
   establishments,
+  services,
 } from "@/db/schema"
 import { paymentTypeValues } from "@/db/schema/payment-type"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import type { DbTransaction } from "@/utils/appointment-conflicts"
 import { centsToReais, reaisToCents } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { getClubCoverage } from "./coverage"
@@ -26,6 +29,8 @@ const planInput = z.object({
   price: cents,
   monthlyLimit: z.number().int().min(1).nullish(),
   active: z.boolean().default(true),
+  // Serviços cobertos; vazio = todos os serviços do salão.
+  serviceIds: z.array(z.string().uuid()).default([]),
 })
 
 const planSchema = z.object({
@@ -36,6 +41,7 @@ const planSchema = z.object({
   monthlyLimit: z.number().int().nullable(),
   active: z.boolean(),
   activeMembers: z.number().int(),
+  services: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
 })
 
 const memberSchema = z.object({
@@ -111,6 +117,7 @@ export async function clubRoutes(app: FastifyInstance) {
               eq(clubMemberships.status, "active")
             )
           )
+        const planServices = await loadPlanServices(plans.map(p => p.id))
         return reply.send({
           enabled: establishment?.clubEnabled ?? false,
           plans: plans.map(plan => ({
@@ -121,6 +128,7 @@ export async function clubRoutes(app: FastifyInstance) {
             monthlyLimit: plan.monthlyLimit,
             active: plan.active,
             activeMembers: members.filter(m => m.planId === plan.id).length,
+            services: planServices.get(plan.id) ?? [],
           })),
         })
       }
@@ -162,16 +170,20 @@ export async function clubRoutes(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
-        const { price, monthlyLimit, ...rest } = request.body
-        const [plan] = await db
-          .insert(clubPlans)
-          .values({
-            ...rest,
-            establishmentId,
-            price: centsToReais(price),
-            monthlyLimit: monthlyLimit ?? null,
-          })
-          .returning({ id: clubPlans.id })
+        const { price, monthlyLimit, serviceIds, ...rest } = request.body
+        const plan = await db.transaction(async tx => {
+          const [created] = await tx
+            .insert(clubPlans)
+            .values({
+              ...rest,
+              establishmentId,
+              price: centsToReais(price),
+              monthlyLimit: monthlyLimit ?? null,
+            })
+            .returning({ id: clubPlans.id })
+          await setPlanServices(tx, establishmentId, created.id, serviceIds)
+          return created
+        })
         return reply.status(201).send(plan)
       }
     )
@@ -191,24 +203,34 @@ export async function clubRoutes(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
-        const { price, monthlyLimit, ...rest } = request.body
-        const updated = await db
-          .update(clubPlans)
-          .set({
-            ...rest,
-            ...(price !== undefined && { price: centsToReais(price) }),
-            ...(monthlyLimit !== undefined && { monthlyLimit }),
-          })
-          .where(
-            and(
-              eq(clubPlans.id, request.params.id),
-              eq(clubPlans.establishmentId, establishmentId)
+        const { price, monthlyLimit, serviceIds, ...rest } = request.body
+        await db.transaction(async tx => {
+          const updated = await tx
+            .update(clubPlans)
+            .set({
+              ...rest,
+              ...(price !== undefined && { price: centsToReais(price) }),
+              ...(monthlyLimit !== undefined && { monthlyLimit }),
+            })
+            .where(
+              and(
+                eq(clubPlans.id, request.params.id),
+                eq(clubPlans.establishmentId, establishmentId)
+              )
             )
-          )
-          .returning({ id: clubPlans.id })
-        if (updated.length === 0) {
-          throw new BadRequestError("Plano não encontrado")
-        }
+            .returning({ id: clubPlans.id })
+          if (updated.length === 0) {
+            throw new BadRequestError("Plano não encontrado")
+          }
+          if (serviceIds !== undefined) {
+            await setPlanServices(
+              tx,
+              establishmentId,
+              request.params.id,
+              serviceIds
+            )
+          }
+        })
         return reply.status(204).send()
       }
     )
@@ -413,6 +435,7 @@ export async function clubRoutes(app: FastifyInstance) {
                   planName: z.string(),
                   paidUntil: z.string(),
                   monthlyLimit: z.number().nullable(),
+                  serviceIds: z.array(z.string().uuid()).nullable(),
                   usedThisMonth: z.number(),
                   covered: z.boolean(),
                 })
@@ -433,6 +456,7 @@ export async function clubRoutes(app: FastifyInstance) {
             planName: coverage.planName,
             paidUntil: coverage.paidUntil,
             monthlyLimit: coverage.monthlyLimit,
+            serviceIds: coverage.serviceIds,
             usedThisMonth: coverage.usedThisMonth,
             covered: coverage.covered,
           },
@@ -440,6 +464,58 @@ export async function clubRoutes(app: FastifyInstance) {
       }
     )
   })
+}
+
+/** Serviços de cada plano (id e nome); plano fora do mapa cobre todos. */
+export async function loadPlanServices(planIds: string[]) {
+  const map = new Map<string, { id: string; name: string }[]>()
+  if (planIds.length === 0) return map
+  const rows = await db
+    .select({
+      planId: clubPlanServices.planId,
+      id: services.id,
+      name: services.name,
+    })
+    .from(clubPlanServices)
+    .innerJoin(services, eq(clubPlanServices.serviceId, services.id))
+    .where(inArray(clubPlanServices.planId, planIds))
+    .orderBy(asc(services.name))
+  for (const row of rows) {
+    const list = map.get(row.planId) ?? []
+    list.push({ id: row.id, name: row.name })
+    map.set(row.planId, list)
+  }
+  return map
+}
+
+/** Troca os serviços do plano (só serviços do próprio salão). */
+async function setPlanServices(
+  tx: DbTransaction,
+  establishmentId: string,
+  planId: string,
+  serviceIds: string[]
+) {
+  const unique = [...new Set(serviceIds)]
+  if (unique.length > 0) {
+    const found = await tx
+      .select({ id: services.id })
+      .from(services)
+      .where(
+        and(
+          inArray(services.id, unique),
+          eq(services.establishmentId, establishmentId)
+        )
+      )
+    if (found.length !== unique.length) {
+      throw new BadRequestError("Serviço não encontrado")
+    }
+  }
+  await tx.delete(clubPlanServices).where(eq(clubPlanServices.planId, planId))
+  if (unique.length > 0) {
+    await tx
+      .insert(clubPlanServices)
+      .values(unique.map(serviceId => ({ planId, serviceId })))
+  }
 }
 
 /**

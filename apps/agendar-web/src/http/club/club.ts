@@ -10,6 +10,8 @@ export interface ClubPlan {
   monthlyLimit: number | null
   active: boolean
   activeMembers: number
+  /** Serviços incluídos; vazio = todos. */
+  services: { id: string; name: string }[]
 }
 
 export interface ClubPlanInput {
@@ -18,6 +20,8 @@ export interface ClubPlanInput {
   price: string
   monthlyLimit?: number | null
   active?: boolean
+  /** Vazio = todos os serviços. */
+  serviceIds?: string[]
 }
 
 export type ClubMemberStatus = "pending" | "active" | "canceled"
@@ -35,6 +39,8 @@ export interface ClubCoverage {
   planName: string
   paidUntil: string
   monthlyLimit: number | null
+  /** Serviços cobertos; null = todos. */
+  serviceIds: string[] | null
   usedThisMonth: number
   covered: boolean
 }

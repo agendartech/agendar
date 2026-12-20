@@ -129,7 +129,12 @@ export function TabDialog({
       : 0
   const clubItemIds = new Set(
     items
-      .filter(item => !item.package)
+      .filter(
+        item =>
+          !item.package &&
+          (clubCoverage?.serviceIds == null ||
+            clubCoverage.serviceIds.includes(item.service.id))
+      )
       .slice(0, Number.isFinite(clubSlots) ? clubSlots : undefined)
       .map(item => item.id)
   )

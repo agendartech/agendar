@@ -11,7 +11,7 @@ import {
 } from "@/db/schema"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { reaisToCents } from "@/utils/price"
-import { createMembership } from "./index"
+import { createMembership, loadPlanServices } from "./index"
 
 const phone = z
   .string()
@@ -47,6 +47,8 @@ export async function publicClubRoutes(app: FastifyInstance) {
               description: z.string().nullable(),
               price: z.string(),
               monthlyLimit: z.number().nullable(),
+              // Vazio = todos os serviços.
+              services: z.array(z.string()),
             })
           ),
         },
@@ -62,6 +64,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
         ),
         orderBy: asc(clubPlans.price),
       })
+      const planServices = await loadPlanServices(plans.map(p => p.id))
       return reply.send(
         plans.map(plan => ({
           id: plan.id,
@@ -69,6 +72,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
           description: plan.description,
           price: reaisToCents(plan.price),
           monthlyLimit: plan.monthlyLimit,
+          services: (planServices.get(plan.id) ?? []).map(s => s.name),
         }))
       )
     }
