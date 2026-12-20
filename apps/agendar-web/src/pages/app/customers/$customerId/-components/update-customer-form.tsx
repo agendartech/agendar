@@ -74,12 +74,14 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome</FormLabel>
+              <FormLabel>
+                Nome
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -91,10 +93,14 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
           name="phoneNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Telefone</FormLabel>
+              <FormLabel>
+                Telefone
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskPhone(e.target.value))}
                 />
@@ -109,10 +115,14 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
           name="birthDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Data de aniversário</FormLabel>
+              <FormLabel>
+                Data de aniversário
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (opcional)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskDate(e.target.value))}
                 />
@@ -129,10 +139,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -147,7 +154,6 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
               <FormLabel>CPF</FormLabel>
               <FormControl>
                 <Input
-                 
                   maxLength={14}
                   {...field}
                   onChange={e => field.onChange(maskCPF(e.target.value))}
@@ -193,10 +199,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Complemento</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -210,10 +213,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Anotações</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

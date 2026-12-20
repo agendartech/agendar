@@ -1,10 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft, Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
+import { toast } from "sonner"
 import type z from "zod"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { createCustomer } from "@/http/customers/create-customer"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
+import { requirePartner } from "@/lib/route-guards"
 import { createCustomerSchema } from "@/lib/validations/customer"
 
 export const Route = createFileRoute("/app/customers/new/")({
@@ -87,12 +87,14 @@ function NewCustomer() {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Nome*</FormLabel>
+                <FormLabel>
+                  Nome
+                  <span className="ml-1 text-xs font-normal text-red-600">
+                    (obrigatório)
+                  </span>
+                </FormLabel>
                 <FormControl>
-                  <Input
-                   
-                    {...field}
-                  />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -104,10 +106,14 @@ function NewCustomer() {
             name="phoneNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Telefone*</FormLabel>
+                <FormLabel>
+                  Telefone
+                  <span className="ml-1 text-xs font-normal text-red-600">
+                    (obrigatório)
+                  </span>
+                </FormLabel>
                 <FormControl>
                   <Input
-                   
                     maxLength={15}
                     {...field}
                     onChange={e => field.onChange(maskPhone(e.target.value))}
@@ -123,10 +129,14 @@ function NewCustomer() {
             name="birthDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Data de aniversário</FormLabel>
+                <FormLabel>
+                  Data de aniversário
+                  <span className="ml-1 text-xs font-normal text-red-600">
+                    (opcional)
+                  </span>
+                </FormLabel>
                 <FormControl>
                   <Input
-                   
                     {...field}
                     onChange={e => field.onChange(maskDate(e.target.value))}
                   />
@@ -158,7 +168,6 @@ function NewCustomer() {
                 <FormLabel>CPF</FormLabel>
                 <FormControl>
                   <Input
-                   
                     maxLength={14}
                     {...field}
                     onChange={e => field.onChange(maskCPF(e.target.value))}
@@ -204,10 +213,7 @@ function NewCustomer() {
               <FormItem>
                 <FormLabel>Complemento</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -221,10 +227,7 @@ function NewCustomer() {
               <FormItem>
                 <FormLabel>Anotações</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
