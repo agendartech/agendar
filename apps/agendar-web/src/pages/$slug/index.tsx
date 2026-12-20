@@ -239,7 +239,7 @@ function RouteComponent() {
                         {establishment.experienceTime ?? "—"}
                       </span>
                       <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
-                        Tempo de Experiência
+                        Anos de Experiência
                       </span>
                     </div>
                   </div>
