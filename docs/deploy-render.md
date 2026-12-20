@@ -34,18 +34,19 @@ endereços reais.
 
 ## Chaves a preencher
 
-Em cada serviço > **Environment**. A API valida as obrigatórias no boot e
-**não sobe** enquanto faltar alguma.
+Em cada serviço > **Environment**. A API sobe sem elas: cada chave ausente
+só desliga o seu recurso (pagamento, push, email) e gera um aviso `[env] ...
+ausente` no log do boot.
 
-| Serviço | Variável | Obrigatória | Origem |
+| Serviço | Variável | Necessária para | Origem |
 |---|---|---|---|
-| API | `STRIPE_SECRET_KEY` | sim | Stripe (sandbox) |
-| API | `STRIPE_WEBHOOK_SECRET` | sim | novo endpoint de webhook apontando para `https://agendar-api-dev.onrender.com/webhook/stripe` |
-| API | `FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON` | sim | `base64 -i service-account.json \| tr -d '\n'` |
-| API | `RESEND_API_KEY` | sim | Resend |
-| API | `ZAPI_*` | não | Z-API (WhatsApp) |
-| API | `CORS_ORIGINS` | não | origens extras, separadas por vírgula |
-| Web | `VITE_STRIPE_PUBLISHABLE_KEY` | sim | Stripe (sandbox) |
+| API | `STRIPE_SECRET_KEY` | planos e checkout | Stripe (sandbox) |
+| API | `STRIPE_WEBHOOK_SECRET` | confirmar pagamentos | novo endpoint de webhook apontando para `https://agendar-api-dev.onrender.com/webhook/stripe` |
+| API | `FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON` | push no celular | `base64 -i service-account.json \| tr -d '\n'` |
+| API | `RESEND_API_KEY` | emails (ex.: recuperar senha) | Resend |
+| API | `ZAPI_*` | WhatsApp | Z-API (WhatsApp) |
+| API | `CORS_ORIGINS` | opcional | origens extras, separadas por vírgula |
+| Web | `VITE_STRIPE_PUBLISHABLE_KEY` | opcional (hoje não é usada pelo site) | Stripe (sandbox) |
 
 Depois de mudar uma `VITE_*`, faça **Manual Deploy** no site: ela entra no
 build, não basta reiniciar.
@@ -57,3 +58,9 @@ build, não basta reiniciar.
 - O Postgres grátis expira depois de um tempo (ver
   https://render.com/docs/free). Para manter, trocar `plan` por um pago.
 - O banco do Render começa vazio: é um ambiente novo, sem os dados do Coolify.
+
+## Log do primeiro boot
+
+Um `NOTICE` com `routine: 'transformCreateStmt'` antes de "Migrations
+aplicadas com sucesso" é normal: é o Postgres avisando que o schema de
+controle do Drizzle já existe. Não é erro.

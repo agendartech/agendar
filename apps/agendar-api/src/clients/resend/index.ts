@@ -1,7 +1,10 @@
 import { Resend } from "resend"
 import { env } from "@/env"
 
-export const resend = new Resend(env.RESEND_API_KEY)
+export const resend = new Resend(
+  // Sem chave, o envio de email falha, mas a API sobe.
+  env.RESEND_API_KEY ?? "re_ausente"
+)
 
 export async function sendEmail(to: string[], subject: string, body: string) {
   const { data, error } = await resend.emails.send({
