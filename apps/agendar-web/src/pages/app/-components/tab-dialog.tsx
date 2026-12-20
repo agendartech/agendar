@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Loader2, Minus, Package, Plus, Receipt, X } from "lucide-react"
@@ -33,6 +33,7 @@ import {
   getAppointments,
 } from "@/http/appointments/get-appointments"
 import { getProductsForSale } from "@/http/products/products"
+import { getOpenSales, removeOpenSale } from "@/http/products/sales"
 import { formatPriceFromCents } from "@/lib/utils"
 
 function reaisToCents(reais: string) {
@@ -84,6 +85,25 @@ export function TabDialog({
     enabled: open,
   })
 
+  const queryClient = useQueryClient()
+  // Produtos lançados antes pela tela "Vender produto": entram no total e
+  // são pagos ao fechar a comanda.
+  const { data: openSales = [] } = useQuery({
+    queryKey: ["open-sales", data.customer.id],
+    queryFn: () => getOpenSales(data.customer.id),
+    enabled: open,
+  })
+  const removeSale = useMutation({
+    mutationFn: removeOpenSale,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["open-sales"] })
+      queryClient.invalidateQueries({ queryKey: ["products"] })
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message ?? "Falha ao tirar o produto")
+    },
+  })
+
   const { data: catalog = [] } = useQuery({
     queryKey: ["products", "for-sale"],
     queryFn: getProductsForSale,
@@ -103,7 +123,11 @@ export function TabDialog({
     (sum, line) => sum + Number(line.product.price) * line.quantity,
     0
   )
-  const totalCents = servicesCents + productsCents
+  const openSalesCents = openSales.reduce(
+    (sum, sale) => sum + Number(sale.unitPrice) * sale.quantity,
+    0
+  )
+  const totalCents = servicesCents + productsCents + openSalesCents
   const available = catalog.filter(
     product => product.stock > 0 && !cart.some(l => l.productId === product.id)
   )
@@ -125,6 +149,8 @@ export function TabDialog({
       toast.success("Comanda fechada!")
       setCart([])
       setOpen(false)
+      queryClient.invalidateQueries({ queryKey: ["open-sales"] })
+      queryClient.invalidateQueries({ queryKey: ["products"] })
       onSuccess()
     },
     onError: (error: any) => {
@@ -197,6 +223,45 @@ export function TabDialog({
                           String(reaisToCents(itemAmount(item)))
                         )}
                   </span>
+                </li>
+              ))}
+              {openSales.map(sale => (
+                <li
+                  key={sale.id}
+                  className="flex items-center justify-between gap-3 p-3 text-sm"
+                >
+                  <p className="flex min-w-0 flex-1 items-center gap-2 font-medium">
+                    {sale.image ? (
+                      <img
+                        src={sale.image}
+                        alt=""
+                        className="size-8 shrink-0 rounded-md border object-cover"
+                      />
+                    ) : (
+                      <Package className="size-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {sale.quantity}× {sale.productName}
+                    </span>
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <span className="whitespace-nowrap font-medium">
+                      {formatPriceFromCents(
+                        String(Number(sale.unitPrice) * sale.quantity)
+                      )}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      aria-label={`Tirar ${sale.productName} da comanda`}
+                      disabled={removeSale.isPending}
+                      onClick={() => removeSale.mutate(sale.id)}
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </div>
                 </li>
               ))}
               {cartLines.map(line => (

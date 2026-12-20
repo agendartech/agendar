@@ -90,7 +90,12 @@ export async function getCustomers(app: FastifyInstance) {
               spent: sql<string>`COALESCE(SUM(${productSales.quantity} * ${productSales.unitPrice}), 0)`,
             })
             .from(productSales)
-            .where(eq(productSales.establishmentId, establishmentId))
+            .where(
+              and(
+                eq(productSales.establishmentId, establishmentId),
+                eq(productSales.paid, true)
+              )
+            )
             .groupBy(productSales.customerId),
         ])
 

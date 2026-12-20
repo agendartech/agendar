@@ -13,6 +13,11 @@ do cliente.
 | `POST /products` | dono | Cadastra |
 | `PUT /products/:id` | dono | Edita, inclusive o estoque |
 | `DELETE /products/:id` | dono | Apaga; o histórico de vendas fica |
+| `GET /products/sales/customers?search=` | dono e profissional | Busca enxuta de cliente (nome, celular) |
+| `POST /products/sales` | dono e profissional | Venda no balcão: `paid:false` lança na comanda, `paid:true` recebe na hora |
+| `GET /products/sales/open?customerId=` | dono e profissional | Itens lançados na comanda e ainda não pagos |
+| `DELETE /products/sales/:id` | dono e profissional | Tira item não pago da comanda e devolve ao estoque |
+| `POST /products/sales/pay` | dono e profissional | Recebe no balcão tudo que está em aberto do cliente |
 
 Preço e custo trafegam em centavos (`"3500"`) e ficam em reais no banco, como
 em `services`.
@@ -20,8 +25,13 @@ em `services`.
 ## Regras de Negócio
 
 - A venda acontece no fechamento da comanda
-  (`POST /partner/appointments/close-tab`), que baixa o estoque na mesma
-  transação e recusa se não houver unidades suficientes.
+  (`POST /partner/appointments/close-tab`) ou na tela "Vender produto"
+  (`POST /products/sales`). As duas usam `sellProducts` (`sell-products.ts`),
+  que baixa o estoque na mesma transação e recusa se não houver unidades.
+- `product_sales.paid = false` é item lançado na comanda e ainda não pago: o
+  estoque já baixou, mas não conta em relatórios nem no gasto do cliente.
+  Fechar a comanda na agenda paga esses itens junto, com a forma de pagamento
+  dos produtos; cliente sem agendamento paga em `POST /products/sales/pay`.
 - `product_sales` guarda nome, preço e custo do momento da venda, então editar
   ou apagar o produto não muda o histórico.
 - Produto inativo não aparece em `for-sale` e não pode ser vendido.

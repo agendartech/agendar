@@ -1,20 +1,22 @@
-import { and, eq, gte, sql } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { productSales, products } from "@/db/schema"
+import { productSales } from "@/db/schema"
 import { paymentTypeValues } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { completeOrUpdateAppointment } from "@/routes/appointments/update-appointment-status"
+import { sellProducts } from "@/routes/products/sell-products"
 
 /**
  * Comanda: conclui de uma vez todos os agendamentos de um cliente no dia.
  * Cada item passa pela mesma conclusão do check-out individual (pacote e
  * fidelidade), tudo numa transação só: ou fecha a comanda inteira, ou nada.
- * Produtos vendidos no salão entram na mesma transação e baixam o estoque.
+ * Produtos vendidos no salão entram na mesma transação e baixam o estoque;
+ * os que já estavam lançados na comanda (venda no balcão) são pagos junto.
  */
 export async function closeTab(app: FastifyInstance) {
   await app.register(async app => {
@@ -72,10 +74,6 @@ export async function closeTab(app: FastifyInstance) {
         if (ids.size !== items.length) {
           throw new BadRequestError("Agendamento repetido na comanda")
         }
-        const productIds = new Set(soldProducts.map(item => item.productId))
-        if (productIds.size !== soldProducts.length) {
-          throw new BadRequestError("Produto repetido na comanda")
-        }
 
         await db.transaction(async tx => {
           let customerId: string | null = null
@@ -102,49 +100,35 @@ export async function closeTab(app: FastifyInstance) {
             }
           }
 
-          for (const item of soldProducts) {
-            // Baixa condicional: só passa se ainda houver estoque, o que
-            // também segura duas comandas vendendo a última unidade.
-            const [product] = await tx
-              .update(products)
-              .set({ stock: sql`${products.stock} - ${item.quantity}` })
+          await sellProducts(tx, {
+            establishmentId,
+            items: soldProducts,
+            customerId,
+            appointmentId: items[0].appointmentId,
+            employeeId,
+            paymentType: productPaymentType,
+            paid: true,
+            saleDate,
+          })
+
+          // Produtos lançados antes na comanda (venda no balcão) são pagos
+          // agora, com a mesma forma de pagamento.
+          if (customerId) {
+            await tx
+              .update(productSales)
+              .set({
+                paid: true,
+                paymentType: productPaymentType,
+                appointmentId: items[0].appointmentId,
+                ...(saleDate && { saleDate }),
+              })
               .where(
                 and(
-                  eq(products.id, item.productId),
-                  eq(products.establishmentId, establishmentId),
-                  eq(products.active, true),
-                  gte(products.stock, item.quantity)
+                  eq(productSales.establishmentId, establishmentId),
+                  eq(productSales.customerId, customerId),
+                  eq(productSales.paid, false)
                 )
               )
-              .returning()
-            if (!product) {
-              const existing = await tx.query.products.findFirst({
-                where: and(
-                  eq(products.id, item.productId),
-                  eq(products.establishmentId, establishmentId)
-                ),
-                columns: { name: true, stock: true, active: true },
-              })
-              if (!existing || !existing.active) {
-                throw new BadRequestError("Produto não encontrado")
-              }
-              throw new BadRequestError(
-                `Estoque insuficiente de ${existing.name} (restam ${existing.stock})`
-              )
-            }
-            await tx.insert(productSales).values({
-              establishmentId,
-              productId: product.id,
-              customerId,
-              appointmentId: items[0].appointmentId,
-              employeeId: employeeId ?? null,
-              productName: product.name,
-              quantity: item.quantity,
-              unitPrice: product.price,
-              unitCost: product.cost,
-              paymentType: productPaymentType,
-              saleDate,
-            })
           }
         })
 

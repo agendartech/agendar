@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Package } from "lucide-react"
+import { Package, Search, ShoppingBag } from "lucide-react"
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { getProducts } from "@/http/products/products"
 import { requirePartner } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
@@ -15,12 +17,25 @@ export const Route = createFileRoute("/app/products/")({
 
 const LOW_STOCK = 3
 
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+}
+
 function Products() {
   const navigate = useNavigate()
+  const [search, setSearch] = useState("")
   const { data, isLoading } = useQuery({
     queryKey: ["products"],
     queryFn: getProducts,
   })
+
+  const term = normalize(search.trim())
+  const visible = (data ?? []).filter(product =>
+    normalize(product.name).includes(term)
+  )
 
   const stockValueCents = (data ?? []).reduce(
     (sum, product) => sum + Number(product.cost) * product.stock,
@@ -36,10 +51,29 @@ function Products() {
             Produtos que o salão vende, com estoque e custo
           </p>
         </div>
-        <Button asChild>
-          <Link to="/app/products/new">Adicionar</Link>
-        </Button>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <Button asChild>
+            <Link to="/app/products/new">Adicionar</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/app/products/sell">
+              <ShoppingBag className="size-4" /> Vender
+            </Link>
+          </Button>
+        </div>
       </div>
+
+      {data && data.length > 0 && (
+        <div className="relative mb-4">
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Buscar produto"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+        </div>
+      )}
 
       {data && data.length > 0 && (
         <p className="mb-4 text-sm text-muted-foreground">
@@ -56,7 +90,7 @@ function Products() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {data?.map(product => {
+          {visible.map(product => {
             const profit = Number(product.price) - Number(product.cost)
             return (
               <Card
@@ -120,6 +154,12 @@ function Products() {
             )
           })}
         </div>
+      )}
+
+      {data && data.length > 0 && visible.length === 0 && (
+        <p className="py-8 text-center text-muted-foreground">
+          Nenhum produto encontrado para "{search.trim()}"
+        </p>
       )}
 
       {data?.length === 0 && (

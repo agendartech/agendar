@@ -62,6 +62,9 @@ export const productSales = pgTable("product_sales", {
   unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
   unitCost: decimal("unit_cost", { precision: 10, scale: 2 }).notNull(),
   paymentType: paymentTypeEnum("payment_type").notNull(),
+  // false = lançado na comanda e ainda não pago (o estoque já baixou). Vira
+  // true quando a comanda fecha ou o cliente paga no balcão.
+  paid: boolean("paid").notNull().default(true),
   // Dia da venda no fuso do salão ("YYYY-MM-DD"), o mesmo da comanda: é o
   // que os relatórios filtram, como appointments.date.
   saleDate: date("sale_date").notNull().defaultNow(),
