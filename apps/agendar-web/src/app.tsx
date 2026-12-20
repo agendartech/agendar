@@ -8,6 +8,7 @@ import { toast } from "sonner"
 
 import { getErrorMessage } from "@/lib/error-message"
 import { routeTree } from "@/router-tree.gen"
+import { RouteError } from "./components/route-error"
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "./components/ui/sonner"
 import { useAdminAuth } from "./hooks/use-admin-auth"
@@ -15,6 +16,7 @@ import { useAuth } from "./hooks/use-auth"
 
 const router = createRouter({
   routeTree,
+  defaultErrorComponent: RouteError,
   context: {
     auth: {
       isAuthenticated: false,

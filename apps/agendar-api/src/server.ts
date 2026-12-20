@@ -19,8 +19,8 @@ import { appointmentsRoutes } from "@/routes/appointments"
 import { categoriesRoutes } from "@/routes/categories"
 import { customersRoutes } from "@/routes/customers"
 import { dashboardRoutes } from "@/routes/dashboard"
-import { employeeBlocksRoutes } from "@/routes/employee-blocks"
 import { employeeSelfRoutes } from "@/routes/employee"
+import { employeeBlocksRoutes } from "@/routes/employee-blocks"
 import { employeesRoutes } from "@/routes/employees"
 import { availabilityRoutes } from "@/routes/establishment-availability"
 import { establishmentsRoutes } from "@/routes/establishments"
@@ -28,6 +28,7 @@ import { loyaltyProgramsRoutes } from "@/routes/loyalty-programs"
 import { packagesRoutes } from "@/routes/packages"
 import { partnerRoutes } from "@/routes/partner"
 import { planRoutes } from "@/routes/plans"
+import { productsRoutes } from "@/routes/products"
 import { publicRoutes } from "@/routes/public"
 import { servicesRoutes } from "@/routes/services"
 import { subscriptionRoutes } from "@/routes/subscription"
@@ -120,6 +121,7 @@ app.register(employeesRoutes)
 app.register(employeeSelfRoutes)
 app.register(adminLogin)
 app.register(servicesRoutes)
+app.register(productsRoutes)
 app.register(publicRoutes, { prefix: "/public" })
 app.register(adminRoutes, { prefix: "/admin" })
 app.put("/fcm/register", async (request, reply) => {

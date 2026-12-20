@@ -7,6 +7,7 @@ import {
   FolderTree,
   Gift,
   LogOut,
+  Package,
   Package2,
   Scissors,
   ShoppingBag,
@@ -34,9 +35,7 @@ import { NavMain } from "./main-nav"
 import { NavUser } from "./nav-user"
 import { SimpleSubscriptionCard } from "./subscription-card"
 
-export function AppSidebar({
-  ...props
-}: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -48,9 +47,7 @@ export function AppSidebar({
   const { data: employees } = useEmployees()
 
   const { data: plan, isLoading: planIsLoading } = useQuery({
-    queryKey: queryKeys.plan(
-      currentSubscription?.plan.id ?? ""
-    ),
+    queryKey: queryKeys.plan(currentSubscription?.plan.id ?? ""),
     queryFn: () => getPlan(currentSubscription?.plan.id!),
     enabled: !isEmployee && !!currentSubscription?.plan.id,
   })
@@ -101,6 +98,12 @@ export function AppSidebar({
       url: "/app/services",
       icon: Scissors,
       isActive: pathname === "/app/services",
+    },
+    {
+      title: "Produtos",
+      url: "/app/products",
+      icon: Package,
+      isActive: pathname.startsWith("/app/products"),
     },
     {
       title: "Clientes",
@@ -157,21 +160,13 @@ export function AppSidebar({
                   <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
                     <Package2 className="size-4 text-primary" />
                   </div>
-                  <span className="text-base font-semibold">
-                    {displayName}
-                  </span>
+                  <span className="text-base font-semibold">{displayName}</span>
                 </div>
               ) : (
-                <a
-                  href={`/${establishment?.slug}`}
-                  target="_blank"
-                >
+                <a href={`/${establishment?.slug}`} target="_blank">
                   {establishment?.logoUrl ? (
                     <img
-                      src={
-                        establishment.logoUrl ||
-                        "/placeholder.svg"
-                      }
+                      src={establishment.logoUrl || "/placeholder.svg"}
                       alt={establishment.name}
                       className="object-cover size-8 rounded-xl border-2 border-border/20"
                     />
@@ -180,9 +175,7 @@ export function AppSidebar({
                       <Package2 className="size-4 text-primary" />
                     </div>
                   )}
-                  <span className="text-base font-semibold">
-                    {displayName}
-                  </span>
+                  <span className="text-base font-semibold">{displayName}</span>
                 </a>
               )}
             </SidebarMenuButton>
@@ -190,9 +183,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain
-          items={isEmployee ? employeeItems : partnerItems}
-        />
+        <NavMain items={isEmployee ? employeeItems : partnerItems} />
 
         <SidebarMenu className="px-2 mt-4">
           <SidebarMenuItem>
@@ -209,9 +200,7 @@ export function AppSidebar({
         {!isEmployee && (
           <div className="px-2 mt-auto">
             <SimpleSubscriptionCard
-              subscription={
-                currentSubscription ?? undefined
-              }
+              subscription={currentSubscription ?? undefined}
               plan={plan}
               totalEmployees={totalEmployees}
               isLoading={planIsLoading}

@@ -88,3 +88,9 @@ Fecha de uma vez vários agendamentos `scheduled` do mesmo cliente (no painel,
 os do mesmo dia). Cada item passa por `completeOrUpdateAppointment` (a mesma
 conclusão do check-out individual: pacote e fidelidade), tudo numa transação:
 se um item falhar (já concluído, outro cliente, repetido), nada é gravado.
+
+Produtos vendidos no salão entram na mesma comanda (`products:
+[{productId, quantity}]`, pagos com `productPaymentType`). A baixa de estoque
+é um `UPDATE ... WHERE stock >= quantity`: sem estoque, a comanda inteira volta
+com 400. Cada venda vira uma linha em `product_sales`. Profissionais também
+podem fechar comanda (só com os próprios agendamentos).
