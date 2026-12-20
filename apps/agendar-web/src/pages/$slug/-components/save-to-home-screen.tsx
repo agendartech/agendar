@@ -95,7 +95,7 @@ function prepareHead(slug: string, name: string, logoUrl: string | null) {
 }
 
 /**
- * Botão "Salvar no celular" do link do salão (como no PedeA): no Android
+ * Botão "Salvar atalho no celular" do link do salão (como no PedeA): no Android
  * abre o pedido de instalação do Chrome; no iPhone e nos outros casos
  * explica o passo a passo. Some quando o link já foi aberto pelo atalho.
  */
@@ -147,7 +147,7 @@ export function SaveToHomeScreen({
         onClick={handleClick}
       >
         <Smartphone className="h-4 w-4" />
-        Salvar no celular
+        Salvar atalho no celular
       </Button>
 
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
@@ -183,7 +183,7 @@ export function SaveToHomeScreen({
               </li>
               <li>
                 No navegador, toque de novo em{" "}
-                <strong>Salvar no celular</strong>.
+                <strong>Salvar atalho no celular</strong>.
               </li>
             </ol>
           )}
