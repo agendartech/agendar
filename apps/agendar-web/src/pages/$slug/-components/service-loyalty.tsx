@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Check, Gift } from "lucide-react"
+import { Gift } from "lucide-react"
 import {
   getPublicLoyalties,
   type PublicLoyaltyProgram,
@@ -48,31 +48,15 @@ export function LoyaltyBadge() {
 export function ServiceLoyaltyCard({
   program,
   serviceId,
-  serviceName,
 }: {
   program: PublicLoyaltyProgram
   serviceId: string
-  serviceName: string
 }) {
   const rule = program.rules.find(item => item.serviceId === serviceId)
   const points = program.customerPoints
   const required = program.requiredPoints
   const earned = points !== null && points >= required
   const isReward = program.serviceRewardId === serviceId
-
-  let detail: string
-  if (points === null) {
-    detail = "Agende com seu celular para juntar seus pontos."
-  } else if (earned) {
-    detail = isReward
-      ? `Brinde conquistado! Seu próximo ${program.serviceRewardName} sai grátis.`
-      : `Brinde conquistado! Você tem 1 ${program.serviceRewardName} grátis para usar.`
-  } else if (rule) {
-    const missing = Math.ceil((required - points) / rule.points)
-    detail = `Você tem ${points} de ${required} pontos. Falta${missing > 1 ? "m" : ""} ${missing} ${missing > 1 ? "atendimentos" : "atendimento"} de ${serviceName} para ganhar 1 ${program.serviceRewardName} grátis.`
-  } else {
-    detail = `Você tem ${points} de ${required} pontos. Faltam ${required - points} pontos para ganhar este serviço grátis.`
-  }
 
   const stamps = rule ? Math.ceil(required / rule.points) : 0
   const marked = earned
@@ -81,48 +65,64 @@ export function ServiceLoyaltyCard({
       ? Math.min(Math.floor(points / rule.points), stamps)
       : 0
 
+  // Uma frase curta: o cartão fica compacto, como na amostra aprovada.
+  let title: string
+  if (earned) {
+    title = isReward
+      ? `Brinde conquistado! Seu próximo ${program.serviceRewardName} sai grátis`
+      : `Brinde conquistado! 1 ${program.serviceRewardName} grátis para usar`
+  } else if (rule && points !== null) {
+    title = `${marked} de ${stamps} para 1 ${program.serviceRewardName} grátis`
+  } else if (rule) {
+    title = `Junte ${stamps} e ganhe 1 ${program.serviceRewardName} grátis`
+  } else if (points !== null) {
+    title = `${points} de ${required} pontos para ganhar este serviço grátis`
+  } else {
+    title = `${required} pontos = 1 ${program.serviceRewardName} grátis`
+  }
+
   return (
-    <div className="space-y-2 rounded-lg border border-green-600/30 bg-green-600/5 p-3 text-sm">
-      <p className="flex items-center gap-1.5 font-semibold text-green-700">
+    <div className="space-y-1.5 rounded-lg border border-green-600/30 bg-green-600/5 px-2.5 py-2 text-sm">
+      <p className="flex items-center gap-1.5 font-semibold leading-tight text-green-700">
         <Gift className="size-4 shrink-0" />
-        {rule
-          ? `Junte ${stamps} e ganhe 1 ${program.serviceRewardName} grátis`
-          : `${required} pontos = 1 ${program.serviceRewardName} grátis`}
+        {title}
       </p>
-      {points !== null && rule && stamps <= 12 && (
-        <div className="flex flex-wrap gap-1.5" aria-hidden>
+      {points !== null && rule && stamps <= 15 && (
+        <div className="flex flex-wrap items-center gap-1" aria-hidden>
           {Array.from({ length: stamps }, (_, n) => (
             <span
               key={n}
               className={cn(
-                "flex size-6 items-center justify-center rounded-full border-[1.5px] border-green-600",
-                n < marked && "bg-green-600 text-white"
+                "size-3.5 rounded-full border-[1.5px] border-green-600",
+                n < marked && "bg-green-600"
               )}
-            >
-              {n < marked && <Check className="size-3.5" />}
-            </span>
+            />
           ))}
           <span
             className={cn(
-              "flex size-6 items-center justify-center rounded-full border-[1.5px] border-green-600",
+              "flex size-[18px] items-center justify-center rounded-full border-[1.5px] border-green-600",
               earned
                 ? "bg-green-600 text-white"
                 : "border-dashed text-green-600"
             )}
           >
-            <Gift className="size-3.5" />
+            <Gift className="size-2.5" />
           </span>
         </div>
       )}
-      {points !== null && (!rule || stamps > 12) && (
-        <div className="h-2.5 overflow-hidden rounded-full bg-green-600/20">
+      {points !== null && (!rule || stamps > 15) && (
+        <div className="h-2 overflow-hidden rounded-full bg-green-600/20">
           <div
             className="h-full rounded-full bg-green-600"
             style={{ width: `${Math.min(100, (points / required) * 100)}%` }}
           />
         </div>
       )}
-      <p className={cn(earned && "font-bold text-green-700")}>{detail}</p>
+      {points === null && (
+        <p className="text-xs text-muted-foreground">
+          Agende com seu celular para juntar seus carimbos.
+        </p>
+      )}
     </div>
   )
 }
