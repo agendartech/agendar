@@ -10,7 +10,6 @@ import {
   type LucideIcon,
   Package,
   Scissors,
-  Settings,
   Store,
   UserCog,
   UserSquare,
@@ -142,19 +141,6 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground">
-          {firstName ? `Olá, ${firstName}` : "Meu salão"}
-        </p>
-        {!isEmployee && (
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/app/store" aria-label="Configurações da loja">
-              <Settings className="size-6" />
-            </Link>
-          </Button>
-        )}
-      </div>
-
       <div className="flex items-center gap-4">
         {logoUrl && (
           <img
@@ -167,6 +153,12 @@ function Home() {
           {storeName || "Meu salão"}
         </h1>
       </div>
+
+      {isEmployee && firstName && (
+        <p className="text-muted-foreground">
+          Olá, {firstName}! Você entrou como profissional.
+        </p>
+      )}
 
       {!isEmployee && <TrialCard />}
       {!isEmployee && <StoreStatusCard />}
