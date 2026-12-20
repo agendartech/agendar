@@ -156,7 +156,6 @@ function ServiceItem({
           key={program.id}
           program={program}
           serviceId={service.id}
-          serviceName={service.name}
         />
       ))}
     </div>

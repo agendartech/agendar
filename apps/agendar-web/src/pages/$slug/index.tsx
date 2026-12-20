@@ -294,7 +294,7 @@ function RouteComponent() {
                       }
                     )}
                   >
-                    Pacotes
+                    Pacotes de serviços
                   </button>
                 )}
 
