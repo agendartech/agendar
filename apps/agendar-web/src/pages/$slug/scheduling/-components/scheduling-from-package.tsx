@@ -477,7 +477,8 @@ export function SchedulingFromPackage({
               <Button
                 className="w-full"
                 onClick={() => {
-                  navigate({ to: "/$slug", params: { slug } })
+                  // Abre o link já na lista de serviços para escolher o próximo.
+                  navigate({ to: "/$slug", params: { slug }, hash: "servicos" })
                 }}
               >
                 Fazer novo agendamento
