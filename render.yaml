@@ -1,0 +1,75 @@
+# Blueprint do Render: ambiente de dev do Agendar (API + Web + Postgres).
+# Atualiza sozinho a cada commit na branch `dev`.
+# Passo a passo e pendências: docs/deploy-render.md
+#
+# As variáveis com `sync: false` são pedidas pelo painel do Render na
+# primeira criação do Blueprint. Dá para deixar em branco e preencher depois
+# em cada serviço > Environment (a API só sobe com todas preenchidas).
+
+services:
+  - type: web
+    name: agendar-api-dev
+    runtime: docker
+    rootDir: apps/agendar-api
+    dockerfilePath: ./Dockerfile
+    branch: dev
+    autoDeployTrigger: commit
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agendar-db-dev
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # Se o Render der outro nome ao site (ex.: com sufixo), ajuste aqui.
+      - key: FRONTEND_URL
+        value: https://agendar-web-dev.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_EMAIL
+        value: noreply@agendar.tec.br
+      - key: ZAPI_INSTANCE_ID
+        sync: false
+      - key: ZAPI_TOKEN
+        sync: false
+      - key: ZAPI_CLIENT_TOKEN
+        sync: false
+
+  - type: web
+    name: agendar-web-dev
+    runtime: docker
+    rootDir: apps/agendar-web
+    dockerfilePath: ./Dockerfile
+    branch: dev
+    autoDeployTrigger: commit
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    envVars:
+      # As VITE_* entram no build (o Render as passa como build args).
+      # Mudou alguma? Faça "Manual Deploy" para gerar o site de novo.
+      # Se o Render der outro nome à API (ex.: com sufixo), ajuste aqui.
+      - key: VITE_API_URL
+        value: https://agendar-api-dev.onrender.com
+      - key: VITE_STRIPE_PUBLISHABLE_KEY
+        sync: false
+
+databases:
+  - name: agendar-db-dev
+    plan: free
+    region: virginia
+    databaseName: agendar
+    user: agendar
