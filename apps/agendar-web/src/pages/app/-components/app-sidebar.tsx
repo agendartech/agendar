@@ -6,6 +6,7 @@ import {
   CalendarDays,
   FolderTree,
   Gift,
+  House,
   LogOut,
   Package,
   Package2,
@@ -68,12 +69,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     })
   }
 
+  const homeItem = {
+    title: "Início",
+    url: "/app",
+    icon: House,
+    isActive: pathname === "/app" || pathname === "/app/",
+  }
+
   const partnerItems = [
+    homeItem,
     {
       title: "Agenda",
-      url: "/app",
+      url: "/app/agenda",
       icon: CalendarDays,
-      isActive: pathname === "/app",
+      isActive: pathname === "/app/agenda",
     },
     {
       title: "Relatórios gerenciais",
@@ -132,11 +141,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   ]
 
   const employeeItems = [
+    homeItem,
     {
       title: "Minha Agenda",
-      url: "/app",
+      url: "/app/agenda",
       icon: CalendarDays,
-      isActive: pathname === "/app",
+      isActive: pathname === "/app/agenda",
     },
     {
       title: "Meus Relatórios",

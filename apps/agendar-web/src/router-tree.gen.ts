@@ -38,6 +38,7 @@ import { Route as AppEmployeesIndexRouteImport } from './pages/app/employees/ind
 import { Route as AppDashboardIndexRouteImport } from './pages/app/dashboard/index'
 import { Route as AppCustomersIndexRouteImport } from './pages/app/customers/index'
 import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/index'
+import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
 import { Route as AppServicesNewIndexRouteImport } from './pages/app/services/new/index'
@@ -197,6 +198,11 @@ const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
   path: '/categories/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppAgendaIndexRoute = AppAgendaIndexRouteImport.update({
+  id: '/agenda/',
+  path: '/agenda/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const SlugSchedulingIndexRoute = SlugSchedulingIndexRouteImport.update({
   id: '/scheduling/',
   path: '/scheduling/',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/checkout/': typeof CheckoutIndexRoute
   '/admin/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
+  '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
@@ -336,6 +343,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutIndexRoute
   '/admin/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
+  '/app/agenda': typeof AppAgendaIndexRoute
   '/app/categories': typeof AppCategoriesIndexRoute
   '/app/customers': typeof AppCustomersIndexRoute
   '/app/dashboard': typeof AppDashboardIndexRoute
@@ -382,6 +390,7 @@ export interface FileRoutesById {
   '/checkout/': typeof CheckoutIndexRoute
   '/admin/_public/login': typeof AdminPublicLoginRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
+  '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/checkout/'
     | '/admin/login'
     | '/$slug/scheduling/'
+    | '/app/agenda/'
     | '/app/categories/'
     | '/app/customers/'
     | '/app/dashboard/'
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/admin/login'
     | '/$slug/scheduling'
+    | '/app/agenda'
     | '/app/categories'
     | '/app/customers'
     | '/app/dashboard'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/checkout/'
     | '/admin/_public/login'
     | '/$slug/scheduling/'
+    | '/app/agenda/'
     | '/app/categories/'
     | '/app/customers/'
     | '/app/dashboard/'
@@ -752,6 +764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/agenda/': {
+      id: '/app/agenda/'
+      path: '/agenda'
+      fullPath: '/app/agenda/'
+      preLoaderRoute: typeof AppAgendaIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/$slug/scheduling/': {
       id: '/$slug/scheduling/'
       path: '/scheduling'
@@ -905,6 +924,7 @@ const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(
 
 interface AppLayoutRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
+  AppAgendaIndexRoute: typeof AppAgendaIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
@@ -931,6 +951,7 @@ interface AppLayoutRouteChildren {
 
 const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppIndexRoute: AppIndexRoute,
+  AppAgendaIndexRoute: AppAgendaIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,

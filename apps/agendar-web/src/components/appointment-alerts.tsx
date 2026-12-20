@@ -46,7 +46,7 @@ export function AppointmentAlerts() {
 
   const openAgenda = React.useCallback(() => {
     setFresh([])
-    navigate({ to: "/app" })
+    navigate({ to: "/app/agenda" })
   }, [navigate])
 
   const check = React.useCallback(async () => {
