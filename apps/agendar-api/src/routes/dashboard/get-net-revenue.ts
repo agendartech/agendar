@@ -3,7 +3,12 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, employeeServices, productSales } from "@/db/schema"
+import {
+  appointments,
+  clubPayments,
+  employeeServices,
+  productSales,
+} from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 
 export async function getNetRevenue(app: FastifyInstance) {
@@ -98,7 +103,21 @@ export async function getNetRevenue(app: FastifyInstance) {
             )
           )
 
+        const [clubTotal] = await db
+          .select({
+            total: sql<string>`COALESCE(SUM(${clubPayments.amount}), 0)`,
+          })
+          .from(clubPayments)
+          .where(
+            and(
+              eq(clubPayments.establishmentId, establishmentId),
+              gte(clubPayments.paidAt, startDate),
+              lte(clubPayments.paidAt, endDate)
+            )
+          )
+
         const netRevenue =
+          Number.parseFloat(clubTotal?.total || "0") +
           totalRevenue -
           totalCommissions +
           Number.parseFloat(productProfit?.total || "0")

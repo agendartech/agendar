@@ -17,6 +17,8 @@ import { adminRoutes } from "@/routes/admin"
 import { adminLogin } from "@/routes/admin/login"
 import { appointmentsRoutes } from "@/routes/appointments"
 import { categoriesRoutes } from "@/routes/categories"
+import { clubRoutes } from "@/routes/club"
+import { publicClubRoutes } from "@/routes/club/public"
 import { customersRoutes } from "@/routes/customers"
 import { dashboardRoutes } from "@/routes/dashboard"
 import { employeeSelfRoutes } from "@/routes/employee"
@@ -125,6 +127,8 @@ app.register(servicesRoutes)
 app.register(productsRoutes)
 app.register(productSalesRoutes)
 app.register(publicRoutes, { prefix: "/public" })
+app.register(publicClubRoutes, { prefix: "/public" })
+app.register(clubRoutes)
 app.register(adminRoutes, { prefix: "/admin" })
 app.put("/fcm/register", async (request, reply) => {
   const { token, userId } = request.body as { token: string; userId: string }

@@ -5,6 +5,7 @@ import {
   Activity,
   Box,
   CalendarDays,
+  Crown,
   FolderTree,
   Gift,
   type LucideIcon,
@@ -80,6 +81,13 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
     to: "/app/products/sell",
     icon: ShoppingBag,
     color: "#F08C00",
+  },
+  {
+    title: "Assinaturas",
+    hint: "Mensalidade fixa para clientes",
+    to: "/app/club",
+    icon: Crown,
+    color: "#E67700",
   },
   {
     title: "Pacotes",

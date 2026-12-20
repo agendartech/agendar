@@ -1,0 +1,36 @@
+import { api } from "@/lib/api-client"
+
+export interface PublicClubPlan {
+  id: string
+  name: string
+  description: string | null
+  /** Mensalidade em centavos. */
+  price: string
+  monthlyLimit: number | null
+}
+
+export interface PublicClubMembership {
+  status: "pending" | "active" | "canceled"
+  paidUntil: string | null
+  planName: string
+}
+
+export async function getPublicClubPlans(slug: string) {
+  const response = await api.get<PublicClubPlan[]>(`/public/${slug}/club`)
+  return response.data
+}
+
+export async function getMyClubMembership(slug: string, phone: string) {
+  const response = await api.get<{ membership: PublicClubMembership | null }>(
+    `/public/${slug}/club/me`,
+    { params: { phone } }
+  )
+  return response.data.membership
+}
+
+export async function subscribeToClub(
+  slug: string,
+  input: { planId: string; name: string; phone: string }
+) {
+  await api.post(`/public/${slug}/club/subscribe`, input)
+}

@@ -64,6 +64,13 @@
       "when": 1797779606598,
       "tag": "0008_product_sale_paid",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797784351398,
+      "tag": "0009_club",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,7 @@ export type GetDailyRevenue = {
     value: number
     services: number
     products: number
+    subscriptions?: number
   }[]
 }
 

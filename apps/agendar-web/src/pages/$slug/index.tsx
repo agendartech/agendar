@@ -13,6 +13,7 @@ import React from "react"
 import { ThemeWrapper } from "@/components/theme-wrapper"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getPublicClubPlans } from "@/http/public/club"
 import { getPublicEstablishment } from "@/http/public/get-public-establishment"
 import { getPublicLoyalties } from "@/http/public/get-public-loyalties"
 import { getPublicPackages } from "@/http/public/get-public-packages"
@@ -20,6 +21,7 @@ import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
 import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
+import { EstablishmentClubList } from "./-components/establishment-club-list"
 import { EstablishmentFooter } from "./-components/establishment-footer"
 import { EstablishmentHeader } from "./-components/establishment-header"
 import { EstablishmentHeroBanner } from "./-components/establishment-hero-banner"
@@ -80,6 +82,11 @@ function RouteComponent() {
   const { data: packages, isLoading: _packagesIsLoading } = useQuery({
     queryKey: ["public", "packages", slug],
     queryFn: () => getPublicPackages(slug),
+  })
+
+  const { data: clubPlans } = useQuery({
+    queryKey: ["public", "club", slug],
+    queryFn: () => getPublicClubPlans(slug),
   })
 
   const { data: loyalties, isLoading: _loyaltiesIsLoading } = useQuery({
@@ -282,6 +289,22 @@ function RouteComponent() {
                   </button>
                 )}
 
+                {clubPlans && clubPlans.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("club")}
+                    className={cn(
+                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
+                      {
+                        "text-foreground border-b-2 border-primary":
+                          activeTab === "club",
+                      }
+                    )}
+                  >
+                    Assinatura
+                  </button>
+                )}
+
                 {loyalties && loyalties?.length > 0 && (
                   <button
                     type="button"
@@ -308,6 +331,10 @@ function RouteComponent() {
               )}
               {activeTab === "packages" && (
                 <EstablishmentPackagesList packages={packages ?? []} />
+              )}
+
+              {activeTab === "club" && (
+                <EstablishmentClubList plans={clubPlans ?? []} />
               )}
 
               {activeTab === "loyalties" && (

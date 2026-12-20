@@ -46,6 +46,10 @@ const chartConfig = {
     label: "Fidelidade",
     color: "var(--chart-6)",
   },
+  subscription: {
+    label: "Assinatura",
+    color: "var(--chart-8)",
+  },
   other: {
     label: "Outros",
     color: "var(--chart-7)",

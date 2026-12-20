@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { PaymentType } from "@/http/appointments/checkin"
 import {
@@ -32,6 +33,7 @@ import {
   type Appointment,
   getAppointments,
 } from "@/http/appointments/get-appointments"
+import { getClubCoverage } from "@/http/club/club"
 import { getProductsForSale } from "@/http/products/products"
 import { getOpenSales, removeOpenSale } from "@/http/products/sales"
 import { formatPriceFromCents } from "@/lib/utils"
@@ -110,13 +112,35 @@ export function TabDialog({
     enabled: open,
   })
 
+  // Assinatura do clube: cobre os serviços (sem pacote) até o limite do mês.
+  const { data: clubCoverage } = useQuery({
+    queryKey: ["club-coverage", data.customer.id, day],
+    queryFn: () => getClubCoverage({ customerId: data.customer.id, date: day }),
+    enabled: open,
+  })
+  const [useClub, setUseClub] = useState(true)
+
   const items = tab?.appointments ?? []
+  const clubSlots =
+    clubCoverage?.covered && useClub
+      ? clubCoverage.monthlyLimit === null
+        ? Number.POSITIVE_INFINITY
+        : clubCoverage.monthlyLimit - clubCoverage.usedThisMonth
+      : 0
+  const clubItemIds = new Set(
+    items
+      .filter(item => !item.package)
+      .slice(0, Number.isFinite(clubSlots) ? clubSlots : undefined)
+      .map(item => item.id)
+  )
+  const amountOf = (item: Appointment) =>
+    clubItemIds.has(item.id) ? "0" : itemAmount(item)
   const cartLines = cart.flatMap(line => {
     const product = catalog.find(it => it.id === line.productId)
     return product ? [{ ...line, product }] : []
   })
   const servicesCents = items.reduce(
-    (sum, item) => sum + reaisToCents(itemAmount(item)),
+    (sum, item) => sum + reaisToCents(amountOf(item)),
     0
   )
   const productsCents = cartLines.reduce(
@@ -162,8 +186,12 @@ export function TabDialog({
     const payload: CloseTabItem[] = items.map(item => ({
       appointmentId: item.id,
       // Sessão de pacote já pago continua sendo paga pelo pacote.
-      paymentType: item.package?.paid ? "package" : paymentType,
-      paymentAmount: itemAmount(item),
+      paymentType: item.package?.paid
+        ? "package"
+        : clubItemIds.has(item.id)
+          ? "subscription"
+          : paymentType,
+      paymentAmount: amountOf(item),
     }))
     mutate({
       items: payload,
@@ -219,9 +247,11 @@ export function TabDialog({
                   <span className="whitespace-nowrap font-medium">
                     {item.package?.paid
                       ? "Pacote"
-                      : formatPriceFromCents(
-                          String(reaisToCents(itemAmount(item)))
-                        )}
+                      : clubItemIds.has(item.id)
+                        ? "Assinatura"
+                        : formatPriceFromCents(
+                            String(reaisToCents(itemAmount(item)))
+                          )}
                   </span>
                 </li>
               ))}
@@ -338,6 +368,29 @@ export function TabDialog({
                 <span>{formatPriceFromCents(String(totalCents))}</span>
               </li>
             </ul>
+
+            {clubCoverage && (
+              <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+                <span className="min-w-0">
+                  <span className="block font-medium">
+                    Usar assinatura · {clubCoverage.planName}
+                  </span>
+                  <span className="block text-muted-foreground">
+                    {clubCoverage.covered
+                      ? clubCoverage.monthlyLimit === null
+                        ? "Serviços ilimitados no mês"
+                        : `${clubCoverage.usedThisMonth} de ${clubCoverage.monthlyLimit} usados no mês`
+                      : "Limite do mês atingido"}
+                  </span>
+                </span>
+                <Switch
+                  aria-label="Usar assinatura"
+                  checked={useClub && clubCoverage.covered}
+                  disabled={!clubCoverage.covered}
+                  onCheckedChange={setUseClub}
+                />
+              </div>
+            )}
 
             {catalog.length > 0 && (
               <Select

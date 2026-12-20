@@ -10,6 +10,8 @@ export const paymentTypeValues = [
   "cash",
   "package",
   "loyalty",
+  // Serviço coberto pela assinatura do cliente (clube): sai sem cobrança.
+  "subscription",
   "other",
 ] as const
 
