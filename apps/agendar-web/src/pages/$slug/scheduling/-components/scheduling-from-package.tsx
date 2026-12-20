@@ -25,6 +25,7 @@ import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
+import { CustomerPushOptIn } from "./customer-push-opt-in"
 
 type Step = "professional" | "calendar" | "customer" | "summary" | "success"
 
@@ -57,6 +58,9 @@ export function SchedulingFromPackage({
   >(null)
   const [selectedDate, setSelectedDate] = React.useState<Date>()
   const [selectedTime, setSelectedTime] = React.useState<string | null>(null)
+  const [createdAppointmentId, setCreatedAppointmentId] = React.useState<
+    string | undefined
+  >()
   const [customerData, setCustomerData] =
     React.useState<CreateCustomerRequest | null>(null)
   const [hasPackageAvailable, setHasPackageAvailable] = React.useState(false)
@@ -177,7 +181,8 @@ export function SchedulingFromPackage({
         establishmentId: establishment.id,
       }
 
-      await createAppointmentWithPackageMutate(payload)
+      const createdId = await createAppointmentWithPackageMutate(payload)
+      setCreatedAppointmentId(createdId ?? undefined)
       saveCustomer(slug, {
         phone: customerData.phoneNumber ?? "",
         name: customerData.name,
@@ -400,6 +405,11 @@ export function SchedulingFromPackage({
               <p className="text-sm text-muted-foreground">
                 Você receberá uma confirmação por WhatsApp.
               </p>
+              <CustomerPushOptIn
+                slug={slug}
+                phone={customerData?.phoneNumber}
+                appointmentId={createdAppointmentId}
+              />
               <div className="text-sm space-y-1">
                 <p>{pkg?.name}</p>
                 <p>{selectedProfessional?.name}</p>

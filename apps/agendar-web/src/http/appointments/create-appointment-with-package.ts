@@ -28,10 +28,15 @@ export async function createAppointmentWithPackage(
     }),
   }
 
-  await api.post("/appointments/use-package", payload, {
-    headers: {
-      "x-establishment-id": inputs.establishmentId,
-      "x-customer-phone": inputs.customerPhone,
-    },
-  })
+  const response = await api.post<{ id?: string }>(
+    "/appointments/use-package",
+    payload,
+    {
+      headers: {
+        "x-establishment-id": inputs.establishmentId,
+        "x-customer-phone": inputs.customerPhone,
+      },
+    }
+  )
+  return response.data?.id
 }

@@ -26,10 +26,11 @@ export async function createAppointment(inputs: CreateAppointmentRequest) {
     }),
   }
 
-  await api.post("/appointments", payload, {
+  const response = await api.post<{ id?: string }>("/appointments", payload, {
     headers: {
       "x-establishment-id": inputs.establishmentId,
       "x-customer-phone": inputs.customerPhone,
     },
   })
+  return response.data?.id
 }
