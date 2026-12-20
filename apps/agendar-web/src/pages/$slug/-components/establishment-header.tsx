@@ -1,5 +1,8 @@
 import { Button } from "@/components/ui/button"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
+import { useSavedCustomer } from "@/lib/customer-session"
+import { cn } from "@/lib/utils"
+import { CustomerProfileMenu } from "./customer-profile-menu"
 import { CustomerSearch } from "./customer-search"
 import { SaveToHomeScreen } from "./save-to-home-screen"
 
@@ -10,8 +13,19 @@ export function EstablishmentHeader({
   establishment: PublicEstablishment
   slug: string
 }) {
+  const saved = useSavedCustomer(slug)
+
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 bg-background">
+    <div
+      className={cn(
+        "relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 bg-background",
+        saved && "pt-12 sm:pt-12"
+      )}
+    >
+      <CustomerProfileMenu
+        slug={slug}
+        className="absolute right-4 top-2 sm:right-6"
+      />
       <div className="flex items-center gap-3 sm:gap-4">
         <img
           src={establishment.logoUrl ?? ""}
