@@ -216,11 +216,11 @@ export function AppointmentsFilters({
           <SelectValue placeholder="Quantidade" />
         </SelectTrigger>
         <SelectContent>
+          <SelectItem value={String(SHOW_ALL)}>Mostrar todos</SelectItem>
           <SelectItem value="10">Mostrar 10</SelectItem>
           <SelectItem value="20">Mostrar 20</SelectItem>
           <SelectItem value="50">Mostrar 50</SelectItem>
           <SelectItem value="100">Mostrar 100</SelectItem>
-          <SelectItem value={String(SHOW_ALL)}>Mostrar todos</SelectItem>
         </SelectContent>
       </Select>
 
