@@ -3,6 +3,7 @@ import type { db } from "@/db"
 import {
   appointments,
   clubMemberships,
+  clubPlanServices,
   clubPlans,
   establishments,
 } from "@/db/schema"
@@ -15,6 +16,8 @@ export interface ClubCoverage {
   planName: string
   paidUntil: string
   monthlyLimit: number | null
+  /** Serviços cobertos; null = todos. */
+  serviceIds: string[] | null
   usedThisMonth: number
   /** Ainda pode usar a assinatura neste dia (dentro do limite do mês). */
   covered: boolean
@@ -45,6 +48,7 @@ export async function getClubCoverage(
   const [membership] = await executor
     .select({
       id: clubMemberships.id,
+      planId: clubMemberships.planId,
       paidUntil: clubMemberships.paidUntil,
       planName: clubPlans.name,
       monthlyLimit: clubPlans.monthlyLimit,
@@ -62,6 +66,13 @@ export async function getClubCoverage(
     .orderBy(desc(clubMemberships.paidUntil))
     .limit(1)
   if (!membership?.paidUntil) return null
+
+  const planServices = await executor
+    .select({ serviceId: clubPlanServices.serviceId })
+    .from(clubPlanServices)
+    .where(eq(clubPlanServices.planId, membership.planId))
+  const serviceIds =
+    planServices.length > 0 ? planServices.map(row => row.serviceId) : null
 
   const { start, end } = monthRange(input.day)
   const [{ used }] = await executor
@@ -83,6 +94,7 @@ export async function getClubCoverage(
     planName: membership.planName,
     paidUntil: membership.paidUntil,
     monthlyLimit: membership.monthlyLimit,
+    serviceIds,
     usedThisMonth: used,
     covered: membership.monthlyLimit === null || used < membership.monthlyLimit,
   }

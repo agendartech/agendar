@@ -78,6 +78,13 @@
       "when": 1797785062983,
       "tag": "0010_commission_base",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797789588497,
+      "tag": "0011_club_plan_services",
+      "breakpoints": true
     }
   ]
 }

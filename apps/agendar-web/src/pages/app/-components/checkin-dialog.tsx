@@ -85,7 +85,10 @@ export function CheckinDialog({
       getClubCoverage({ customerId: data.customer.id, date: appointmentDay }),
     enabled: open && !data.package,
   })
-  const canUseClub = !!clubCoverage?.covered
+  const canUseClub =
+    !!clubCoverage?.covered &&
+    (clubCoverage.serviceIds === null ||
+      clubCoverage.serviceIds.includes(data.service.id))
 
   const { mutate: mutateCheckin, isPending: isPendingCheckin } = useMutation({
     mutationFn: checkin,

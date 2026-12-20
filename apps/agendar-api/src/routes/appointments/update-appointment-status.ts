@@ -121,6 +121,14 @@ export async function completeOrUpdateAppointment(
       if (!coverage) {
         throw new BadRequestError("Cliente sem assinatura ativa nesta data")
       }
+      if (
+        coverage.serviceIds &&
+        !coverage.serviceIds.includes(appointment.serviceId)
+      ) {
+        throw new BadRequestError(
+          `O plano ${coverage.planName} não inclui este serviço`
+        )
+      }
       if (!coverage.covered) {
         throw new BadRequestError(
           `Limite da assinatura atingido (${coverage.usedThisMonth} de ${coverage.monthlyLimit} no mês)`

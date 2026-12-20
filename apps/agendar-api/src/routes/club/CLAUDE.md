@@ -10,7 +10,7 @@ Agendar.
 |---|---|---|
 | `GET /club` | dono | `enabled` + planos (com assinantes ativos) |
 | `PATCH /club` | dono | Liga/desliga o clube (`establishments.club_enabled`) |
-| `POST /club/plans`, `PUT /club/plans/:id` | dono | Planos: nome, preço (centavos), limite mensal opcional, ativo |
+| `POST /club/plans`, `PUT /club/plans/:id` | dono | Planos: nome, preço (centavos), limite mensal (`null` = ilimitado), `serviceIds` (vazio = todos), ativo |
 | `GET /club/members` | dono | Assinantes com plano, status e `paidUntil` |
 | `POST /club/members` | dono | Adiciona assinante (fica `pending`) |
 | `POST /club/members/:id/payments` | dono | Registra mensalidade: ativa e empurra `paidUntil` um mês |
@@ -31,4 +31,7 @@ Agendar.
   0 (a receita é a mensalidade, em `club_payments`). A conclusão valida
   assinatura ativa no dia do agendamento e o limite do mês
   (`coverage.ts`), contando atendimentos concluídos como `subscription`.
+- Serviços do plano ficam em `club_plan_services`; sem linhas, o plano cobre
+  todos os serviços. A conclusão recusa `subscription` em serviço fora do
+  plano, e a cobertura devolve `serviceIds` (`null` = todos) para a comanda.
 - Um cliente tem no máximo uma assinatura pendente ou ativa por vez.

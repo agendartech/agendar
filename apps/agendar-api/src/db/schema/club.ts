@@ -6,6 +6,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -13,6 +14,7 @@ import {
 import { customers } from "@/db/schema/customers"
 import { establishments } from "@/db/schema/establishments"
 import { paymentTypeEnum } from "@/db/schema/payment-type"
+import { services } from "@/db/schema/services"
 import { lifecycleDates } from "@/db/schema/utils"
 
 /**
@@ -34,6 +36,23 @@ export const clubPlans = pgTable("club_plans", {
   active: boolean("active").notNull().default(true),
   ...lifecycleDates,
 })
+
+/**
+ * Serviços que o plano cobre. Plano sem nenhuma linha aqui cobre todos os
+ * serviços do salão.
+ */
+export const clubPlanServices = pgTable(
+  "club_plan_services",
+  {
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => clubPlans.id, { onDelete: "cascade" }),
+    serviceId: uuid("service_id")
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+  },
+  table => ({ pk: primaryKey({ columns: [table.planId, table.serviceId] }) })
+)
 
 export const clubMembershipStatusValues = [
   // Cliente assinou pelo link e ainda não pagou a primeira mensalidade.
