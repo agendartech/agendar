@@ -19,12 +19,6 @@ export const EMPLOYEE_AREAS = [
 ] as const
 export type EmployeeArea = (typeof EMPLOYEE_AREAS)[number]
 
-/** Marcadas no cadastro de um profissional novo. */
-export const DEFAULT_EMPLOYEE_AREAS: EmployeeArea[] = [
-  "minha_agenda",
-  "meus_relatorios",
-]
-
 export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
   {
     minha_agenda: {

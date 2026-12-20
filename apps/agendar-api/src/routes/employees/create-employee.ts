@@ -8,11 +8,7 @@ import { employees, partners } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
-import {
-  DEFAULT_EMPLOYEE_AREAS,
-  EMPLOYEE_AREAS,
-  sanitizeAreas,
-} from "@/utils/employee-permissions"
+import { EMPLOYEE_AREAS, sanitizeAreas } from "@/utils/employee-permissions"
 import { employeeSchema } from "@/utils/schemas/employees"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 
@@ -32,9 +28,7 @@ export async function createEmployee(app: FastifyInstance) {
           body: employeeSchema.omit({ id: true }).extend({
             email: z.string().email(),
             password: z.string().min(8).max(100),
-            permissions: z
-              .array(z.enum(EMPLOYEE_AREAS))
-              .default(DEFAULT_EMPLOYEE_AREAS),
+            permissions: z.array(z.enum(EMPLOYEE_AREAS)).default([]),
           }),
           response: {
             204: z.null(),
