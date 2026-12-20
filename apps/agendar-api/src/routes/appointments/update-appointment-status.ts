@@ -8,6 +8,7 @@ import {
   customerServicePackageUsages,
   loyaltyPointRules,
   loyaltyPrograms,
+  services,
 } from "@/db/schema"
 import {
   appointmentStatusValues,
@@ -129,6 +130,17 @@ export async function completeOrUpdateAppointment(
     paymentAmount = "0"
   }
 
+  // Assinatura sai com valor 0, mas o profissional recebe comissão sobre o
+  // preço do serviço.
+  let commissionBase: string | null = null
+  if (paymentType === "subscription") {
+    const service = await tx.query.services.findFirst({
+      where: eq(services.id, appointment.serviceId),
+      columns: { price: true },
+    })
+    commissionBase = service?.price ?? null
+  }
+
   if (isCompleting && appointment.customerServicePackageId) {
     await handlePackageUsageOnCompletion(
       tx,
@@ -140,7 +152,7 @@ export async function completeOrUpdateAppointment(
 
   await tx
     .update(appointments)
-    .set({ status, paymentAmount, paymentNote, paymentType })
+    .set({ status, paymentAmount, paymentNote, paymentType, commissionBase })
     .where(eq(appointments.id, appointmentId))
 
   if (isCompleting) {
