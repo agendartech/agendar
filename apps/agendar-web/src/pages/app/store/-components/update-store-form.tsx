@@ -155,9 +155,9 @@ export function UpdateStoreForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-8 max-w-lg"
       >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-4">
+        <div className="grid grid-cols-2 gap-4">
           <FormItem>
-            <FormLabel>Logo do loja</FormLabel>
+            <FormLabel>Logo da loja</FormLabel>
             <FormControl>
               <div className="flex justify-start">
                 <LogoUploader
@@ -170,7 +170,7 @@ export function UpdateStoreForm({
             <FormMessage />
           </FormItem>
           <FormItem>
-            <FormLabel>Banner do loja</FormLabel>
+            <FormLabel>Banner da loja</FormLabel>
             <FormControl>
               <div className="flex justify-start">
                 <LogoUploader

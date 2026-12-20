@@ -16,6 +16,7 @@ const productSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   description: z.string().nullable(),
+  image: z.string().nullable(),
   price: z.string(),
   cost: z.string(),
   stock: z.number().int(),
@@ -25,6 +26,7 @@ const productSchema = z.object({
 const productForSaleSchema = productSchema.pick({
   id: true,
   name: true,
+  image: true,
   price: true,
   stock: true,
 })
@@ -32,6 +34,7 @@ const productForSaleSchema = productSchema.pick({
 const createProductSchema = z.object({
   name: z.string().trim().min(1),
   description: z.string().nullish(),
+  image: z.string().url().nullish(),
   price: cents,
   cost: cents.default("0"),
   stock: z.number().int().min(0).default(0),
@@ -45,6 +48,7 @@ function toFront(product: typeof products.$inferSelect) {
     id: product.id,
     name: product.name,
     description: product.description,
+    image: product.image,
     price: reaisToCents(product.price),
     cost: reaisToCents(product.cost),
     stock: product.stock,
@@ -104,6 +108,7 @@ export async function productsRoutes(app: FastifyInstance) {
           result.map(product => ({
             id: product.id,
             name: product.name,
+            image: product.image,
             price: reaisToCents(product.price),
             stock: product.stock,
           }))

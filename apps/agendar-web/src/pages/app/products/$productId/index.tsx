@@ -17,10 +17,12 @@ import { Button } from "@/components/ui/button"
 import {
   deleteProduct,
   getProduct,
+  type ProductInput,
   updateProduct,
 } from "@/http/products/products"
 import { getErrorMessage } from "@/lib/error-message"
 import { requirePartner } from "@/lib/route-guards"
+import { uploadImage } from "@/lib/upload-image"
 import { ProductForm } from "../-components/product-form"
 
 export const Route = createFileRoute("/app/products/$productId/")({
@@ -45,7 +47,19 @@ function EditProduct() {
   }
 
   const update = useMutation({
-    mutationFn: updateProduct,
+    mutationFn: async ({
+      input,
+      imageFile,
+    }: {
+      input: ProductInput
+      imageFile: File | null | undefined
+    }) => {
+      // undefined mantém a foto atual; null tira a foto.
+      let image: string | null | undefined
+      if (imageFile) image = await uploadImage(imageFile, product?.image)
+      else if (imageFile === null) image = null
+      await updateProduct({ id: productId, ...input, image })
+    },
     onSuccess: () => done("Produto atualizado!"),
     onError: error => toast.error(getErrorMessage(error)),
   })
@@ -106,7 +120,7 @@ function EditProduct() {
         <ProductForm
           product={product}
           isPending={update.isPending}
-          onSubmit={input => update.mutate({ id: productId, ...input })}
+          onSubmit={(input, imageFile) => update.mutate({ input, imageFile })}
         />
       )}
     </div>

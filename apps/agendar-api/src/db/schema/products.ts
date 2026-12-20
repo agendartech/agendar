@@ -24,6 +24,8 @@ export const products = pgTable("products", {
     .references(() => establishments.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description"),
+  // URL da foto (Firebase Storage, enviada pelo painel como nos serviços).
+  image: text("image"),
   // Preço de venda e custo em reais ("10.50"), como em services.price.
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   cost: decimal("cost", { precision: 10, scale: 2 }).notNull().default("0"),

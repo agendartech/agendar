@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import z from "zod"
+import LogoUploader from "@/components/logo-uploader"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -53,8 +55,11 @@ export function ProductForm({
 }: {
   product?: Product
   isPending: boolean
-  onSubmit: (input: ProductInput) => void
+  /** imageFile: foto nova escolhida (undefined = manter, null = tirar). */
+  onSubmit: (input: ProductInput, imageFile: File | null | undefined) => void
 }) {
+  const [imageFile, setImageFile] = useState<File | null | undefined>()
+
   const form = useForm<Inputs>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
@@ -74,14 +79,17 @@ export function ProductForm({
     priceCents > 0 ? Math.round((profitCents / priceCents) * 100) : null
 
   function handleSubmit(values: Inputs) {
-    onSubmit({
-      name: values.name.trim(),
-      description: values.description?.trim() || null,
-      price: convertUnmaskedToCents(values.price),
-      cost: convertUnmaskedToCents(values.cost),
-      stock: Number(values.stock),
-      active: values.active,
-    })
+    onSubmit(
+      {
+        name: values.name.trim(),
+        description: values.description?.trim() || null,
+        price: convertUnmaskedToCents(values.price),
+        cost: convertUnmaskedToCents(values.cost),
+        stock: Number(values.stock),
+        active: values.active,
+      },
+      imageFile
+    )
   }
 
   return (
@@ -103,6 +111,28 @@ export function ProductForm({
             </FormItem>
           )}
         />
+
+        <FormItem>
+          <FormLabel>Foto do produto</FormLabel>
+          <div className="flex justify-start">
+            <LogoUploader
+              value={imageFile ?? null}
+              imageUrl={imageFile === null ? null : product?.image}
+              onChange={setImageFile}
+            />
+          </div>
+          {product?.image && imageFile === undefined && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto w-fit p-0 text-red-600"
+              onClick={() => setImageFile(null)}
+            >
+              Remover foto
+            </Button>
+          )}
+        </FormItem>
 
         <div className="grid grid-cols-2 gap-4">
           <FormField

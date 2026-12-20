@@ -5,17 +5,22 @@ export interface Product {
   id: string
   name: string
   description: string | null
+  image: string | null
   price: string
   cost: string
   stock: number
   active: boolean
 }
 
-export type ProductForSale = Pick<Product, "id" | "name" | "price" | "stock">
+export type ProductForSale = Pick<
+  Product,
+  "id" | "name" | "image" | "price" | "stock"
+>
 
 export interface ProductInput {
   name: string
   description?: string | null
+  image?: string | null
   price: string
   cost: string
   stock: number

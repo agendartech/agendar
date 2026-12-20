@@ -201,8 +201,16 @@ export function TabDialog({
                   className="flex items-center justify-between gap-3 p-3 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1 font-medium">
-                      <Package className="size-3.5 shrink-0" />
+                    <p className="flex items-center gap-2 font-medium">
+                      {line.product.image ? (
+                        <img
+                          src={line.product.image}
+                          alt=""
+                          className="size-8 shrink-0 rounded-md border object-cover"
+                        />
+                      ) : (
+                        <Package className="size-3.5 shrink-0" />
+                      )}
                       <span className="truncate">{line.product.name}</span>
                     </p>
                     <div className="mt-1 flex items-center gap-1">
@@ -282,6 +290,13 @@ export function TabDialog({
                 <SelectContent>
                   {available.map(product => (
                     <SelectItem key={product.id} value={product.id}>
+                      {product.image && (
+                        <img
+                          src={product.image}
+                          alt=""
+                          className="size-6 rounded object-cover"
+                        />
+                      )}
                       {product.name} · {formatPriceFromCents(product.price)} (
                       {product.stock} em estoque)
                     </SelectItem>

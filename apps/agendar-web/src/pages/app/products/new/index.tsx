@@ -3,9 +3,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { createProduct } from "@/http/products/products"
+import { createProduct, type ProductInput } from "@/http/products/products"
 import { getErrorMessage } from "@/lib/error-message"
 import { requirePartner } from "@/lib/route-guards"
+import { uploadImage } from "@/lib/upload-image"
 import { ProductForm } from "../-components/product-form"
 
 export const Route = createFileRoute("/app/products/new/")({
@@ -18,7 +19,17 @@ function NewProduct() {
   const navigate = useNavigate()
 
   const { mutate, isPending } = useMutation({
-    mutationFn: createProduct,
+    mutationFn: async ({
+      input,
+      imageFile,
+    }: {
+      input: ProductInput
+      imageFile: File | null | undefined
+    }) =>
+      createProduct({
+        ...input,
+        image: imageFile ? await uploadImage(imageFile) : null,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] })
       toast.success("Produto cadastrado!")
@@ -42,7 +53,10 @@ function NewProduct() {
         </p>
       </div>
 
-      <ProductForm isPending={isPending} onSubmit={input => mutate(input)} />
+      <ProductForm
+        isPending={isPending}
+        onSubmit={(input, imageFile) => mutate({ input, imageFile })}
+      />
     </div>
   )
 }
