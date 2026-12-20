@@ -1,15 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
-import { getErrorMessage } from "@/lib/error-message"
-import { requirePartner } from "@/lib/route-guards"
 import { ArrowUp, ChevronLeft, Loader2 } from "lucide-react"
 import React from "react"
 import { useForm } from "react-hook-form"
+import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
+import { EmployeePermissionsField } from "@/components/employee-permissions-field"
 import LogoUploader from "@/components/logo-uploader"
+import { PasswordInput } from "@/components/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,13 +23,14 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { PasswordInput } from "@/components/password-input"
 import { useSubscription } from "@/hooks/use-subscription"
 import { createEmployee } from "@/http/employees/create-employee"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getPlan } from "@/http/payments/get-plan"
+import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
+import { requirePartner } from "@/lib/route-guards"
 import { uploadImage } from "@/lib/upload-image"
 import { suggestEmployeeColor } from "@/lib/utils"
 import { createEmployeeSchema } from "@/lib/validations/employees"
@@ -77,6 +78,7 @@ function NewEmployee() {
       active: true,
       avatarUrl: "",
       color: suggestEmployeeColor(employees?.map(e => e.color) ?? []),
+      permissions: [],
     },
   })
 
@@ -198,10 +200,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Nome*</FormLabel>
                 <FormControl>
-                  <Input
-                   
-                    {...field}
-                  />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -216,7 +215,6 @@ function NewEmployee() {
                 <FormLabel>Telefone*</FormLabel>
                 <FormControl>
                   <Input
-                   
                     maxLength={15}
                     {...field}
                     onChange={e => field.onChange(maskPhone(e.target.value))}
@@ -234,10 +232,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Email*</FormLabel>
                 <FormControl>
-                  <Input
-
-                    {...field}
-                  />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -268,6 +263,8 @@ function NewEmployee() {
             <FormMessage />
           </FormItem>
 
+          <EmployeePermissionsField control={form.control} />
+
           <FormField
             control={form.control}
             name="color"
@@ -295,10 +292,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Endereço</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -312,10 +306,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Biografia</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

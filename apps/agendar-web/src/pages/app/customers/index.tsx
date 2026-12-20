@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { getCustomers } from "@/http/customers/get-customers"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 
 export const Route = createFileRoute("/app/customers/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("clientes"),
   component: Customers,
 })
 

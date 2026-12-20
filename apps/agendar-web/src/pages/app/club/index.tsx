@@ -45,7 +45,7 @@ import { searchSaleCustomers } from "@/http/products/sales"
 import { getServices } from "@/http/services/get-services"
 import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import {
   convertCentsToUnmasked,
   convertUnmaskedToCents,
@@ -53,7 +53,7 @@ import {
 } from "@/lib/utils"
 
 export const Route = createFileRoute("/app/club/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("assinaturas"),
   component: Club,
 })
 

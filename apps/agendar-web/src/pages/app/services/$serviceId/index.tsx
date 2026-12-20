@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getService } from "@/http/services/get-service"
+import { requireArea } from "@/lib/route-guards"
 import { UpdateServiceForm } from "./-components/update-service-form"
 
 export const Route = createFileRoute("/app/services/$serviceId/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("servicos"),
   component: Service,
 })
 

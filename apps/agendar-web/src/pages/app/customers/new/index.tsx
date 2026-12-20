@@ -19,14 +19,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { createCustomer } from "@/http/customers/create-customer"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import {
   type createCustomerSchema,
   customerSchemaFor,
 } from "@/lib/validations/customer"
 
 export const Route = createFileRoute("/app/customers/new/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("clientes"),
   component: NewCustomer,
 })
 

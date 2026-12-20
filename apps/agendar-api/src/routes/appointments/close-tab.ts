@@ -61,7 +61,7 @@ export async function closeTab(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId } =
+        const { establishmentId, employeeId, actorEmployeeId } =
           await request.getCurrentEstablishmentId()
         const {
           items,
@@ -105,7 +105,7 @@ export async function closeTab(app: FastifyInstance) {
             items: soldProducts,
             customerId,
             appointmentId: items[0].appointmentId,
-            employeeId,
+            employeeId: actorEmployeeId,
             paymentType: productPaymentType,
             paid: true,
             saleDate,

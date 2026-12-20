@@ -73,8 +73,9 @@ Axios configurado em `src/http/` com interceptors para:
 - **Partner**: Agenda, Relatórios gerenciais, Profissionais, Categorias, Serviços, Clientes, Pacotes, Fidelidade, Loja
 - **Employee**: Minha Agenda (`/app`), Meus Relatórios (`/app/my-dashboard`)
 
-### Rotas protegidas com `requirePartner`:
-Todas as rotas de gestão (dashboard, employees, services, categories, customers, packages, loyalty-programs, store) e suas sub-rotas
+### Rotas protegidas:
+- `requirePartner`: employees, packages, loyalty-programs e sub-rotas (só o dono)
+- `requireArea(area)`: dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo
 
 ## Avisos e link do cliente
 

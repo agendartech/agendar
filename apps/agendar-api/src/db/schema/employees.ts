@@ -25,6 +25,8 @@ export const employees = pgTable("employees", {
     .notNull()
     .default(DEFAULT_EMPLOYEE_COLOR),
   password: text("password"),
+  // Acessos extras liberados pelo dono (utils/employee-permissions.ts).
+  permissions: text("permissions").array().notNull().default([]),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 

@@ -29,6 +29,7 @@ export async function getEmployee(app: FastifyInstance) {
           }),
           response: {
             201: employeeSchema.extend({
+              permissions: z.array(z.string()),
               services: z.array(
                 z.object({
                   serviceId: z.string(),
@@ -61,6 +62,7 @@ export async function getEmployee(app: FastifyInstance) {
             phone: true,
             biography: true,
             color: true,
+            permissions: true,
           },
           with: {
             employeeServices: {

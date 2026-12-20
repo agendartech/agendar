@@ -1,17 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { getCustomer } from "@/http/customers/get-customer"
+import { requireArea } from "@/lib/route-guards"
 import { CustomerLoyaltyPrograms } from "./-components/customer-loyalty-programs"
 import { CustomerPackages } from "./-components/customer-packages"
 import { UpdateCustomerForm } from "./-components/update-customer-form"
 
 export const Route = createFileRoute("/app/customers/$customerId/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("clientes"),
   component: Customer,
 })
 

@@ -14,6 +14,7 @@ import {
 } from "@/http/appointments/get-appointments"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getServices } from "@/http/services/get-services"
+import { canAccess } from "@/lib/employee-permissions"
 import { AppointmentsEmpty } from "../-components/appointments-empty"
 import {
   AppointmentsFilters,
@@ -30,7 +31,11 @@ export const Route = createFileRoute("/app/agenda/")({
 function RouteComponent() {
   const queryClient = useQueryClient()
   const { role, employee } = useAuth()
-  const isEmployee = role === "employee"
+  // Profissional sem "Agenda de todos" nem "Caixa" vê só a própria agenda.
+  const isEmployee =
+    role === "employee" &&
+    !canAccess({ role, employee }, "agenda") &&
+    !canAccess({ role, employee }, "caixa")
 
   const [filters, setFilters] = useQueryStates({
     page: parseAsInteger.withDefault(1),

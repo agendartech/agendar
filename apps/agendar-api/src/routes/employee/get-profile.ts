@@ -5,10 +5,9 @@ import z from "zod"
 import { db } from "@/db"
 import { employees, establishments } from "@/db/schema"
 import { employeeAuth } from "@/middlewares/employee-auth"
+import { sanitizeAreas } from "@/utils/employee-permissions"
 
-export async function getEmployeeProfile(
-  app: FastifyInstance
-) {
+export async function getEmployeeProfile(app: FastifyInstance) {
   app
     .withTypeProvider<ZodTypeProvider>()
     .register(employeeAuth)
@@ -28,6 +27,8 @@ export async function getEmployeeProfile(
                 phone: z.string().nullable(),
                 avatarUrl: z.string().nullable(),
                 biography: z.string().nullable(),
+                /** Acessos extras liberados pelo dono. */
+                permissions: z.array(z.string()),
               }),
               establishment: z.object({
                 id: z.string(),
@@ -41,15 +42,13 @@ export async function getEmployeeProfile(
         const { employeeId, establishmentId } =
           await request.getCurrentEmployeeEstablishmentId()
 
-        const employee =
-          await db.query.employees.findFirst({
-            where: eq(employees.id, employeeId),
-          })
+        const employee = await db.query.employees.findFirst({
+          where: eq(employees.id, employeeId),
+        })
 
-        const establishment =
-          await db.query.establishments.findFirst({
-            where: eq(establishments.id, establishmentId),
-          })
+        const establishment = await db.query.establishments.findFirst({
+          where: eq(establishments.id, establishmentId),
+        })
 
         if (!employee || !establishment) {
           throw new Error("Employee or establishment not found")
@@ -63,6 +62,7 @@ export async function getEmployeeProfile(
             phone: employee.phone,
             avatarUrl: employee.avatarUrl,
             biography: employee.biography,
+            permissions: sanitizeAreas(employee.permissions),
           },
           establishment: {
             id: establishment.id,

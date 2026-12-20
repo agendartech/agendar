@@ -6,7 +6,10 @@ declare module "fastify" {
     getCurrentEstablishmentId(): Promise<{
       establishmentId: string
       partnerId: string
+      /** Só quando a visão é do próprio profissional (sem agenda/caixa). */
       employeeId?: string
+      /** Profissional logado, mesmo com a visão do salão todo. */
+      actorEmployeeId?: string
     }>
     getCurrentCustomerId(): Promise<string>
     getCurrentCustomerEstablishmentId(): Promise<{

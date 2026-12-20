@@ -68,3 +68,15 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
 - `GET /employee/me` — perfil do employee + dados do establishment
 - `GET /employee/appointments` — agendamentos do employee (paginado, com filtros)
 - `GET /employee/earnings` — faturamento e comissão do employee no período
+
+## Permissões
+
+- `employees.permissions` (text[]): áreas extras que o dono libera no
+  cadastro (`utils/employee-permissions.ts`): agenda, caixa, clientes,
+  produtos, servicos, assinaturas, relatorios, loja.
+- `middlewares/auth.ts` libera ao profissional as rotas fixas
+  (`EMPLOYEE_ALLOWED_ROUTES`) mais as rotas das áreas dele.
+- Com "agenda" ou "caixa", `getCurrentEstablishmentId` não devolve
+  `employeeId` (visão do salão todo); `actorEmployeeId` continua sendo quem
+  está logado (vendedor do produto, nome no caixa).
+- Cadastro de profissionais e permissões continua só do dono.

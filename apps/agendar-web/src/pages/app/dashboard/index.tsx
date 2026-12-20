@@ -15,11 +15,11 @@ import { TopPaymentMethodsChart } from "@/components/top-payment-methods-chart"
 import { TopServicesChart } from "@/components/top-services-chart"
 import { TotalRevenueCard } from "@/components/total-revenue-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { DashboardFilters } from "./-components/dashboard-filters"
 
 export const Route = createFileRoute("/app/dashboard/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("relatorios"),
   component: Dashboard,
 })
 

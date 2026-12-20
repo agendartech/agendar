@@ -5,12 +5,12 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { createProduct, type ProductInput } from "@/http/products/products"
 import { getErrorMessage } from "@/lib/error-message"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { uploadImage } from "@/lib/upload-image"
 import { ProductForm } from "../-components/product-form"
 
 export const Route = createFileRoute("/app/products/new/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("produtos"),
   component: NewProduct,
 })
 
