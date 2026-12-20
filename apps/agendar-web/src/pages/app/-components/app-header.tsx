@@ -27,18 +27,21 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { clearToken } from "@/lib/auth"
 
 /**
- * Topo do painel no formato do PedeA: no início, "Meu salão"; nas outras
- * telas, voltar para o início. A engrenagem reúne loja, plano, tema e sair
+ * Topo do painel no formato do PedeA: "Olá, Nome" de quem está logado ao
+ * lado da engrenagem; fora do início, também o voltar para o início. A engrenagem reúne loja, plano, tema e sair
  * (o que antes ficava no menu lateral).
  */
 export function AppHeader() {
   const { pathname } = useLocation()
   const isHome = pathname === "/app" || pathname === "/app/"
+  const { role, partner, employee } = useAuth()
+  const fullName = (role === "employee" ? employee : partner)?.name ?? ""
+  const firstName = fullName.trim().split(/\s+/)[0]
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur">
       {isHome ? (
-        <span className="text-lg">Meu salão</span>
+        <span />
       ) : (
         <Button variant="ghost" className="-ml-3 gap-1 px-2" asChild>
           <Link to="/app">
@@ -47,7 +50,14 @@ export function AppHeader() {
           </Link>
         </Button>
       )}
-      <SettingsMenu />
+      <div className="flex min-w-0 items-center gap-1">
+        {firstName && (
+          <span className="truncate text-base">
+            Olá, <span className="font-semibold">{firstName}</span>
+          </span>
+        )}
+        <SettingsMenu />
+      </div>
     </header>
   )
 }
