@@ -30,6 +30,22 @@ export const customerSchema = z.object({
 })
 
 export const createCustomerSchema = customerSchema.omit({ id: true })
+
+/** Cadastro simplificado da loja: nascimento também é obrigatório. */
+export const simpleCustomerSchema = createCustomerSchema.extend({
+  birthDate: z
+    .string()
+    .min(1, { message: "Data de nascimento é obrigatória" })
+    .regex(/^\d{2}\/\d{2}\/\d{4}$/, {
+      message: "Data de nascimento deve estar no formato DD/MM/AAAA",
+    }),
+})
+
+export type CustomerSignupMode = "simple" | "full"
+
+export function customerSchemaFor(mode: CustomerSignupMode | undefined) {
+  return mode === "full" ? createCustomerSchema : simpleCustomerSchema
+}
 export const updateCustomerSchema = customerSchema.partial().extend({
   id: z.string().min(1, "ID obrigatório"),
 })

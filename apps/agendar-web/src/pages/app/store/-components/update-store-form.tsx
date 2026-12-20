@@ -46,6 +46,20 @@ const updateStoreFormSchema = updateEstablishmentSchema.extend({
 
 type Inputs = z.infer<typeof updateStoreFormSchema>
 
+const signupModes = [
+  {
+    value: "simple",
+    label: "Cadastro simplificado",
+    fields: "nome completo, telefone e data de nascimento",
+  },
+  {
+    value: "full",
+    label: "Cadastro completo",
+    fields:
+      "nome, telefone, data de nascimento, e-mail, CPF, cidade, estado, endereço e anotações",
+  },
+] as const
+
 export function UpdateStoreForm({
   establishment,
 }: {
@@ -66,14 +80,15 @@ export function UpdateStoreForm({
       id: establishment.id,
       name: establishment.name === DEFAULT_NAME ? "" : establishment.name,
       slug: DEFAULT_SLUG.test(establishment.slug) ? "" : establishment.slug,
-      about: establishment.about,
-      activeCustomers: establishment.activeCustomers,
-      servicesPerformed: establishment.servicesPerformed,
-      experienceTime: establishment.experienceTime,
-      address: establishment.address,
-      googleMapsLink: establishment.googleMapsLink,
+      about: establishment.about ?? "",
+      activeCustomers: establishment.activeCustomers ?? "",
+      servicesPerformed: establishment.servicesPerformed ?? "",
+      experienceTime: establishment.experienceTime ?? "",
+      address: establishment.address ?? "",
+      googleMapsLink: establishment.googleMapsLink ?? "",
       phone: maskPhone(establishment.phone ?? ""),
       theme: establishment.theme,
+      customerSignupMode: establishment.customerSignupMode ?? "simple",
     },
   })
 
@@ -366,6 +381,40 @@ export function UpdateStoreForm({
               <FormControl>
                 <Textarea {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="customerSignupMode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Cadastro de clientes</FormLabel>
+              <div className="space-y-2" role="radiogroup">
+                {signupModes.map(mode => (
+                  <label
+                    key={mode.value}
+                    className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                  >
+                    <input
+                      type="radio"
+                      name="customerSignupMode"
+                      value={mode.value}
+                      checked={(field.value ?? "simple") === mode.value}
+                      onChange={() => field.onChange(mode.value)}
+                      className="mt-1 size-4 accent-primary"
+                    />
+                    <span className="min-w-0 text-sm">
+                      <span className="font-medium">{mode.label}:</span>{" "}
+                      <span className="text-muted-foreground">
+                        {mode.fields}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
               <FormMessage />
             </FormItem>
           )}

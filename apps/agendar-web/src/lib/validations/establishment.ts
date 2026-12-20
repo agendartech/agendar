@@ -15,6 +15,8 @@ export const establishmentSchema = z.object({
   googleMapsLink: z.string(),
   address: z.string(),
   active: z.boolean(),
+  /** Cadastro de clientes: simplificado (nome, telefone, nascimento). */
+  customerSignupMode: z.enum(["simple", "full"]),
 })
 
 export const updateEstablishmentSchema = establishmentSchema.partial().extend({

@@ -36,6 +36,7 @@ export async function updateEstablishment(app: FastifyInstance) {
               .enum(["blue", "green", "purple", "orange", "red"])
               .optional(),
             active: z.boolean().optional(),
+            customerSignupMode: z.enum(["simple", "full"]).optional(),
           }),
           response: {
             204: z.null(),

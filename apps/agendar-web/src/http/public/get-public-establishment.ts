@@ -25,6 +25,7 @@ export type PublicEstablishment = {
   experienceTime: string | null
   googleMapsLink: string | null
   active: boolean
+  customerSignupMode: "simple" | "full"
   availabilities: PublicAvailability[]
 }
 

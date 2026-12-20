@@ -279,6 +279,7 @@ export function SchedulingFromProfessional({
               formRef={customerFormRef}
               defaultValues={customerData ?? remembered.customer?.data}
               establishmentSlug={establishment.slug}
+              signupMode={establishment.customerSignupMode}
               serviceId={selectedServiceId ?? undefined}
             />
           )}

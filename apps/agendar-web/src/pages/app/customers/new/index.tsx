@@ -16,10 +16,14 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useEstablishment } from "@/hooks/use-establishment"
 import { createCustomer } from "@/http/customers/create-customer"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
 import { requirePartner } from "@/lib/route-guards"
-import { createCustomerSchema } from "@/lib/validations/customer"
+import {
+  type createCustomerSchema,
+  customerSchemaFor,
+} from "@/lib/validations/customer"
 
 export const Route = createFileRoute("/app/customers/new/")({
   beforeLoad: requirePartner,
@@ -31,9 +35,12 @@ type Inputs = z.infer<typeof createCustomerSchema>
 function NewCustomer() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { establishment } = useEstablishment()
+  const signupMode = establishment?.customerSignupMode ?? "simple"
+  const full = signupMode === "full"
 
   const form = useForm<Inputs>({
-    resolver: zodResolver(createCustomerSchema),
+    resolver: zodResolver(customerSchemaFor(signupMode)),
     defaultValues: {
       name: "",
       birthDate: "",
@@ -88,7 +95,7 @@ function NewCustomer() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  Nome
+                  {full ? "Nome" : "Nome completo"}
                   <span className="ml-1 text-xs font-normal text-red-600">
                     (obrigatório)
                   </span>
@@ -132,7 +139,7 @@ function NewCustomer() {
                 <FormLabel>
                   Data de aniversário
                   <span className="ml-1 text-xs font-normal text-red-600">
-                    (opcional)
+                    {full ? "(opcional)" : "(obrigatório)"}
                   </span>
                 </FormLabel>
                 <FormControl>
@@ -146,94 +153,97 @@ function NewCustomer() {
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {full && (
+            <>
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <FormField
-            control={form.control}
-            name="cpf"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>CPF</FormLabel>
-                <FormControl>
-                  <Input
-                    maxLength={14}
-                    {...field}
-                    onChange={e => field.onChange(maskCPF(e.target.value))}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <FormField
+                control={form.control}
+                name="cpf"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>CPF</FormLabel>
+                    <FormControl>
+                      <Input
+                        maxLength={14}
+                        {...field}
+                        onChange={e => field.onChange(maskCPF(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <FormField
-            control={form.control}
-            name="city"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Cidade</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Cidade</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <FormField
-            control={form.control}
-            name="state"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Estado</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <FormField
+                control={form.control}
+                name="state"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Estado</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <FormField
-            control={form.control}
-            name="address"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Complemento</FormLabel>
-                <FormControl>
-                  <Textarea {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Complemento</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Anotações</FormLabel>
-                <FormControl>
-                  <Textarea {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Anotações</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
           <Button type="submit" className="ml-auto" disabled={isPending}>
             Salvar
             {isPending ? (

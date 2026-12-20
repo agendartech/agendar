@@ -303,6 +303,7 @@ export function SchedulingFromService({
               formRef={customerFormRef}
               defaultValues={customerData ?? remembered.customer?.data}
               establishmentSlug={establishment.slug}
+              signupMode={establishment.customerSignupMode}
               serviceId={serviceId}
             />
           )}

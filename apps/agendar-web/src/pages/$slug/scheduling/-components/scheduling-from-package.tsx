@@ -350,6 +350,7 @@ export function SchedulingFromPackage({
               formRef={customerFormRef}
               defaultValues={customerData ?? remembered.customer?.data}
               establishmentSlug={establishment.slug}
+              signupMode={establishment.customerSignupMode}
               packageId={packageId}
               onPackageAvailable={setHasPackageAvailable}
             />
