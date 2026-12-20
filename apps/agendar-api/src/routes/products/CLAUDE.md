@@ -25,3 +25,5 @@ em `services`.
 - `product_sales` guarda nome, preço e custo do momento da venda, então editar
   ou apagar o produto não muda o histórico.
 - Produto inativo não aparece em `for-sale` e não pode ser vendido.
+- `product_sales.sale_date` é o dia da comanda; os relatórios filtram por ele
+  (`GET /establishments/product-sales`).

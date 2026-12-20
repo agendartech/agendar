@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { endOfMonth, format, startOfMonth } from "date-fns"
 import { parseAsIsoDate, useQueryState } from "nuqs"
 import { AppointmentsCountCard } from "@/components/appointments-count-card"
@@ -10,11 +9,13 @@ import { EmployeeRevenueChart } from "@/components/employee-revenue-chart"
 import { MonthlyServicesChart } from "@/components/monthly-services-chart"
 import { MostBookedServicesChart } from "@/components/most-booked-services-chart"
 import { NetRevenueCard } from "@/components/net-revenue-card"
+import { ProductSalesReport } from "@/components/product-sales-report"
 import { ServicesByEmployeeChart } from "@/components/services-by-employee-chart"
 import { TopPaymentMethodsChart } from "@/components/top-payment-methods-chart"
 import { TopServicesChart } from "@/components/top-services-chart"
 import { TotalRevenueCard } from "@/components/total-revenue-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { requirePartner } from "@/lib/route-guards"
 import { DashboardFilters } from "./-components/dashboard-filters"
 
 export const Route = createFileRoute("/app/dashboard/")({
@@ -66,6 +67,12 @@ function Dashboard() {
             className="text-xs md:text-sm px-2 md:px-3"
           >
             Relatório por Serviço
+          </TabsTrigger>
+          <TabsTrigger
+            value="products"
+            className="text-xs md:text-sm px-2 md:px-3"
+          >
+            Produtos
           </TabsTrigger>
         </TabsList>
 
@@ -153,6 +160,14 @@ function Dashboard() {
 
         <TabsContent value="services" className="space-y-4 md:space-y-6">
           <MonthlyServicesChart />
+        </TabsContent>
+        <TabsContent value="products">
+          <ProductSalesReport
+            params={{
+              startDate: format(startDate, "yyyy-MM-dd"),
+              endDate: format(endDate, "yyyy-MM-dd"),
+            }}
+          />
         </TabsContent>
       </Tabs>
     </div>

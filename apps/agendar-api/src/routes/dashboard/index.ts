@@ -9,6 +9,7 @@ import { getEmployeeCommission } from "./get-employee-commission"
 import { getEmployeeRevenue } from "./get-employee-revenue"
 import { getMonthlyServices } from "./get-monthly-services"
 import { getMostBookedServices } from "./get-most-booked-services"
+import { getProductSales } from "./get-product-sales"
 import { getServicesByEmployee } from "./get-services-by-employee"
 import { getTopPaymentMethods } from "./get-top-payment-methods"
 import { getTopServices } from "./get-top-services"
@@ -27,4 +28,5 @@ export async function dashboardRoutes(app: FastifyInstance) {
   await getEmployeeRevenue(app)
   await getEmployeeCommission(app)
   await getMonthlyServices(app)
+  await getProductSales(app)
 }

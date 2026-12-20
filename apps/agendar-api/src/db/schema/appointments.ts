@@ -14,6 +14,7 @@ import { customerServicePackageUsages } from "@/db/schema/customer-service-packa
 import { customers } from "@/db/schema/customers"
 import { employees } from "@/db/schema/employees"
 import { establishments } from "@/db/schema/establishments"
+import { paymentTypeEnum, paymentTypeValues } from "@/db/schema/payment-type"
 import { services } from "@/db/schema/services"
 
 export const appointmentStatusValues = [
@@ -27,17 +28,7 @@ export const appointmentStatusEnum = pgEnum(
   appointmentStatusValues
 )
 
-export const paymentTypeValues = [
-  "pix",
-  "credit_card",
-  "debit_card",
-  "cash",
-  "package",
-  "loyalty",
-  "other",
-] as const
-
-export const paymentTypeEnum = pgEnum("payment_type", paymentTypeValues)
+export { paymentTypeEnum, paymentTypeValues }
 
 export const appointments = pgTable("appointments", {
   id: uuid("id").notNull().primaryKey().defaultRandom(),
