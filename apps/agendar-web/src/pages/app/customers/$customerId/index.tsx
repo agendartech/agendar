@@ -51,7 +51,7 @@ function Customer() {
       <Tabs defaultValue="information" className="w-full">
         <TabsList>
           <TabsTrigger value="information">Informações</TabsTrigger>
-          <TabsTrigger value="packages">Pacotes</TabsTrigger>
+          <TabsTrigger value="packages">Pacotes de serviços</TabsTrigger>
           <TabsTrigger value="loyalty">Programas de Fidelidade</TabsTrigger>
         </TabsList>
 

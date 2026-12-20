@@ -25,7 +25,9 @@ export function EstablishmentPackagesList({
 
   return (
     <div className="p-4 sm:p-6">
-      <h3 className="text-lg font-semibold mb-4 text-foreground">Pacotes</h3>
+      <h3 className="text-lg font-semibold mb-4 text-foreground">
+        Pacotes de serviços
+      </h3>
 
       <div className="relative mb-6">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />

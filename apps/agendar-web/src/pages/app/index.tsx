@@ -99,7 +99,7 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
     color: "#E67700",
   },
   {
-    title: "Pacotes",
+    title: "Pacotes de serviços",
     hint: "Combos de serviços",
     to: "/app/packages",
     icon: Box,

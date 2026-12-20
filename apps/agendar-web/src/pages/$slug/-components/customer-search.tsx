@@ -294,7 +294,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                     className="flex items-center gap-2"
                   >
                     <Package className="h-4 w-4" />
-                    Pacotes
+                    Pacotes de serviços
                   </TabsTrigger>
                   <TabsTrigger
                     value="loyalty"
@@ -672,7 +672,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                   className="flex items-center gap-2"
                 >
                   <Package className="h-4 w-4" />
-                  Pacotes
+                  Pacotes de serviços
                 </TabsTrigger>
                 <TabsTrigger
                   value="loyalty"
