@@ -79,6 +79,7 @@ export async function closeTab(app: FastifyInstance) {
 
         await db.transaction(async tx => {
           let customerId: string | null = null
+          let saleDate: string | undefined
           for (const item of items) {
             const appointment = await completeOrUpdateAppointment(tx, {
               ...item,
@@ -93,6 +94,7 @@ export async function closeTab(app: FastifyInstance) {
               )
             }
             customerId ??= appointment.customerId
+            saleDate ??= appointment.date
             if (appointment.customerId !== customerId) {
               throw new BadRequestError(
                 "A comanda só junta agendamentos do mesmo cliente"
@@ -141,6 +143,7 @@ export async function closeTab(app: FastifyInstance) {
               unitPrice: product.price,
               unitCost: product.cost,
               paymentType: productPaymentType,
+              saleDate,
             })
           }
         })

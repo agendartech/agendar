@@ -48,3 +48,11 @@ Valores monetários retornados em centavos (multiplicados por 100):
 ```typescript
 revenueInCents: Math.round(parseFloat(totalCommission) * 100)
 ```
+
+## Vendas de produtos (`GET /establishments/product-sales`)
+
+Faturamento, custo, lucro e unidades das vendas de produtos lançadas na
+comanda (`product_sales`), filtradas por `sale_date` (o dia da comanda, como
+`appointments.date`). Também devolve os 10 mais vendidos (agrupados pelo nome
+gravado na venda) e os produtos ativos com estoque até 3. Fica fora da receita
+dos serviços e das comissões. Só o dono acessa.
