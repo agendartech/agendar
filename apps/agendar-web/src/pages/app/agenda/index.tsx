@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { format } from "date-fns"
 import { RefreshCw } from "lucide-react"
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs"
 import * as React from "react"
@@ -30,14 +29,12 @@ function RouteComponent() {
   const { role, employee } = useAuth()
   const isEmployee = role === "employee"
 
-  const today = format(new Date(), "yyyy-MM-dd")
-
   const [filters, setFilters] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),
-    status: parseAsString.withDefault("scheduled"),
-    startDate: parseAsString.withDefault(today),
-    endDate: parseAsString.withDefault(today),
+    status: parseAsString.withDefault("all"),
+    startDate: parseAsString,
+    endDate: parseAsString,
     search: parseAsString,
     serviceId: parseAsString,
     employeeId: parseAsString,
