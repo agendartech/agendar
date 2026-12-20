@@ -1,7 +1,7 @@
 /**
  * Acessos que o dono libera para cada profissional no cadastro, como no
  * PedeAí. "minha_agenda" e "meus_relatorios" mostram só os dados do próprio
- * profissional (vêm marcados); as demais áreas valem para o salão todo.
+ * profissional; nada vem marcado. As demais áreas valem para o salão todo.
  * Cadastro de profissionais e permissões continua só do dono.
  */
 export const EMPLOYEE_AREAS = [
@@ -17,12 +17,6 @@ export const EMPLOYEE_AREAS = [
   "loja",
 ] as const
 export type EmployeeArea = (typeof EMPLOYEE_AREAS)[number]
-
-/** Marcadas no cadastro de um profissional novo. */
-export const DEFAULT_EMPLOYEE_AREAS: EmployeeArea[] = [
-  "minha_agenda",
-  "meus_relatorios",
-]
 
 const APPOINTMENT_ROUTES = [
   "GET /establishments/appointments",

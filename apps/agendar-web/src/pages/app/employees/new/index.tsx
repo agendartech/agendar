@@ -27,7 +27,6 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { createEmployee } from "@/http/employees/create-employee"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getPlan } from "@/http/payments/get-plan"
-import { DEFAULT_EMPLOYEE_AREAS } from "@/lib/employee-permissions"
 import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
@@ -79,7 +78,7 @@ function NewEmployee() {
       active: true,
       avatarUrl: "",
       color: suggestEmployeeColor(employees?.map(e => e.color) ?? []),
-      permissions: DEFAULT_EMPLOYEE_AREAS,
+      permissions: [],
     },
   })
 

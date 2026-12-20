@@ -75,8 +75,8 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
   (`utils/employee-permissions.ts`): minha_agenda, agenda, meus_relatorios,
   caixa, clientes, produtos, servicos, assinaturas, relatorios, loja.
 - "minha_agenda" (agenda e comanda só dos próprios atendimentos) e
-  "meus_relatorios" (`/employee/earnings` e `/employee/appointments`) vêm
-  marcadas por padrão; sem elas o profissional perde esses acessos.
+  "meus_relatorios" (`/employee/earnings` e `/employee/appointments`) não
+  vêm marcadas: o dono escolhe; sem elas o profissional não vê esses dados.
   `middlewares/employee-auth.ts` checa as rotas `/employee/*`, menos
   `GET /employee/me`.
 - `middlewares/auth.ts` libera ao profissional as rotas fixas
