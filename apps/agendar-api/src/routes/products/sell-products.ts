@@ -69,6 +69,7 @@ export async function sellProducts(
       unitCost: product.cost,
       paymentType: input.paymentType,
       paid: input.paid,
+      paidAt: input.paid ? new Date() : null,
       saleDate: input.saleDate,
     })
   }

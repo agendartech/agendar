@@ -92,6 +92,13 @@
       "when": 1797791371302,
       "tag": "0012_customer_signup_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797792293262,
+      "tag": "0013_cash_register",
+      "breakpoints": true
     }
   ]
 }

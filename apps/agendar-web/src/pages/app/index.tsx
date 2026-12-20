@@ -15,6 +15,7 @@ import {
   Store,
   UserCog,
   UserSquare,
+  Wallet,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -74,6 +75,13 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
     to: "/app/products",
     icon: Package,
     color: "#9C6B30",
+  },
+  {
+    title: "Caixa",
+    hint: "Comandas do dia, abrir e fechar",
+    to: "/app/cash-register",
+    icon: Wallet,
+    color: "#2B8A3E",
   },
   {
     title: "Vender produto",

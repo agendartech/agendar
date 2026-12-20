@@ -68,6 +68,8 @@ export const productSales = pgTable("product_sales", {
   // Dia da venda no fuso do salão ("YYYY-MM-DD"), o mesmo da comanda: é o
   // que os relatórios filtram, como appointments.date.
   saleDate: date("sale_date").notNull().defaultNow(),
+  // Quando o dinheiro entrou (caixa); null enquanto aberta na comanda.
+  paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 

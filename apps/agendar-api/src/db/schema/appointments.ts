@@ -56,6 +56,8 @@ export const appointments = pgTable("appointments", {
   // Base da comissão quando o valor pago não serve (assinatura do clube sai
   // com valor 0): preço do serviço no momento. Null = usa paymentAmount.
   commissionBase: decimal("commission_base", { precision: 10, scale: 2 }),
+  // Momento em que foi concluído (pagamento recebido): é o que o caixa soma.
+  completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   customerServicePackageId: uuid("customer_service_package_id").references(
     () => customerServicePackages.id

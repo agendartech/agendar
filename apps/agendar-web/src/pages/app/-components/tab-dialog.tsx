@@ -19,6 +19,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { MaskInput } from "@/components/ui/mask-input"
 import {
   Select,
   SelectContent,
@@ -42,7 +44,7 @@ import { getClubCoverage } from "@/http/club/club"
 import { checkBonus } from "@/http/loyalty/check-bonus"
 import { getProductsForSale } from "@/http/products/products"
 import { getOpenSales, removeOpenSale } from "@/http/products/sales"
-import { formatPriceFromCents } from "@/lib/utils"
+import { convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
 
 function reaisToCents(reais: string) {
   const value = Number.parseFloat(reais)
@@ -75,6 +77,8 @@ export function TabDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [paymentType, setPaymentType] = useState<PaymentType>("pix")
+  // Dinheiro: quanto o cliente entregou, para mostrar o troco.
+  const [received, setReceived] = useState("")
   const [notes, setNotes] = useState("")
   const [cart, setCart] = useState<CloseTabProduct[]>([])
 
@@ -515,6 +519,50 @@ export function TabDialog({
                 </SelectContent>
               </Select>
             </div>
+
+            {paymentType === "cash" && totalCents > 0 && (
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="tab-received">Valor recebido</Label>
+                  <MaskInput
+                    id="tab-received"
+                    mask="currency"
+                    currency="BRL"
+                    locale="pt-BR"
+                    inputMode="decimal"
+                    placeholder="R$ 0,00"
+                    value={received}
+                    onValueChange={(_masked, unmasked) => setReceived(unmasked)}
+                  />
+                </div>
+                <p className="pb-2 text-sm">
+                  {received &&
+                    (Number(convertUnmaskedToCents(received)) >= totalCents ? (
+                      <>
+                        Troco:{" "}
+                        <span className="font-semibold text-green-700">
+                          {formatPriceFromCents(
+                            String(
+                              Number(convertUnmaskedToCents(received)) -
+                                totalCents
+                            )
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-red-600">
+                        Faltam{" "}
+                        {formatPriceFromCents(
+                          String(
+                            totalCents -
+                              Number(convertUnmaskedToCents(received))
+                          )
+                        )}
+                      </span>
+                    ))}
+                </p>
+              </div>
+            )}
 
             <div className="space-y-2">
               <p className="text-sm font-medium">Anotações</p>

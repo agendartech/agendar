@@ -259,7 +259,12 @@ export async function productSalesRoutes(app: FastifyInstance) {
         const { customerId, paymentType, date } = request.body
         const updated = await db
           .update(productSales)
-          .set({ paid: true, paymentType, ...(date && { saleDate: date }) })
+          .set({
+            paid: true,
+            paidAt: new Date(),
+            paymentType,
+            ...(date && { saleDate: date }),
+          })
           .where(
             and(
               eq(productSales.establishmentId, establishmentId),

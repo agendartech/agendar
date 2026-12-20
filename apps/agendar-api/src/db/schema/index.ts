@@ -1,4 +1,5 @@
 export * from "@/db/schema/admins"
+export * from "@/db/schema/cash-registers"
 export * from "@/db/schema/customer-service-packages"
 // export { packageItems } from "@/db/schema/package-items"
 export * from "@/db/schema/customer-service-packages-usages"
