@@ -65,7 +65,7 @@ export async function getNetRevenue(app: FastifyInstance) {
 
         const commissionsResult = await db
           .select({
-            total: sql<string>`COALESCE(SUM(${appointments.paymentAmount} * ${employeeServices.commission}), 0)`,
+            total: sql<string>`COALESCE(SUM(COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}), 0)`,
           })
           .from(appointments)
           .innerJoin(

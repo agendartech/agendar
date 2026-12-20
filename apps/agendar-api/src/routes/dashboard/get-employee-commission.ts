@@ -52,7 +52,7 @@ export async function getEmployeeCommission(app: FastifyInstance) {
               AND ${appointments.date} >= ${startDate}
               AND ${appointments.date} <= ${endDate}
               AND ${employeeServices.commission} IS NOT NULL
-              THEN ${appointments.paymentAmount} * ${employeeServices.commission}
+              THEN COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}
             END), 0)`,
           })
           .from(employees)
@@ -81,7 +81,7 @@ export async function getEmployeeCommission(app: FastifyInstance) {
                 AND ${appointments.date} >= ${startDate}
                 AND ${appointments.date} <= ${endDate}
                 AND ${employeeServices.commission} IS NOT NULL
-                THEN ${appointments.paymentAmount} * ${employeeServices.commission}
+                THEN COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}
               END), 0)`
             )
           )
