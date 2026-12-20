@@ -220,7 +220,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
           <div className="flex flex-1 items-center gap-2 sm:min-w-[250px]">
             <Button
               variant="outline"
-              className="h-10 flex-1 justify-start gap-2"
+              className="h-10 flex-1 justify-center gap-2"
               onClick={openSavedCustomer}
               disabled={searchCustomerMutation.isPending}
             >
@@ -239,7 +239,10 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
               inputMode="tel"
               value={phoneNumber}
               onChange={e => setPhoneNumber(maskPhone(e.target.value))}
-              className={cn("pr-9 h-10", error && "border-destructive")}
+              className={cn(
+                "px-9 h-10 text-center",
+                error && "border-destructive"
+              )}
               onKeyDown={e => {
                 if (e.key === "Enter") {
                   handleSearch()
