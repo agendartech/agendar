@@ -43,6 +43,7 @@ import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/schedulin
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
 import { Route as AppServicesNewIndexRouteImport } from './pages/app/services/new/index'
 import { Route as AppServicesServiceIdIndexRouteImport } from './pages/app/services/$serviceId/index'
+import { Route as AppProductsSellIndexRouteImport } from './pages/app/products/sell/index'
 import { Route as AppProductsNewIndexRouteImport } from './pages/app/products/new/index'
 import { Route as AppProductsProductIdIndexRouteImport } from './pages/app/products/$productId/index'
 import { Route as AppPackagesNewIndexRouteImport } from './pages/app/packages/new/index'
@@ -224,6 +225,11 @@ const AppServicesServiceIdIndexRoute =
     path: '/services/$serviceId/',
     getParentRoute: () => AppLayoutRoute,
   } as any)
+const AppProductsSellIndexRoute = AppProductsSellIndexRouteImport.update({
+  id: '/products/sell/',
+  path: '/products/sell/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppProductsNewIndexRoute = AppProductsNewIndexRouteImport.update({
   id: '/products/new/',
   path: '/products/new/',
@@ -323,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
   '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
   '/app/products/new/': typeof AppProductsNewIndexRoute
+  '/app/products/sell/': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -364,6 +371,7 @@ export interface FileRoutesByTo {
   '/app/packages/new': typeof AppPackagesNewIndexRoute
   '/app/products/$productId': typeof AppProductsProductIdIndexRoute
   '/app/products/new': typeof AppProductsNewIndexRoute
+  '/app/products/sell': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId': typeof AppServicesServiceIdIndexRoute
   '/app/services/new': typeof AppServicesNewIndexRoute
 }
@@ -411,6 +419,7 @@ export interface FileRoutesById {
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
   '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
   '/app/products/new/': typeof AppProductsNewIndexRoute
+  '/app/products/sell/': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -458,6 +467,7 @@ export interface FileRouteTypes {
     | '/app/packages/new/'
     | '/app/products/$productId/'
     | '/app/products/new/'
+    | '/app/products/sell/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesByTo: FileRoutesByTo
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | '/app/packages/new'
     | '/app/products/$productId'
     | '/app/products/new'
+    | '/app/products/sell'
     | '/app/services/$serviceId'
     | '/app/services/new'
   id:
@@ -545,6 +556,7 @@ export interface FileRouteTypes {
     | '/app/packages/new/'
     | '/app/products/$productId/'
     | '/app/products/new/'
+    | '/app/products/sell/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesById: FileRoutesById
@@ -799,6 +811,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppServicesServiceIdIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/products/sell/': {
+      id: '/app/products/sell/'
+      path: '/products/sell'
+      fullPath: '/app/products/sell/'
+      preLoaderRoute: typeof AppProductsSellIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/products/new/': {
       id: '/app/products/new/'
       path: '/products/new'
@@ -945,6 +964,7 @@ interface AppLayoutRouteChildren {
   AppPackagesNewIndexRoute: typeof AppPackagesNewIndexRoute
   AppProductsProductIdIndexRoute: typeof AppProductsProductIdIndexRoute
   AppProductsNewIndexRoute: typeof AppProductsNewIndexRoute
+  AppProductsSellIndexRoute: typeof AppProductsSellIndexRoute
   AppServicesServiceIdIndexRoute: typeof AppServicesServiceIdIndexRoute
   AppServicesNewIndexRoute: typeof AppServicesNewIndexRoute
 }
@@ -972,6 +992,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppPackagesNewIndexRoute: AppPackagesNewIndexRoute,
   AppProductsProductIdIndexRoute: AppProductsProductIdIndexRoute,
   AppProductsNewIndexRoute: AppProductsNewIndexRoute,
+  AppProductsSellIndexRoute: AppProductsSellIndexRoute,
   AppServicesServiceIdIndexRoute: AppServicesServiceIdIndexRoute,
   AppServicesNewIndexRoute: AppServicesNewIndexRoute,
 }

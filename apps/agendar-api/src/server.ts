@@ -29,6 +29,7 @@ import { packagesRoutes } from "@/routes/packages"
 import { partnerRoutes } from "@/routes/partner"
 import { planRoutes } from "@/routes/plans"
 import { productsRoutes } from "@/routes/products"
+import { productSalesRoutes } from "@/routes/products/sales"
 import { publicRoutes } from "@/routes/public"
 import { servicesRoutes } from "@/routes/services"
 import { subscriptionRoutes } from "@/routes/subscription"
@@ -122,6 +123,7 @@ app.register(employeeSelfRoutes)
 app.register(adminLogin)
 app.register(servicesRoutes)
 app.register(productsRoutes)
+app.register(productSalesRoutes)
 app.register(publicRoutes, { prefix: "/public" })
 app.register(adminRoutes, { prefix: "/admin" })
 app.put("/fcm/register", async (request, reply) => {

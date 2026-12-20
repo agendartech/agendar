@@ -72,6 +72,8 @@ export async function getProductSales(app: FastifyInstance) {
 
         const inPeriod = and(
           eq(productSales.establishmentId, establishmentId),
+          // Só o que já foi pago: item ainda aberto na comanda não é receita.
+          eq(productSales.paid, true),
           gte(productSales.saleDate, startDate),
           lte(productSales.saleDate, endDate)
         )

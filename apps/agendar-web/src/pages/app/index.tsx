@@ -10,6 +10,7 @@ import {
   type LucideIcon,
   Package,
   Scissors,
+  ShoppingBag,
   Store,
   UserCog,
   UserSquare,
@@ -74,6 +75,13 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
     color: "#9C6B30",
   },
   {
+    title: "Vender produto",
+    hint: "Lançar na comanda ou receber",
+    to: "/app/products/sell",
+    icon: ShoppingBag,
+    color: "#F08C00",
+  },
+  {
     title: "Pacotes",
     hint: "Combos de serviços",
     to: "/app/packages",
@@ -117,6 +125,13 @@ const EMPLOYEE_SHORTCUTS: Shortcut[] = [
     to: "/app/agenda",
     icon: CalendarDays,
     color: "#E8590C",
+  },
+  {
+    title: "Vender produto",
+    hint: "Lançar na comanda do cliente",
+    to: "/app/products/sell",
+    icon: ShoppingBag,
+    color: "#F08C00",
   },
   {
     title: "Meus relatórios",
