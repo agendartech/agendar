@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import bcrypt from "bcrypt"
 import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
@@ -12,6 +13,7 @@ import {
   prePartners,
   subscriptions,
 } from "@/db/schema"
+import { env } from "@/env"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { generateRandomString } from "@/utils/generate-random-string"
 import { slugify } from "@/utils/slug"
@@ -67,10 +69,12 @@ export async function createPartner(app: FastifyInstance) {
         throw new BadRequestError("Este usuário já está registrado")
       }
 
-      const customerPayment = await stripe.customers.create({
-        email: formatedEmail,
-        name: name,
-      })
+      // Sem Stripe (ambiente de teste), o cliente e o teste gratis sao
+      // criados so no banco, para o cadastro funcionar.
+      const stripeEnabled = Boolean(env.STRIPE_SECRET_KEY)
+      const customerPayment = stripeEnabled
+        ? await stripe.customers.create({ email: formatedEmail, name })
+        : { id: `local_${randomUUID()}` }
 
       const hashedPassword = await bcrypt.hash(password, 10)
 
@@ -113,11 +117,22 @@ export async function createPartner(app: FastifyInstance) {
         throw error
       }
 
-      const [trialPlan] = await db
-        .select()
-        .from(plans)
-        .where(and(eq(plans.status, "inactive"), eq(plans.name, "Plano Gratuito")))
-        .limit(1)
+      if (!stripeEnabled) {
+        await createLocalTrial(newPartner.id)
+      }
+
+      const [trialPlan] = !stripeEnabled
+        ? []
+        : await db
+            .select()
+            .from(plans)
+            .where(
+              and(
+                eq(plans.status, "inactive"),
+                eq(plans.name, "Plano Gratuito")
+              )
+            )
+            .limit(1)
 
       if (trialPlan) {
         try {
@@ -171,4 +186,43 @@ export async function createPartner(app: FastifyInstance) {
       return reply.status(201).send({ token })
     }
   )
+}
+
+const LOCAL_TRIAL_DAYS = 30
+const LOCAL_PLAN_NAME = "Teste sem Stripe"
+
+/** Teste gratis guardado so no banco, usado quando o Stripe esta desligado. */
+async function createLocalTrial(partnerId: string) {
+  let plan = await db.query.plans.findFirst({
+    where: eq(plans.name, LOCAL_PLAN_NAME),
+  })
+  if (!plan) {
+    ;[plan] = await db
+      .insert(plans)
+      .values({
+        name: LOCAL_PLAN_NAME,
+        description: "Plano local, sem cobranca, para ambiente de teste",
+        price: "0",
+        integrationPriceId: "local",
+        integrationId: "local",
+        intervalMonth: 1,
+        trialPeriodDays: LOCAL_TRIAL_DAYS,
+        minimumProfessionalsIncluded: 1,
+        maximumProfessionalsIncluded: 999,
+        status: "inactive",
+      })
+      .returning()
+  }
+  if (!plan) return
+
+  const currentPeriodEnd = new Date()
+  currentPeriodEnd.setDate(currentPeriodEnd.getDate() + LOCAL_TRIAL_DAYS)
+
+  await db.insert(subscriptions).values({
+    partnerId,
+    planId: plan.id,
+    integrationSubscriptionId: `local_${randomUUID()}`,
+    status: "trialing",
+    currentPeriodEnd,
+  })
 }
