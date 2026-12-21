@@ -153,3 +153,9 @@ Validadas via Zod em `src/env.ts`:
 - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 - FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON
 - RESEND_API_KEY, RESEND_EMAIL
+- ADMIN_EMAIL, ADMIN_PASSWORD (opcionais): ao subir, a API cria o admin do Agendar (`utils/ensure-admin.ts`) ou atualiza a senha dele
+
+## Admin (`routes/admin`)
+
+- `POST /admin/login` → JWT com `role: "admin" | "superadmin"`; demais rotas em `/admin/*` passam por `middlewares/admin-auth.ts`
+- `GET /admin/reports/overview?from&to&state&city`: relatório de todas as lojas. Loja usa estado/cidade do dono (partners); cliente usa o próprio ou, sem ele, o da loja. Estado aceita UF ou nome (`utils/brazil-states.ts`)

@@ -21,6 +21,7 @@ import { Route as MarketingIndexRouteImport } from './pages/_marketing/index'
 import { Route as SlugIndexRouteImport } from './pages/$slug/index'
 import { Route as CheckoutSuccessRouteImport } from './pages/checkout/success'
 import { Route as CheckoutCancelRouteImport } from './pages/checkout/cancel'
+import { Route as AdminPartnersRouteImport } from './pages/admin/partners'
 import { Route as MarketingPrivacidadeRouteImport } from './pages/_marketing/privacidade'
 import { Route as AuthResetPasswordRouteImport } from './pages/_auth/reset-password'
 import { Route as AuthRegisterRouteImport } from './pages/_auth/register'
@@ -115,6 +116,11 @@ const CheckoutCancelRoute = CheckoutCancelRouteImport.update({
   id: '/cancel',
   path: '/cancel',
   getParentRoute: () => CheckoutLayoutRoute,
+} as any)
+const AdminPartnersRoute = AdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => AdminLayoutRoute,
 } as any)
 const MarketingPrivacidadeRoute = MarketingPrivacidadeRouteImport.update({
   id: '/_marketing/privacidade',
@@ -312,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug/': typeof SlugIndexRoute
@@ -356,6 +363,7 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug': typeof SlugIndexRoute
@@ -405,6 +413,7 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_marketing/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug/': typeof SlugIndexRoute
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug/'
@@ -500,6 +510,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug'
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_marketing/privacidade'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug/'
@@ -680,6 +692,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/checkout/cancel'
       preLoaderRoute: typeof CheckoutCancelRouteImport
       parentRoute: typeof CheckoutLayoutRoute
+    }
+    '/admin/partners': {
+      id: '/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AdminPartnersRouteImport
+      parentRoute: typeof AdminLayoutRoute
     }
     '/_marketing/privacidade': {
       id: '/_marketing/privacidade'
@@ -966,11 +985,13 @@ const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
 )
 
 interface AdminLayoutRouteChildren {
+  AdminPartnersRoute: typeof AdminPartnersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPublicLoginRoute: typeof AdminPublicLoginRoute
 }
 
 const AdminLayoutRouteChildren: AdminLayoutRouteChildren = {
+  AdminPartnersRoute: AdminPartnersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPublicLoginRoute: AdminPublicLoginRoute,
 }

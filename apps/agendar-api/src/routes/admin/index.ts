@@ -4,6 +4,7 @@ import { listPartners } from "@/routes/admin/partners/list-partners"
 import { createPlan } from "@/routes/admin/plans/create-plan"
 import { listPlans } from "@/routes/admin/plans/list-plans"
 import { updatePlanStatus } from "@/routes/admin/plans/update-plan-status"
+import { getAdminOverview } from "@/routes/admin/reports/get-overview"
 import { sendTestPushRoute } from "@/routes/admin/send-push-token"
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -14,4 +15,5 @@ export async function adminRoutes(app: FastifyInstance) {
   await updatePlanStatus(app)
   await listPlans(app)
   await sendTestPushRoute(app)
+  await getAdminOverview(app)
 }

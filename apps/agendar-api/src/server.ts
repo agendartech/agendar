@@ -40,6 +40,7 @@ import { pushRoutes } from "@/routes/push"
 import { servicesRoutes } from "@/routes/services"
 import { subscriptionRoutes } from "@/routes/subscription"
 import { stripeWebhook } from "@/routes/subscription/stripe-webhook"
+import { ensureAdminFromEnv } from "@/utils/ensure-admin"
 import { errorHandler } from "@/utils/error-handler"
 
 const isProduction = env.NODE_ENV === "production"
@@ -157,6 +158,7 @@ app.put("/fcm/register", async (request, reply) => {
   return reply.status(204).send()
 })
 app.listen({ port: env.PORT, host: "0.0.0.0" }).then(() => {
+  ensureAdminFromEnv().catch(err => app.log.error(err))
   console.log("HTTP server running!")
   startAppointmentReminders(app.log)
 })
