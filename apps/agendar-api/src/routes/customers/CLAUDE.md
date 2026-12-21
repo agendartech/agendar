@@ -62,3 +62,13 @@ Cliente pode ter:
 - Múltiplos `appointments`
 - Múltiplos `customerServicePackages`
 - Múltiplos `customerLoyaltyPoints` (por programa)
+
+## Importar contatos
+
+`POST /customers/import` recebe `{ contacts: [{ name, phoneNumber }] }` (até
+5000) e cria os clientes de uma vez. O celular é normalizado (só dígitos, tira
++55, aceita 10 ou 11 dígitos; número de outro país é descartado). Quem já é
+cliente da loja com o mesmo celular é pulado (`ON CONFLICT DO NOTHING` na
+unique `establishment_id + phone_number`). Responde `{ created, skipped,
+invalid }`. A tela fica em Minha loja → aba Contatos (Contact Picker no
+Android, arquivo .vcf em qualquer celular).
