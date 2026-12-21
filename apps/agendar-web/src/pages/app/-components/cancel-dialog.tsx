@@ -71,8 +71,12 @@ export function CancelDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <X className="h-4 w-4 mr-1" />
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
+        >
+          <X className="h-4 w-4" />
           Cancelar
         </Button>
       </DialogTrigger>
@@ -98,10 +102,7 @@ export function CancelDialog({
                 <FormItem>
                   <FormLabel>Motivo do cancelamento (opcional)</FormLabel>
                   <FormControl>
-                    <Textarea
-                     
-                      {...field}
-                    />
+                    <Textarea {...field} />
                   </FormControl>
                 </FormItem>
               )}

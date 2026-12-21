@@ -594,7 +594,7 @@ function AppointmentCard({
           </div>
         </div>
         {appointment.status === "scheduled" && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5 [&>*]:w-full [&>*]:px-2">
             <TabDialog data={appointment} onSuccess={onChange} />
             {phone && (
               <Button variant="outline" size="sm" asChild>
