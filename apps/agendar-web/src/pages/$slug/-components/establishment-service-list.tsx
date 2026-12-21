@@ -140,8 +140,20 @@ function ServiceItem({
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto">
+        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+          {programs.length > 0 && (
+            <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-xs">
+              {programs.map(program => (
+                <ServiceLoyaltyCard
+                  key={program.id}
+                  program={program}
+                  serviceId={service.id}
+                />
+              ))}
+            </div>
+          )}
           <Button
+            className="shrink-0"
             onClick={e => {
               e.stopPropagation()
               open()
@@ -151,13 +163,6 @@ function ServiceItem({
           </Button>
         </div>
       </div>
-      {programs.map(program => (
-        <ServiceLoyaltyCard
-          key={program.id}
-          program={program}
-          serviceId={service.id}
-        />
-      ))}
     </div>
   )
 }
