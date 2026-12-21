@@ -75,9 +75,10 @@ export function ServiceLoyaltyCard({
 
   return (
     <div className="min-w-0 space-y-1 rounded-lg border border-green-600/30 bg-green-600/5 px-2 py-1.5 text-xs">
-      <p className="flex min-w-0 items-center gap-1 text-[11px] font-semibold leading-tight text-green-700">
-        <Gift className="size-3 shrink-0" />
-        <span className="truncate">{title}</span>
+      {/* Título inteiro (quebra se precisar), sem cortar o nome do brinde. */}
+      <p className="flex min-w-0 items-start gap-1 text-[11px] font-semibold leading-tight text-green-700">
+        <Gift className="mt-px size-3 shrink-0" />
+        <span className="min-w-0 break-words">{title}</span>
       </p>
       {points !== null && rule && stamps <= 15 && (
         <div className="flex flex-wrap items-center gap-0.5" aria-hidden>
@@ -101,7 +102,7 @@ export function ServiceLoyaltyCard({
             <Gift className="size-2.5" />
           </span>
           <span className="ml-0.5 text-[11px] font-semibold text-green-700">
-            {marked}/{stamps}
+            {earned ? "Brinde liberado!" : `${marked}/${stamps}`}
           </span>
         </div>
       )}
@@ -113,7 +114,7 @@ export function ServiceLoyaltyCard({
           />
         </div>
       )}
-      {earned && (
+      {earned && !(rule && stamps <= 15) && (
         <p className="truncate text-[11px] font-bold leading-tight text-green-700">
           {earnedText}
         </p>
