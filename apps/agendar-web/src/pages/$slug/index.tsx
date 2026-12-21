@@ -10,7 +10,6 @@ import {
   Users,
 } from "lucide-react"
 import React from "react"
-import { ThemeWrapper } from "@/components/theme-wrapper"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getPublicClubPlans } from "@/http/public/club"
@@ -143,7 +142,7 @@ function RouteComponent() {
   }
 
   return (
-    <ThemeWrapper theme={establishment.theme}>
+    <div>
       <div className="fade-in min-h-screen bg-background p-2 sm:px-4 lg:flex lg:flex-col lg:justify-center lg:px-4">
         <div className="max-w-7xl mx-auto w-full">
           <EstablishmentHeader establishment={establishment} slug={slug} />
@@ -358,6 +357,6 @@ function RouteComponent() {
         </div>
         <EstablishmentFooter />
       </div>
-    </ThemeWrapper>
+    </div>
   )
 }
