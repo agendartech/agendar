@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { env } from "@/env"
+import { useSavedCustomer } from "@/lib/customer-session"
 
 /** Como o cliente salva o atalho neste celular. */
 type Mode = "install" | "iphone" | "open-in-browser" | "menu"
@@ -61,7 +62,12 @@ function currentMode(): Mode | null {
 }
 
 /** Coloca no <head> o manifesto e o ícone do salão. */
-function prepareHead(slug: string, name: string, logoUrl: string | null) {
+function prepareHead(
+  slug: string,
+  name: string,
+  logoUrl: string | null,
+  customerPhone: string | null
+) {
   const api = env.VITE_API_URL.replace(/\/+$/, "")
   const set = (selector: string, create: () => HTMLElement) => {
     document.head.querySelector(selector)?.remove()
@@ -74,7 +80,12 @@ function prepareHead(slug: string, name: string, logoUrl: string | null) {
 
   set(
     'link[rel="manifest"]',
-    link("manifest", `${api}/public/${slug}/manifest.webmanifest`)
+    link(
+      "manifest",
+      `${api}/public/${slug}/manifest.webmanifest${
+        customerPhone ? `?cliente=${customerPhone}` : ""
+      }`
+    )
   )
   set(
     'link[rel="apple-touch-icon"]',
@@ -120,9 +131,11 @@ export function SaveToHomeScreen({
     }
   }, [])
 
+  const customerPhone = useSavedCustomer(slug)?.phone ?? null
+
   React.useEffect(() => {
-    prepareHead(slug, name, logoUrl)
-  }, [slug, name, logoUrl])
+    prepareHead(slug, name, logoUrl, customerPhone)
+  }, [slug, name, logoUrl, customerPhone])
 
   if (!mode) return null
 

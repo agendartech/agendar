@@ -61,6 +61,23 @@ export function forgetCustomer(slug: string) {
   window.dispatchEvent(new Event(EVENT))
 }
 
+/**
+ * O atalho da Tela de Início do iPhone tem armazenamento separado do Safari.
+ * Por isso o manifesto leva o celular do cliente no `?cliente=` e, ao abrir
+ * por ele, o cliente já entra identificado. Tira o parâmetro do endereço.
+ */
+export function adoptCustomerFromUrl(slug: string) {
+  if (typeof window === "undefined") return
+  const url = new URL(window.location.href)
+  const phone = onlyNumbers(url.searchParams.get("cliente") ?? "")
+  if (!url.searchParams.has("cliente")) return
+  if (phone.length >= 10 && !getSavedCustomer(slug)) {
+    saveCustomer(slug, { phone, name: "" })
+  }
+  url.searchParams.delete("cliente")
+  window.history.replaceState(window.history.state, "", url.toString())
+}
+
 /** Cliente salvo neste aparelho para o salão, atualizado em todas as telas. */
 export function useSavedCustomer(slug: string) {
   const [customer, setCustomer] = React.useState(() => getSavedCustomer(slug))
