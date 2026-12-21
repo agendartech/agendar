@@ -58,6 +58,8 @@ export const appointments = pgTable("appointments", {
   commissionBase: decimal("commission_base", { precision: 10, scale: 2 }),
   // Momento em que foi concluído (pagamento recebido): é o que o caixa soma.
   completedAt: timestamp("completed_at"),
+  // Lembrete de 1 hora antes já enviado (evita mandar de novo).
+  reminderSentAt: timestamp("reminder_sent_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   customerServicePackageId: uuid("customer_service_package_id").references(
     () => customerServicePackages.id
