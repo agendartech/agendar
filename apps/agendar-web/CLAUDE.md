@@ -90,6 +90,7 @@ Axios configurado em `src/http/` com interceptors para:
 - `lib/use-customer-appointment-watcher.ts`: com o link aberto, avisa o cliente quando o salão cancela, conclui ou marca horário
 - `$slug/-components/save-to-home-screen.tsx`: botão "Salvar no celular" (manifesto em `GET /public/:slug/manifest.webmanifest`)
 - Aba "Produtos" (`$slug/-components/establishment-products-list.tsx`): o cliente escolhe quantidades e lança na própria comanda com nome e celular (`POST /public/:slug/products/tab`); paga no salão. A fidelidade aparece nos cards dos serviços, não tem aba própria
+- "Meus agendamentos" (`$slug/-components/customer-search.tsx`): abas Agendamentos, Pacotes, Fidelidade e Assinatura (`customer-club-tab.tsx`, via `GET /public/:slug/club/me`), com ícone em cima do nome no celular
 - No agendamento, escolher profissional, serviço ou horário já abre o próximo passo
 
 ## Painel do administrador (`admin/`)

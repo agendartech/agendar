@@ -537,7 +537,9 @@ function AdminOverviewPage() {
                     <TableHead className="hidden text-right sm:table-cell">
                       Profissionais
                     </TableHead>
-                    <TableHead className="text-right">Desde</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">
+                      Data da assinatura
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -553,10 +555,17 @@ function AdminOverviewPage() {
                   ) : (
                     data.recentSubscribers.map(p => (
                       <TableRow key={p.id}>
-                        <TableCell>
+                        <TableCell className="whitespace-normal">
                           <div className="font-medium">{p.name}</div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="max-w-40 truncate text-xs text-muted-foreground sm:max-w-none">
                             {p.email}
+                          </div>
+                          <div className="text-xs sm:hidden">
+                            Assinou em{" "}
+                            {format(
+                              new Date(`${p.createdAt}T12:00`),
+                              "dd/MM/yyyy"
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
@@ -564,7 +573,7 @@ function AdminOverviewPage() {
                             ? `${p.city}, ${p.uf}`
                             : (p.uf ?? "-")}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-normal">
                           <div>{p.planName ?? "Sem plano"}</div>
                           <div className="text-xs text-muted-foreground">
                             {p.status ? (STATUS[p.status] ?? p.status) : "-"}
@@ -573,8 +582,11 @@ function AdminOverviewPage() {
                         <TableCell className="hidden text-right sm:table-cell">
                           {p.employees}
                         </TableCell>
-                        <TableCell className="text-right">
-                          {format(new Date(`${p.createdAt}T12:00`), "dd/MM/yy")}
+                        <TableCell className="hidden text-right sm:table-cell">
+                          {format(
+                            new Date(`${p.createdAt}T12:00`),
+                            "dd/MM/yyyy"
+                          )}
                         </TableCell>
                       </TableRow>
                     ))
