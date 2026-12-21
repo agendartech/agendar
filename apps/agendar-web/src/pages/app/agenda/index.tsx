@@ -578,7 +578,7 @@ function AppointmentCard({
                   className="size-2 shrink-0 rounded-full"
                   style={{ backgroundColor: appointment.professional.color }}
                 />
-                <span className="truncate">
+                <span className="truncate font-bold">
                   {appointment.professional.name}
                 </span>
               </span>
