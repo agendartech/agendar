@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   AlertCircle,
   Calendar,
+  Crown,
   Loader2,
   Package,
   Search,
@@ -49,6 +50,7 @@ import {
   useCustomerAppointmentWatcher,
 } from "@/lib/use-customer-appointment-watcher"
 import { cn } from "@/lib/utils"
+import { CustomerClubTab } from "./customer-club-tab"
 
 interface CustomerSearchProps {
   slug: string
@@ -298,27 +300,34 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                 defaultValue="appointments"
                 className="flex-1 overflow-hidden flex flex-col"
               >
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid h-auto w-full grid-cols-4">
                   <TabsTrigger
                     value="appointments"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Calendar className="h-4 w-4" />
                     Agendamentos
                   </TabsTrigger>
                   <TabsTrigger
                     value="packages"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Package className="h-4 w-4" />
-                    Pacotes de serviços
+                    Pacotes
                   </TabsTrigger>
                   <TabsTrigger
                     value="loyalty"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Trophy className="h-4 w-4" />
                     Fidelidade
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="club"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
+                  >
+                    <Crown className="h-4 w-4" />
+                    Assinatura
                   </TabsTrigger>
                 </TabsList>
 
@@ -565,6 +574,13 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                       </div>
                     )}
                   </TabsContent>
+
+                  <TabsContent value="club" className="m-0 h-full space-y-3">
+                    <CustomerClubTab
+                      slug={slug}
+                      phone={customerData.customer.phoneNumber}
+                    />
+                  </TabsContent>
                 </div>
               </Tabs>
             )}
@@ -676,27 +692,34 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
               defaultValue="appointments"
               className="flex-1 overflow-hidden flex flex-col"
             >
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid h-auto w-full grid-cols-4">
                 <TabsTrigger
                   value="appointments"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Calendar className="h-4 w-4" />
                   Agendamentos
                 </TabsTrigger>
                 <TabsTrigger
                   value="packages"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Package className="h-4 w-4" />
-                  Pacotes de serviços
+                  Pacotes
                 </TabsTrigger>
                 <TabsTrigger
                   value="loyalty"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Trophy className="h-4 w-4" />
                   Fidelidade
+                </TabsTrigger>
+                <TabsTrigger
+                  value="club"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
+                >
+                  <Crown className="h-4 w-4" />
+                  Assinatura
                 </TabsTrigger>
               </TabsList>
 
@@ -936,6 +959,13 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                       <p>Nenhum programa de fidelidade encontrado.</p>
                     </div>
                   )}
+                </TabsContent>
+
+                <TabsContent value="club" className="m-0 h-full space-y-3">
+                  <CustomerClubTab
+                    slug={slug}
+                    phone={customerData.customer.phoneNumber}
+                  />
                 </TabsContent>
               </div>
             </Tabs>
