@@ -11,61 +11,53 @@ export interface AdminStateSummary {
   uf: string
   name: string
   region: string
-  customers: number
-  establishments: number
+  subscribers: number
+  paying: number
 }
 
 export interface AdminOverview {
   period: { from: string; to: string }
   filters: { state: string | null; city: string | null }
-  totals: {
-    establishments: number
-    activeEstablishments: number
-    newEstablishments: number
-    employees: number
-    customers: number
-    newCustomers: number
-    customersWithoutLocation: number
-    appointments: number
-    completedAppointments: number
-    canceledAppointments: number
-    revenue: string
-    servicesRevenue: string
-    productsRevenue: string
-    averageTicket: string
-  }
-  saas: {
-    mrr: string
-    active: number
+  subscribers: {
+    total: number
+    paying: number
     trialing: number
-    pastDue: number
+    late: number
     canceled: number
     withoutPlan: number
-    partners: number
+    newInPeriod: number
+    canceledInPeriod: number
+    trialsEndingSoon: number
+    churnRate: number
   }
+  revenue: { mrr: string; arr: string; arpa: string; lostMrr: string }
+  usage: { establishments: number; employees: number }
+  withoutLocation: number
+  plans: {
+    name: string
+    price: string
+    intervalMonth: number
+    paying: number
+    trialing: number
+    canceled: number
+    mrr: string
+    share: number
+  }[]
   states: AdminStateSummary[]
-  cities: {
-    uf: string
-    city: string
-    customers: number
-    establishments: number
-  }[]
-  monthly: {
-    month: string
-    newCustomers: number
-    appointments: number
-    revenue: string
-  }[]
-  topEstablishments: {
+  cities: { uf: string; city: string; subscribers: number; paying: number }[]
+  monthly: { month: string; newSubscribers: number; canceled: number }[]
+  recentSubscribers: {
     id: string
     name: string
-    slug: string
-    active: boolean
+    email: string
     uf: string | null
     city: string | null
-    customers: number
-    appointments: number
-    revenue: string
+    createdAt: string
+    status: string | null
+    planName: string | null
+    monthly: string
+    establishments: number
+    employees: number
   }[]
 }
 

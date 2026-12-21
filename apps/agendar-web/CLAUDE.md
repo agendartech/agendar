@@ -95,7 +95,7 @@ Axios configurado em `src/http/` com interceptors para:
 ## Painel do administrador (`admin/`)
 
 - Login em `/admin/login` (tabela `admins`, separada de partners). O admin é criado pela API a partir de `ADMIN_EMAIL`/`ADMIN_PASSWORD`
-- `/admin` (Visão geral): `GET /admin/reports/overview` com período, estado e cidade. Indicadores de cadastros, faturamento das lojas, assinaturas do Agendar, mapa do Brasil em blocos (`-components/brazil-tile-map.tsx`, tocar no estado filtra), cidades, 12 meses e lojas que mais faturaram
+- `/admin` (Visão geral): `GET /admin/reports/overview` com período, estado e cidade. Números do negócio do Agendar (os donos de loja são os clientes): receita das assinaturas (MRR, ARR, ticket médio, receita perdida), assinantes, planos mais comprados e mais rentáveis, mapa do Brasil em blocos (`-components/brazil-tile-map.tsx`, tocar no estado filtra), cidades, 12 meses e assinantes recentes
 - `/admin/partners`: lista de donos com plano e status
 
 ## Temas

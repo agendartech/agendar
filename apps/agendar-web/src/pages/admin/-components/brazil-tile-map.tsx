@@ -36,7 +36,7 @@ const TILES: Record<string, [number, number]> = {
 
 const REGIONS = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]
 
-export type MapMetric = "customers" | "establishments"
+export type MapMetric = "subscribers" | "paying"
 
 export function BrazilTileMap({
   states,

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { format, startOfMonth, startOfYear, subDays } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import React from "react"
-import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   type ChartConfig,
@@ -40,6 +40,17 @@ export const Route = createFileRoute("/admin/")({
 })
 
 const ALL = "__all__"
+
+const STATUS: Record<string, string> = {
+  active: "Pagante",
+  trialing: "Teste grátis",
+  past_due: "Em atraso",
+  unpaid: "Não pago",
+  canceled: "Cancelado",
+  incomplete: "Incompleto",
+  incomplete_expired: "Expirado",
+  paused: "Pausado",
+}
 const ymd = (date: Date) => format(date, "yyyy-MM-dd")
 
 const PRESETS = {
@@ -51,9 +62,8 @@ const PRESETS = {
 type Preset = keyof typeof PRESETS | "custom"
 
 const chartConfig = {
-  newCustomers: { label: "Novos clientes", color: "var(--chart-2)" },
-  appointments: { label: "Agendamentos", color: "var(--chart-1)" },
-  revenue: { label: "Faturamento das lojas", color: "var(--chart-4)" },
+  newSubscribers: { label: "Novos assinantes", color: "var(--chart-2)" },
+  canceled: { label: "Cancelamentos", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
 function Kpi({
@@ -82,7 +92,7 @@ function AdminOverviewPage() {
   const [to, setTo] = React.useState(() => ymd(new Date()))
   const [state, setState] = React.useState<string | null>(null)
   const [city, setCity] = React.useState<string | null>(null)
-  const [metric, setMetric] = React.useState<MapMetric>("customers")
+  const [metric, setMetric] = React.useState<MapMetric>("subscribers")
 
   function choosePreset(value: Preset) {
     setPreset(value)
@@ -109,15 +119,14 @@ function AdminOverviewPage() {
     enabled: from <= to,
   })
 
-  const totals = data?.totals
-  const saas = data?.saas
+  const subs = data?.subscribers
+  const revenue = data?.revenue
   const states = data?.states ?? []
   const cities = data?.cities ?? []
   const stateName = states.find(s => s.uf === state)?.name
   const monthly = (data?.monthly ?? []).map(m => ({
     ...m,
     label: format(new Date(`${m.month}-15`), "MMM/yy", { locale: ptBR }),
-    revenue: Number(m.revenue),
   }))
 
   return (
@@ -125,7 +134,7 @@ function AdminOverviewPage() {
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-bold">Visão geral</h2>
         <p className="text-sm text-muted-foreground">
-          Todas as lojas do Agendar
+          Assinantes e receita do Agendar
           {stateName ? ` em ${city ? `${city}, ` : ""}${stateName}` : ""}.
         </p>
       </div>
@@ -246,7 +255,7 @@ function AdminOverviewPage() {
         </p>
       )}
 
-      {isLoading || !totals || !saas ? (
+      {isLoading || !data || !subs || !revenue ? (
         <div className="flex items-center justify-center py-10">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
@@ -254,88 +263,146 @@ function AdminOverviewPage() {
         <>
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground">
-              Cadastros
-            </h3>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Kpi
-                label="Clientes cadastrados"
-                value={totals.customers.toLocaleString("pt-BR")}
-                hint={`+${totals.newCustomers} no período`}
-              />
-              <Kpi
-                label="Lojas"
-                value={totals.establishments}
-                hint={`${totals.activeEstablishments} ativas · +${totals.newEstablishments} no período`}
-              />
-              <Kpi label="Profissionais ativos" value={totals.employees} />
-              <Kpi
-                label="Donos (parceiros)"
-                value={saas.partners}
-                hint={`${saas.withoutPlan} sem plano`}
-              />
-            </div>
-          </section>
-
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-muted-foreground">
-              Faturamento das lojas no período
-            </h3>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Kpi
-                label="Faturamento total"
-                value={formatPrice(totals.revenue)}
-                hint={`Serviços ${formatPrice(totals.servicesRevenue)} · Produtos ${formatPrice(totals.productsRevenue)}`}
-              />
-              <Kpi
-                label="Agendamentos"
-                value={totals.appointments}
-                hint={`${totals.completedAppointments} concluídos · ${totals.canceledAppointments} cancelados`}
-              />
-              <Kpi
-                label="Ticket médio (serviços)"
-                value={formatPrice(totals.averageTicket)}
-              />
-              <Kpi
-                label="Taxa de cancelamento"
-                value={`${
-                  totals.appointments
-                    ? Math.round(
-                        (totals.canceledAppointments / totals.appointments) *
-                          100
-                      )
-                    : 0
-                }%`}
-              />
-            </div>
-          </section>
-
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-muted-foreground">
-              Assinaturas do Agendar
+              Receita do Agendar
             </h3>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Kpi
                 label="Receita mensal (MRR)"
-                value={formatPrice(saas.mrr)}
-                hint="Planos ativos, valor por mês"
+                value={formatPrice(revenue.mrr)}
+                hint="Soma das assinaturas pagas, por mês"
               />
-              <Kpi label="Assinaturas ativas" value={saas.active} />
-              <Kpi label="Em teste grátis" value={saas.trialing} />
               <Kpi
-                label="Atrasadas / canceladas"
-                value={`${saas.pastDue} / ${saas.canceled}`}
+                label="Receita anual (ARR)"
+                value={formatPrice(revenue.arr)}
+                hint="MRR × 12"
+              />
+              <Kpi
+                label="Ticket médio por assinante"
+                value={formatPrice(revenue.arpa)}
+                hint="Por mês"
+              />
+              <Kpi
+                label="Receita perdida no período"
+                value={formatPrice(revenue.lostMrr)}
+                hint="Por mês, dos cancelamentos"
+              />
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              Assinantes (donos de loja)
+            </h3>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Kpi
+                label="Pagantes"
+                value={subs.paying}
+                hint={`${subs.total} cadastrados no total`}
+              />
+              <Kpi
+                label="Em teste grátis"
+                value={subs.trialing}
+                hint={
+                  subs.trialsEndingSoon
+                    ? `${subs.trialsEndingSoon} acabam em até 7 dias`
+                    : "Nenhum acaba nos próximos 7 dias"
+                }
+              />
+              <Kpi
+                label="Novos no período"
+                value={`+${subs.newInPeriod}`}
+                hint={`${subs.withoutPlan} sem plano escolhido`}
+              />
+              <Kpi
+                label="Cancelamentos no período"
+                value={subs.canceledInPeriod}
+                hint={`Churn ${subs.churnRate.toLocaleString("pt-BR")}% · ${subs.late} em atraso`}
               />
             </div>
           </section>
 
           <Card>
+            <CardHeader>
+              <CardTitle>Planos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Plano</TableHead>
+                    <TableHead className="text-right">Pagantes</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">
+                      Em teste
+                    </TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">
+                      Cancelados
+                    </TableHead>
+                    <TableHead className="text-right">Receita/mês</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.plans.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="py-6 text-center text-muted-foreground"
+                      >
+                        Nenhum plano cadastrado
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    data.plans.map(plan => (
+                      <TableRow key={`${plan.name}-${plan.intervalMonth}`}>
+                        <TableCell>
+                          <div className="font-medium">{plan.name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {formatPrice(plan.price)}
+                            {plan.intervalMonth === 1
+                              ? "/mês"
+                              : plan.intervalMonth === 12
+                                ? "/ano"
+                                : ` a cada ${plan.intervalMonth} meses`}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {plan.paying}
+                        </TableCell>
+                        <TableCell className="hidden text-right sm:table-cell">
+                          {plan.trialing}
+                        </TableCell>
+                        <TableCell className="hidden text-right sm:table-cell">
+                          {plan.canceled}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="font-medium">
+                            {formatPrice(plan.mrr)}
+                          </div>
+                          <div className="ml-auto mt-1 h-1.5 w-20 rounded-full bg-muted">
+                            <div
+                              className="h-1.5 rounded-full bg-primary"
+                              style={{ width: `${plan.share}%` }}
+                            />
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {plan.share.toLocaleString("pt-BR")}% da receita
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle>Mapa por estado</CardTitle>
+              <CardTitle>Assinantes por estado</CardTitle>
               <div className="flex rounded-md border p-0.5 text-sm">
                 {(
                   [
-                    ["customers", "Clientes"],
-                    ["establishments", "Lojas"],
+                    ["subscribers", "Todos"],
+                    ["paying", "Pagantes"],
                   ] as const
                 ).map(([value, label]) => (
                   <button
@@ -361,10 +428,10 @@ function AdminOverviewPage() {
                 selected={state}
                 onSelect={chooseState}
               />
-              {totals.customersWithoutLocation > 0 && (
+              {data.withoutLocation > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  {totals.customersWithoutLocation} clientes sem estado (nem o
-                  da loja) ficam fora do mapa.
+                  {data.withoutLocation} assinantes sem estado no cadastro ficam
+                  fora do mapa.
                 </p>
               )}
             </CardContent>
@@ -382,8 +449,8 @@ function AdminOverviewPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Cidade</TableHead>
-                      <TableHead className="text-right">Clientes</TableHead>
-                      <TableHead className="text-right">Lojas</TableHead>
+                      <TableHead className="text-right">Assinantes</TableHead>
+                      <TableHead className="text-right">Pagantes</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -413,10 +480,10 @@ function AdminOverviewPage() {
                             </span>
                           </TableCell>
                           <TableCell className="text-right">
-                            {c.customers}
+                            {c.subscribers}
                           </TableCell>
                           <TableCell className="text-right">
-                            {c.establishments}
+                            {c.paying}
                           </TableCell>
                         </TableRow>
                       ))
@@ -432,51 +499,23 @@ function AdminOverviewPage() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={chartConfig} className="h-64 w-full">
-                  <ComposedChart data={monthly}>
+                  <BarChart data={monthly}>
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                    <YAxis yAxisId="count" hide />
-                    <YAxis yAxisId="money" orientation="right" hide />
-                    <ChartTooltip
-                      content={
-                        <ChartTooltipContent
-                          formatter={(value, name) => (
-                            <div className="flex w-full justify-between gap-4">
-                              <span className="text-muted-foreground">
-                                {chartConfig[name as keyof typeof chartConfig]
-                                  ?.label ?? name}
-                              </span>
-                              <span className="font-medium">
-                                {name === "revenue"
-                                  ? formatPrice(Number(value))
-                                  : value}
-                              </span>
-                            </div>
-                          )}
-                        />
-                      }
-                    />
+                    <YAxis allowDecimals={false} width={24} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
                     <Bar
-                      yAxisId="count"
-                      dataKey="newCustomers"
-                      fill="var(--color-newCustomers)"
+                      dataKey="newSubscribers"
+                      fill="var(--color-newSubscribers)"
                       radius={3}
                     />
                     <Bar
-                      yAxisId="count"
-                      dataKey="appointments"
-                      fill="var(--color-appointments)"
+                      dataKey="canceled"
+                      fill="var(--color-canceled)"
                       radius={3}
                     />
-                    <Line
-                      yAxisId="money"
-                      dataKey="revenue"
-                      stroke="var(--color-revenue)"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  </ComposedChart>
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -484,64 +523,58 @@ function AdminOverviewPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Lojas que mais faturaram no período</CardTitle>
+              <CardTitle>Assinantes mais recentes</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Loja</TableHead>
+                    <TableHead>Dono / loja</TableHead>
                     <TableHead className="hidden sm:table-cell">
                       Local
                     </TableHead>
+                    <TableHead>Plano</TableHead>
                     <TableHead className="hidden text-right sm:table-cell">
-                      Clientes
+                      Profissionais
                     </TableHead>
-                    <TableHead className="text-right">Agend.</TableHead>
-                    <TableHead className="text-right">Faturamento</TableHead>
+                    <TableHead className="text-right">Desde</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.topEstablishments.length === 0 ? (
+                  {data.recentSubscribers.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={5}
                         className="py-6 text-center text-muted-foreground"
                       >
-                        Nenhuma loja neste filtro
+                        Nenhum assinante neste filtro
                       </TableCell>
                     </TableRow>
                   ) : (
-                    data.topEstablishments.map(e => (
-                      <TableRow key={e.id}>
-                        <TableCell className="font-medium">
-                          <a
-                            href={`/${e.slug}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="hover:underline"
-                          >
-                            {e.name}
-                          </a>
-                          {!e.active && (
-                            <span className="ml-1 text-xs text-muted-foreground">
-                              (inativa)
-                            </span>
-                          )}
+                    data.recentSubscribers.map(p => (
+                      <TableRow key={p.id}>
+                        <TableCell>
+                          <div className="font-medium">{p.name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.email}
+                          </div>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
-                          {e.city && e.uf
-                            ? `${e.city}, ${e.uf}`
-                            : (e.uf ?? "-")}
+                          {p.city && p.uf
+                            ? `${p.city}, ${p.uf}`
+                            : (p.uf ?? "-")}
+                        </TableCell>
+                        <TableCell>
+                          <div>{p.planName ?? "Sem plano"}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.status ? (STATUS[p.status] ?? p.status) : "-"}
+                          </div>
                         </TableCell>
                         <TableCell className="hidden text-right sm:table-cell">
-                          {e.customers}
+                          {p.employees}
                         </TableCell>
                         <TableCell className="text-right">
-                          {e.appointments}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatPrice(e.revenue)}
+                          {format(new Date(`${p.createdAt}T12:00`), "dd/MM/yy")}
                         </TableCell>
                       </TableRow>
                     ))

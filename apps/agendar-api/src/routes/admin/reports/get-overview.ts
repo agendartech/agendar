@@ -23,12 +23,16 @@ function monthsBack(to: string, count: number) {
   return months
 }
 
+const PAYING = "active"
+const LATE = ["past_due", "unpaid"]
+
 /**
- * Relatório geral da plataforma para o administrador do Agendar: números de
- * todas as lojas, com filtro de estado, cidade e período.
+ * Relatório do negócio do Agendar para o administrador: os clientes do
+ * Agendar são os donos de loja (partners) que assinam um plano. Mostra
+ * assinantes, receita das assinaturas, planos, cancelamentos e onde estão.
+ * Não entra o faturamento das lojas com os clientes delas.
  *
- * Localização: a loja usa o estado/cidade do dono (partners). O cliente usa o
- * próprio estado/cidade quando preencheu; senão, o da loja em que está.
+ * Localização: estado/cidade do cadastro do dono.
  */
 export async function getAdminOverview(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -36,7 +40,7 @@ export async function getAdminOverview(app: FastifyInstance) {
     {
       schema: {
         tags: ["Admin"],
-        summary: "Relatório geral da plataforma",
+        summary: "Relatório do negócio do Agendar (assinantes e receita)",
         security: [{ bearerAuth: [] }],
         querystring: z.object({
           from: dateString,
@@ -51,345 +55,271 @@ export async function getAdminOverview(app: FastifyInstance) {
       const stateFilter = toUF(request.query.state)
       const cityFilter = normalizeCity(request.query.city)
       const months = monthsBack(to, 12)
-      const firstMonth = `${months[0]}-01`
-
-      const [
-        establishmentRows,
-        subscriptionRows,
-        customerRows,
-        employeeRows,
-        appointmentRows,
-        productRows,
-        monthlyAppointmentRows,
-        monthlyProductRows,
-      ] = await Promise.all([
-        pg<
-          {
-            id: string
-            name: string
-            slug: string
-            active: boolean
-            ownerId: string
-            createdAt: string
-            state: string | null
-            city: string | null
-          }[]
-        >`
-          select e.id, e.name, e.slug, e.active, e.owner_id as "ownerId",
-            to_char(e.created_at, 'YYYY-MM-DD') as "createdAt", p.state, p.city
-          from establishments e join partners p on p.id = e.owner_id`,
-        pg<
-          {
-            partnerId: string
-            status: string
-            price: string
-            intervalMonth: number
-            state: string | null
-            city: string | null
-          }[]
-        >`
-          select p.id as "partnerId", s.status, pl.price,
-            pl.interval_month as "intervalMonth", p.state, p.city
-          from partners p
-          left join subscriptions s on s.partner_id = p.id
-          left join plans pl on pl.id = s.plan_id`,
-        pg<
-          {
-            establishmentId: string
-            state: string | null
-            city: string | null
-            month: string
-            total: number
-          }[]
-        >`
-          select establishment_id as "establishmentId", state, city,
-            to_char(created_at, 'YYYY-MM-DD') as month, count(*)::int as total
-          from customers group by 1, 2, 3, 4`,
-        pg<{ establishmentId: string; total: number }[]>`
-          select establishment_id as "establishmentId", count(*)::int as total
-          from employees where active group by 1`,
-        pg<
-          {
-            establishmentId: string
-            total: number
-            completed: number
-            canceled: number
-            revenue: string
-            customers: number
-          }[]
-        >`
-          select establishment_id as "establishmentId",
-            count(*)::int as total,
-            count(*) filter (where status = 'completed')::int as completed,
-            count(*) filter (where status = 'canceled')::int as canceled,
-            coalesce(sum(payment_amount) filter (where status = 'completed'), 0)
-              as revenue,
-            count(distinct customer_id)::int as customers
-          from appointments where date between ${from} and ${to}
-          group by 1`,
-        pg<{ establishmentId: string; revenue: string }[]>`
-          select establishment_id as "establishmentId",
-            coalesce(sum(quantity * unit_price), 0) as revenue
-          from product_sales
-          where paid and sale_date between ${from} and ${to}
-          group by 1`,
-        pg<
-          {
-            establishmentId: string
-            month: string
-            total: number
-            revenue: string
-          }[]
-        >`
-          select establishment_id as "establishmentId",
-            to_char(date, 'YYYY-MM') as month, count(*)::int as total,
-            coalesce(sum(payment_amount) filter (where status = 'completed'), 0)
-              as revenue
-          from appointments where date between ${firstMonth} and ${to}
-          group by 1, 2`,
-        pg<{ establishmentId: string; month: string; revenue: string }[]>`
-          select establishment_id as "establishmentId",
-            to_char(sale_date, 'YYYY-MM') as month,
-            coalesce(sum(quantity * unit_price), 0) as revenue
-          from product_sales
-          where paid and sale_date between ${firstMonth} and ${to}
-          group by 1, 2`,
-      ])
-
-      const matches = (uf: UF | null, city: string | null) =>
-        (!stateFilter || uf === stateFilter) &&
-        (!cityFilter || city === cityFilter)
-
-      // Lojas e a localização de cada uma (a do dono).
-      const establishmentsById = new Map(
-        establishmentRows.map(e => {
-          const uf = toUF(e.state)
-          return [
-            e.id,
-            { ...e, uf, cityName: uf ? normalizeCity(e.city) : null },
-          ]
-        })
-      )
-      const inFilter = new Set(
-        [...establishmentsById.values()]
-          .filter(e => matches(e.uf, e.cityName))
-          .map(e => e.id)
-      )
-
-      // Clientes por estado/cidade (o do cliente ou, sem ele, o da loja).
-      const byState = new Map<
-        UF,
-        { customers: number; establishments: number }
-      >()
-      const byCity = new Map<
-        string,
-        { uf: UF; city: string; customers: number; establishments: number }
-      >()
-      const stateEntry = (uf: UF) => {
-        let entry = byState.get(uf)
-        if (!entry) {
-          entry = { customers: 0, establishments: 0 }
-          byState.set(uf, entry)
-        }
-        return entry
-      }
-      const cityEntry = (uf: UF, city: string) => {
-        const key = `${uf}|${city}`
-        let entry = byCity.get(key)
-        if (!entry) {
-          entry = { uf, city, customers: 0, establishments: 0 }
-          byCity.set(key, entry)
-        }
-        return entry
-      }
-
-      let customers = 0
-      let newCustomers = 0
-      let customersWithoutLocation = 0
-      const customersByEstablishment = new Map<string, number>()
-      const newCustomersByMonth = new Map<string, number>()
-      for (const row of customerRows) {
-        const est = establishmentsById.get(row.establishmentId)
-        const ownUF = toUF(row.state)
-        const uf = ownUF ?? est?.uf ?? null
-        const city = ownUF ? normalizeCity(row.city) : (est?.cityName ?? null)
-
-        if (uf) {
-          stateEntry(uf).customers += row.total
-          if (!stateFilter || uf === stateFilter) {
-            if (city) cityEntry(uf, city).customers += row.total
-          }
-        }
-        if (!matches(uf, city)) continue
-
-        customers += row.total
-        if (!uf) customersWithoutLocation += row.total
-        if (row.month >= from && row.month <= to) newCustomers += row.total
-        const month = row.month.slice(0, 7)
-        newCustomersByMonth.set(
-          month,
-          (newCustomersByMonth.get(month) ?? 0) + row.total
-        )
-        customersByEstablishment.set(
-          row.establishmentId,
-          (customersByEstablishment.get(row.establishmentId) ?? 0) + row.total
-        )
-      }
-
-      let newEstablishments = 0
-      for (const est of establishmentsById.values()) {
-        if (est.uf) {
-          stateEntry(est.uf).establishments += 1
-          if ((!stateFilter || est.uf === stateFilter) && est.cityName) {
-            cityEntry(est.uf, est.cityName).establishments += 1
-          }
-        }
-        const created = est.createdAt
-        if (inFilter.has(est.id) && created >= from && created <= to) {
-          newEstablishments += 1
-        }
-      }
-
-      const employees = employeeRows
-        .filter(r => inFilter.has(r.establishmentId))
-        .reduce((sum, r) => sum + r.total, 0)
-
-      // Agendamentos e faturamento das lojas no período.
-      const appointmentsByEstablishment = new Map(
-        appointmentRows.map(r => [r.establishmentId, r])
-      )
-      const productsByEstablishment = new Map(
-        productRows.map(r => [r.establishmentId, Number(r.revenue)])
-      )
-      let appointments = 0
-      let completed = 0
-      let canceled = 0
-      let servicesRevenue = 0
-      let productsRevenue = 0
-      for (const id of inFilter) {
-        const a = appointmentsByEstablishment.get(id)
-        if (a) {
-          appointments += a.total
-          completed += a.completed
-          canceled += a.canceled
-          servicesRevenue += Number(a.revenue)
-        }
-        productsRevenue += productsByEstablishment.get(id) ?? 0
-      }
-      const revenue = servicesRevenue + productsRevenue
-
-      // Assinaturas do Agendar (receita da plataforma).
-      const saas = {
-        mrr: 0,
-        active: 0,
-        trialing: 0,
-        pastDue: 0,
-        canceled: 0,
-        withoutPlan: 0,
-        partners: 0,
-      }
-      for (const row of subscriptionRows) {
-        const uf = toUF(row.state)
-        if (!matches(uf, uf ? normalizeCity(row.city) : null)) continue
-        saas.partners += 1
-        if (!row.status) saas.withoutPlan += 1
-        else if (row.status === "active") {
-          saas.active += 1
-          saas.mrr += Number(row.price) / Math.max(1, row.intervalMonth)
-        } else if (row.status === "trialing") saas.trialing += 1
-        else if (["past_due", "unpaid"].includes(row.status)) saas.pastDue += 1
-        else saas.canceled += 1
-      }
-
-      // Evolução mês a mês (12 meses até o fim do período).
-      const monthly = new Map(
-        months.map(month => [
-          month,
-          { month, newCustomers: 0, appointments: 0, revenue: 0 },
-        ])
-      )
-      for (const row of monthlyAppointmentRows) {
-        const entry = monthly.get(row.month)
-        if (!entry || !inFilter.has(row.establishmentId)) continue
-        entry.appointments += row.total
-        entry.revenue += Number(row.revenue)
-      }
-      for (const row of monthlyProductRows) {
-        const entry = monthly.get(row.month)
-        if (!entry || !inFilter.has(row.establishmentId)) continue
-        entry.revenue += Number(row.revenue)
-      }
-      for (const [month, total] of newCustomersByMonth) {
-        const entry = monthly.get(month)
-        if (entry) entry.newCustomers += total
-      }
-
-      const topEstablishments = [...inFilter]
-        .map(id => {
-          const est = establishmentsById.get(id)!
-          const a = appointmentsByEstablishment.get(id)
-          return {
-            id,
-            name: est.name,
-            slug: est.slug,
-            active: est.active,
-            uf: est.uf,
-            city: est.cityName,
-            customers: customersByEstablishment.get(id) ?? 0,
-            appointments: a?.total ?? 0,
-            revenue:
-              Number(a?.revenue ?? 0) + (productsByEstablishment.get(id) ?? 0),
-          }
-        })
-        .sort((x, y) => y.revenue - x.revenue || y.customers - x.customers)
+      const today = new Date().toISOString().slice(0, 10)
+      const inAWeek = new Date(Date.now() + 7 * 86_400_000)
+        .toISOString()
         .slice(0, 10)
 
-      const states = (Object.keys(BRAZIL_STATES) as UF[]).map(uf => ({
-        uf,
-        name: BRAZIL_STATES[uf].name,
-        region: BRAZIL_STATES[uf].region,
-        customers: byState.get(uf)?.customers ?? 0,
-        establishments: byState.get(uf)?.establishments ?? 0,
-      }))
+      // Todos os planos à venda (os mesmos da página inicial), mesmo sem
+      // assinante, para ver quais estão sendo comprados.
+      const planRows = await pg<
+        {
+          id: string
+          name: string
+          price: string
+          intervalMonth: number
+          status: string
+        }[]
+      >`
+        select id, name, price, interval_month as "intervalMonth", status
+        from plans order by price::numeric`
 
-      const cities = [...byCity.values()]
-        .sort(
-          (x, y) =>
-            y.customers - x.customers || y.establishments - x.establishments
-        )
-        .slice(0, 30)
+      const rows = await pg<
+        {
+          id: string
+          name: string
+          email: string
+          state: string | null
+          city: string | null
+          createdAt: string
+          status: string | null
+          periodEnd: string | null
+          endedAt: string | null
+          updatedAt: string | null
+          planId: string | null
+          planName: string | null
+          price: string | null
+          intervalMonth: number | null
+          establishments: number
+          employees: number
+        }[]
+      >`
+        select p.id, p.name, p.email, p.state, p.city,
+          to_char(p.created_at, 'YYYY-MM-DD') as "createdAt",
+          s.status,
+          to_char(s.current_period_end, 'YYYY-MM-DD') as "periodEnd",
+          to_char(s.ended_at, 'YYYY-MM-DD') as "endedAt",
+          to_char(s.updated_at, 'YYYY-MM-DD') as "updatedAt",
+          pl.id as "planId", pl.name as "planName", pl.price,
+          pl.interval_month as "intervalMonth",
+          (select count(*)::int from establishments e where e.owner_id = p.id)
+            as establishments,
+          (select count(*)::int from employees em
+            join establishments e on e.id = em.establishment_id
+            where e.owner_id = p.id and em.active) as employees
+        from partners p
+        left join subscriptions s on s.partner_id = p.id
+        left join plans pl on pl.id = s.plan_id
+        order by p.created_at desc`
+
+      const monthlyPrice = (price: string | null, interval: number | null) =>
+        price ? Number(price) / Math.max(1, interval ?? 1) : 0
+
+      const partners = rows.map(row => {
+        const uf = toUF(row.state)
+        return {
+          ...row,
+          uf,
+          cityName: uf ? normalizeCity(row.city) : null,
+          monthly:
+            row.status === PAYING
+              ? monthlyPrice(row.price, row.intervalMonth)
+              : 0,
+          // Data do cancelamento: ended_at, ou a última mudança da assinatura.
+          canceledOn:
+            row.status === "canceled" ? (row.endedAt ?? row.updatedAt) : null,
+        }
+      })
+      type Row = (typeof partners)[number]
+
+      const matches = (p: Row) =>
+        (!stateFilter || p.uf === stateFilter) &&
+        (!cityFilter || p.cityName === cityFilter)
+      const filtered = partners.filter(matches)
+      const inPeriod = (date: string | null) =>
+        !!date && date >= from && date <= to
+      const count = (fn: (p: Row) => boolean) => filtered.filter(fn).length
+
+      // Assinantes e receita.
+      const paying = count(p => p.status === PAYING)
+      const mrr = filtered.reduce((sum, p) => sum + p.monthly, 0)
+      const canceledInPeriod = filtered.filter(p => inPeriod(p.canceledOn))
+      const payingAtStart = count(
+        p =>
+          p.createdAt < from && (p.status === PAYING || inPeriod(p.canceledOn))
+      )
+
+      const subscribers = {
+        total: filtered.length,
+        paying,
+        trialing: count(p => p.status === "trialing"),
+        late: count(p => !!p.status && LATE.includes(p.status)),
+        canceled: count(p => p.status === "canceled"),
+        withoutPlan: count(p => !p.status),
+        newInPeriod: count(p => inPeriod(p.createdAt)),
+        canceledInPeriod: canceledInPeriod.length,
+        trialsEndingSoon: count(
+          p =>
+            p.status === "trialing" &&
+            !!p.periodEnd &&
+            p.periodEnd >= today &&
+            p.periodEnd <= inAWeek
+        ),
+        churnRate: payingAtStart
+          ? Math.round((canceledInPeriod.length / payingAtStart) * 1000) / 10
+          : 0,
+      }
+
+      const revenue = {
+        mrr: money(mrr),
+        arr: money(mrr * 12),
+        arpa: money(paying ? mrr / paying : 0),
+        lostMrr: money(
+          canceledInPeriod.reduce(
+            (sum, p) => sum + monthlyPrice(p.price, p.intervalMonth),
+            0
+          )
+        ),
+      }
+
+      const usage = {
+        establishments: filtered.reduce((sum, p) => sum + p.establishments, 0),
+        employees: filtered.reduce((sum, p) => sum + p.employees, 0),
+      }
+
+      // Planos.
+      const plans = new Map<
+        string,
+        {
+          name: string
+          price: string
+          intervalMonth: number
+          paying: number
+          trialing: number
+          canceled: number
+          mrr: number
+        }
+      >(
+        planRows
+          .filter(plan => plan.status === "active")
+          .map(plan => [
+            plan.id,
+            {
+              name: plan.name,
+              price: plan.price,
+              intervalMonth: plan.intervalMonth,
+              paying: 0,
+              trialing: 0,
+              canceled: 0,
+              mrr: 0,
+            },
+          ])
+      )
+      for (const p of filtered) {
+        if (!p.planId || !p.planName || !p.price) continue
+        const plan = plans.get(p.planId) ?? {
+          name: p.planName,
+          price: p.price,
+          intervalMonth: p.intervalMonth ?? 1,
+          paying: 0,
+          trialing: 0,
+          canceled: 0,
+          mrr: 0,
+        }
+        if (p.status === PAYING) plan.paying += 1
+        if (p.status === "canceled") plan.canceled += 1
+        if (p.status === "trialing") plan.trialing += 1
+        plan.mrr += p.monthly
+        plans.set(p.planId, plan)
+      }
+
+      // Mapa: todos os estados (sem o filtro, para comparar) e cidades.
+      const byState = new Map<UF, { subscribers: number; paying: number }>()
+      const byCity = new Map<
+        string,
+        { uf: UF; city: string; subscribers: number; paying: number }
+      >()
+      let withoutLocation = 0
+      for (const p of partners) {
+        if (!p.uf) {
+          if (matches(p)) withoutLocation += 1
+          continue
+        }
+        const state = byState.get(p.uf) ?? { subscribers: 0, paying: 0 }
+        state.subscribers += 1
+        if (p.status === PAYING) state.paying += 1
+        byState.set(p.uf, state)
+
+        if (p.cityName && (!stateFilter || p.uf === stateFilter)) {
+          const key = `${p.uf}|${p.cityName}`
+          const city = byCity.get(key) ?? {
+            uf: p.uf,
+            city: p.cityName,
+            subscribers: 0,
+            paying: 0,
+          }
+          city.subscribers += 1
+          if (p.status === PAYING) city.paying += 1
+          byCity.set(key, city)
+        }
+      }
+
+      // 12 meses: novos assinantes e cancelamentos por mês.
+      const monthly = new Map(
+        months.map(month => [month, { month, newSubscribers: 0, canceled: 0 }])
+      )
+      for (const p of filtered) {
+        const created = monthly.get(p.createdAt.slice(0, 7))
+        if (created) created.newSubscribers += 1
+        const canceled = p.canceledOn
+          ? monthly.get(p.canceledOn.slice(0, 7))
+          : undefined
+        if (canceled) canceled.canceled += 1
+      }
 
       return {
         period: { from, to },
         filters: { state: stateFilter, city: cityFilter },
-        totals: {
-          establishments: inFilter.size,
-          activeEstablishments: [...inFilter].filter(
-            id => establishmentsById.get(id)?.active
-          ).length,
-          newEstablishments,
-          employees,
-          customers,
-          newCustomers,
-          customersWithoutLocation,
-          appointments,
-          completedAppointments: completed,
-          canceledAppointments: canceled,
-          revenue: money(revenue),
-          servicesRevenue: money(servicesRevenue),
-          productsRevenue: money(productsRevenue),
-          averageTicket: money(completed ? servicesRevenue / completed : 0),
-        },
-        saas: { ...saas, mrr: money(saas.mrr) },
-        states,
-        cities,
-        monthly: [...monthly.values()].map(m => ({
-          ...m,
-          revenue: money(m.revenue),
+        subscribers,
+        revenue,
+        usage,
+        withoutLocation,
+        plans: [...plans.values()]
+          .sort(
+            (a, b) =>
+              b.mrr - a.mrr ||
+              b.paying - a.paying ||
+              b.trialing - a.trialing ||
+              Number(a.price) - Number(b.price)
+          )
+          .map(plan => ({
+            ...plan,
+            mrr: money(plan.mrr),
+            share: mrr ? Math.round((plan.mrr / mrr) * 1000) / 10 : 0,
+          })),
+        states: (Object.keys(BRAZIL_STATES) as UF[]).map(uf => ({
+          uf,
+          name: BRAZIL_STATES[uf].name,
+          region: BRAZIL_STATES[uf].region,
+          subscribers: byState.get(uf)?.subscribers ?? 0,
+          paying: byState.get(uf)?.paying ?? 0,
         })),
-        topEstablishments: topEstablishments.map(e => ({
-          ...e,
-          revenue: money(e.revenue),
+        cities: [...byCity.values()]
+          .sort((a, b) => b.subscribers - a.subscribers || b.paying - a.paying)
+          .slice(0, 30),
+        monthly: [...monthly.values()],
+        recentSubscribers: filtered.slice(0, 10).map(p => ({
+          id: p.id,
+          name: p.name,
+          email: p.email,
+          uf: p.uf,
+          city: p.cityName,
+          createdAt: p.createdAt,
+          status: p.status,
+          planName: p.planName,
+          monthly: money(p.monthly),
+          establishments: p.establishments,
+          employees: p.employees,
         })),
       }
     }
