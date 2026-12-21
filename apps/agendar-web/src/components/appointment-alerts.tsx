@@ -169,8 +169,8 @@ export function AppointmentAlerts() {
                 : "Receba um aviso no celular quando um cliente agendar pelo link, mesmo com o app fechado."}
               {homeScreenHint && (
                 <span className="mt-1 block text-muted-foreground">
-                  No iPhone, primeiro toque em Compartilhar e em "Adicionar à
-                  Tela de Início", e abra o Agendar por lá.
+                  No iPhone, toque no menu ☰ do Safari, depois em Compartilhar e
+                  em "Adicionar à Tela de Início", e abra o Agendar por lá.
                 </span>
               )}
             </p>

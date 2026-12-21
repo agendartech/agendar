@@ -1,4 +1,4 @@
-import { Smartphone } from "lucide-react"
+import { Menu, Share, Smartphone } from "lucide-react"
 import React from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -162,11 +162,18 @@ export function SaveToHomeScreen({
           {mode === "iphone" && (
             <ol className="list-decimal space-y-2 pl-5 text-sm">
               <li>
-                Toque no botão <strong>Compartilhar</strong> (o quadrado com a
-                seta para cima) na barra do Safari.
+                Na barra de baixo do Safari, toque no botão de menu{" "}
+                <Menu className="inline size-4 align-text-bottom" /> (as{" "}
+                <strong>três linhas</strong> ao lado do endereço).
               </li>
               <li>
-                Escolha <strong>Adicionar à Tela de Início</strong>.
+                Toque em <strong>Compartilhar</strong>{" "}
+                <Share className="inline size-4 align-text-bottom" />.
+              </li>
+              <li>
+                Role a lista e escolha{" "}
+                <strong>Adicionar à Tela de Início</strong>. Se não aparecer,
+                toque antes em <strong>Ver Mais</strong>.
               </li>
               <li>
                 Toque em <strong>Adicionar</strong>.

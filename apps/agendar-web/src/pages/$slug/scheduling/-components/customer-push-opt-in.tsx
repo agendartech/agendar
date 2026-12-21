@@ -56,8 +56,8 @@ export function CustomerPushOptIn({
   if (needsHomeScreen()) {
     return (
       <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-        Para receber avisos no iPhone, salve este link na tela de início
-        (Compartilhar → Adicionar à Tela de Início) e abra por lá.
+        Para receber avisos no iPhone, salve este link na tela de início (menu ☰
+        do Safari → Compartilhar → Adicionar à Tela de Início) e abra por lá.
       </p>
     )
   }
