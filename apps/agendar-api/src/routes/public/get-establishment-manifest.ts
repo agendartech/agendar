@@ -30,10 +30,14 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
         tags: ["Public"],
         summary: "Manifesto para salvar o link do salão no celular",
         params: z.object({ slug: z.string() }),
+        querystring: z.object({ cliente: z.string().optional() }),
       },
     },
     async (request, reply) => {
       const { slug } = request.params
+      // Celular do cliente já identificado no Safari: o atalho abre com ele,
+      // porque no iPhone o atalho não enxerga os dados salvos pelo Safari.
+      const customerPhone = (request.query.cliente ?? "").replace(/\D/g, "")
 
       const establishment = await db.query.establishments.findFirst({
         where: eq(establishments.slug, slug),
@@ -59,7 +63,10 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
             establishment.about ??
             `Agende seu horário em ${establishment.name}`,
           lang: "pt-BR",
-          start_url: start,
+          start_url:
+            customerPhone.length >= 10 && customerPhone.length <= 11
+              ? `${start}?cliente=${customerPhone}`
+              : start,
           scope: `${start}`,
           display: "standalone",
           background_color: "#ffffff",

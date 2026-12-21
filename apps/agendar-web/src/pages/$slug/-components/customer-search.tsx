@@ -37,6 +37,7 @@ import {
 } from "@/http/customers/get-customer-info-by-phone"
 import { cancelAppointmentPublic } from "@/http/public/cancel-appointment-public"
 import {
+  adoptCustomerFromUrl,
   forgetCustomer,
   saveCustomer,
   useSavedCustomer,
@@ -70,6 +71,9 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
   )
 
   const queryClient = useQueryClient()
+
+  // Atalho da Tela de Início aberto com `?cliente=`: entra identificado.
+  React.useEffect(() => adoptCustomerFromUrl(slug), [slug])
 
   // Login automático: cliente que já agendou ou consultou neste aparelho.
   const savedCustomer = useSavedCustomer(slug)
@@ -183,6 +187,12 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
       })
     }
   }
+
+  // No modo compacto (topo do link) não há espaço para a mensagem embaixo
+  // do campo: mostra o erro num aviso, senão o cliente não vê nada.
+  React.useEffect(() => {
+    if (compact && error) toast.error(error)
+  }, [compact, error])
 
   React.useEffect(() => {
     const cleanPhone = phoneNumber.replace(/\D/g, "")
