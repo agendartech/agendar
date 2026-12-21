@@ -40,6 +40,7 @@ import {
   adoptCustomerFromUrl,
   forgetCustomer,
   saveCustomer,
+  syncCustomerToUrl,
   useSavedCustomer,
 } from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
@@ -78,6 +79,12 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
   // Login automático: cliente que já agendou ou consultou neste aparelho.
   const savedCustomer = useSavedCustomer(slug)
   useCustomerAppointmentWatcher(slug, compact ? savedCustomer : null)
+
+  // Endereço com o celular, para o atalho da Tela de Início levar o cliente.
+  const savedPhone = savedCustomer?.phone ?? null
+  React.useEffect(() => {
+    if (compact) syncCustomerToUrl(savedPhone)
+  }, [compact, savedPhone])
 
   function openSavedCustomer() {
     if (!savedCustomer) return
