@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
 import { requireArea } from "@/lib/route-guards"
+import { ImportContacts } from "./-components/import-contacts"
 import { UpdateAvailabilityForm } from "./-components/update-availability-form"
 import { UpdateStoreForm } from "./-components/update-store-form"
 
@@ -42,9 +43,10 @@ function Store() {
               <ChevronLeft />
             </Link>
           </Button>
-          <TabsList className="grid grid-cols-2 w-full md:w-auto">
+          <TabsList className="grid grid-cols-3 w-full md:w-auto">
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
+            <TabsTrigger value="contatos">Contatos</TabsTrigger>
           </TabsList>
         </div>
 
@@ -87,6 +89,14 @@ function Store() {
           ) : (
             <UpdateAvailabilityForm availabilities={availabilities ?? []} />
           )}
+        </TabsContent>
+        <TabsContent value="contatos">
+          <div className="my-4">
+            <h1 className="text-2xl font-bold text-foreground">
+              Importar contatos
+            </h1>
+          </div>
+          <ImportContacts />
         </TabsContent>
       </Tabs>
     </div>
