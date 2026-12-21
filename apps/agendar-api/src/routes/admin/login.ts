@@ -28,7 +28,7 @@ export async function adminLogin(app: FastifyInstance) {
     async (req, reply) => {
       const { email, password } = req.body
       const admin = await db.query.admins.findFirst({
-        where: eq(admins.email, email),
+        where: eq(admins.email, email.trim().toLowerCase()),
       })
       if (!admin) throw new UnauthorizedError("Credências inválidas")
       const valid = await bcrypt.compare(password, admin.password)

@@ -41,6 +41,11 @@ services:
         sync: false
       - key: RESEND_EMAIL
         value: noreply@agendar.tec.br
+      # Login do painel do administrador (/admin/login).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: ZAPI_INSTANCE_ID
         sync: false
       - key: ZAPI_TOKEN

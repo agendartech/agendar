@@ -92,6 +92,12 @@ Axios configurado em `src/http/` com interceptors para:
 - Aba "Produtos" (`$slug/-components/establishment-products-list.tsx`): o cliente escolhe quantidades e lança na própria comanda com nome e celular (`POST /public/:slug/products/tab`); paga no salão. A fidelidade aparece nos cards dos serviços, não tem aba própria
 - No agendamento, escolher profissional, serviço ou horário já abre o próximo passo
 
+## Painel do administrador (`admin/`)
+
+- Login em `/admin/login` (tabela `admins`, separada de partners). O admin é criado pela API a partir de `ADMIN_EMAIL`/`ADMIN_PASSWORD`
+- `/admin` (Visão geral): `GET /admin/reports/overview` com período, estado e cidade. Indicadores de cadastros, faturamento das lojas, assinaturas do Agendar, mapa do Brasil em blocos (`-components/brazil-tile-map.tsx`, tocar no estado filtra), cidades, 12 meses e lojas que mais faturaram
+- `/admin/partners`: lista de donos com plano e status
+
 ## Temas
 
 - Suporte a dark/light mode (`next-themes`)

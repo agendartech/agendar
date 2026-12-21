@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router"
 import { AxiosError } from "axios"
 import React from "react"
 
@@ -45,12 +45,32 @@ function AdminLayout() {
   return (
     <div className="bg-background min-h-screen">
       <header className="border-b">
-        <div className="container mx-auto flex h-14 items-center justify-between px-4">
-          <h1 className="font-semibold">Admin - Agendar</h1>
+        <div className="container mx-auto flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h1 className="font-semibold">Admin - Agendar</h1>
+            <nav className="flex gap-1 text-sm">
+              {(
+                [
+                  ["/admin", "Visão geral"],
+                  ["/admin/partners", "Parceiros"],
+                ] as const
+              ).map(([to, label]) => (
+                <Link
+                  key={to}
+                  to={to}
+                  activeOptions={{ exact: true }}
+                  className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted"
+                  activeProps={{
+                    className: "bg-muted font-medium text-foreground",
+                  }}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
           <div className="flex items-center gap-4">
-            <span className="text-muted-foreground text-sm">
-              {admin?.role}
-            </span>
+            <span className="text-muted-foreground text-sm">{admin?.role}</span>
             <button
               type="button"
               onClick={() => {
