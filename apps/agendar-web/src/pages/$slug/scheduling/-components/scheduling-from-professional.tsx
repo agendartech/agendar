@@ -21,6 +21,7 @@ import {
 } from "@/lib/customer-session"
 import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
+import { askPushPermissionOnConfirm } from "@/lib/web-push"
 import { BookingPrice } from "../../-components/service-loyalty"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
@@ -116,6 +117,8 @@ export function SchedulingFromProfessional({
       return
     }
 
+    // Pede os avisos dentro do toque; a confirmação chega sozinha.
+    askPushPermissionOnConfirm()
     setLoading(true)
 
     try {

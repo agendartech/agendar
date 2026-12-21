@@ -22,3 +22,19 @@ celular e recebem os avisos de agendamento mesmo com a página fechada.
 - No iPhone só funciona com o site salvo na tela de início (iOS 16.4+). O
   painel usa `/app.webmanifest`, e o link do cliente usa o manifesto da loja.
 - O service worker é `apps/agendar-web/public/sw.js`.
+
+## Lembrete 1 hora antes
+
+`src/jobs/appointment-reminders.ts` roda a cada minuto (ligado no boot em
+`server.ts`). Pega agendamentos `scheduled` que começam na próxima 1 hora,
+com `reminder_sent_at` nulo e feitos com mais de 70 min de antecedência, marca
+`reminder_sent_at` no mesmo UPDATE (nunca lembra duas vezes) e envia Web Push
+ao cliente e ao profissional, mais WhatsApp ao cliente se a Z-API estiver
+configurada. Horário exibido em America/Sao_Paulo.
+
+## Pedido de permissão do cliente
+
+No link público, o toque em "Confirmar" já pede a permissão de avisos
+(`askPushPermissionOnConfirm`); a tela de sucesso inscreve o aparelho sozinha
+se a pessoa permitiu. O botão "Receber avisos no celular" fica só para quem
+recusou ou ignorou.

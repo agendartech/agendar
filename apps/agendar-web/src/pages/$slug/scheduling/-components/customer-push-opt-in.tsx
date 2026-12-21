@@ -4,14 +4,16 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { onlyNumbers } from "@/lib/utils"
 import {
+  currentPushPermission,
   enableCustomerPush,
   needsHomeScreen,
   webPushSupported,
 } from "@/lib/web-push"
 
 /**
- * Depois de agendar, o cliente pode ativar os avisos no celular: recebe a
- * confirmação agora e os próximos agendamentos mesmo com o link fechado.
+ * Avisos do cliente no celular. Se ele permitiu (no toque em "Confirmar" ou
+ * antes), o aparelho é inscrito sozinho e a confirmação chega na hora. Se
+ * não, fica o botão para ativar depois.
  */
 export function CustomerPushOptIn({
   slug,
@@ -22,8 +24,33 @@ export function CustomerPushOptIn({
   phone: string | null | undefined
   appointmentId?: string
 }) {
-  const [state, setState] = React.useState<"idle" | "loading" | "done">("idle")
+  const [state, setState] = React.useState<"idle" | "loading" | "done">(
+    "loading"
+  )
   const digits = onlyNumbers(phone ?? "")
+
+  // Ativação automática: espera a resposta do pedido feito ao confirmar.
+  React.useEffect(() => {
+    let active = true
+    ;(async () => {
+      if (digits.length < 10 || !webPushSupported() || needsHomeScreen()) {
+        return setState("idle")
+      }
+      const permission = await currentPushPermission()
+      if (!active) return
+      if (permission !== "granted") return setState("idle")
+      try {
+        const ok = await enableCustomerPush(slug, digits, appointmentId)
+        if (active) setState(ok ? "done" : "idle")
+      } catch {
+        if (active) setState("idle")
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [slug, digits, appointmentId])
+
   if (digits.length < 10) return null
 
   if (needsHomeScreen()) {

@@ -13,6 +13,7 @@ import {
 import { db } from "@/db"
 import { fcmTokens } from "@/db/schema"
 import { env } from "@/env"
+import { startAppointmentReminders } from "@/jobs/appointment-reminders"
 import { adminRoutes } from "@/routes/admin"
 import { adminLogin } from "@/routes/admin/login"
 import { appointmentsRoutes } from "@/routes/appointments"
@@ -157,4 +158,5 @@ app.put("/fcm/register", async (request, reply) => {
 })
 app.listen({ port: env.PORT, host: "0.0.0.0" }).then(() => {
   console.log("HTTP server running!")
+  startAppointmentReminders(app.log)
 })

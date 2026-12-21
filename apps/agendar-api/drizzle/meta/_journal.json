@@ -127,6 +127,13 @@
       "when": 1797807156741,
       "tag": "0017_web_push",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797817486656,
+      "tag": "0018_appointment_reminders",
+      "breakpoints": true
     }
   ]
 }

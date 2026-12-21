@@ -63,6 +63,30 @@ export async function enablePanelPush() {
   return true
 }
 
+let pendingPermission: Promise<NotificationPermission> | null = null
+
+/**
+ * Pede a permissão de avisos já no toque em "Confirmar" (o navegador só
+ * mostra o pedido dentro de um toque). Não espera a resposta: o agendamento
+ * segue e a tela de sucesso inscreve o aparelho se a pessoa permitir.
+ */
+export function askPushPermissionOnConfirm() {
+  if (!webPushSupported() || needsHomeScreen()) return
+  if (Notification.permission !== "default") return
+  pendingPermission = Notification.requestPermission()
+}
+
+/** Resposta do pedido feito ao confirmar (ou a permissão atual). */
+export async function currentPushPermission(): Promise<NotificationPermission> {
+  if (!webPushSupported()) return "denied"
+  if (pendingPermission) {
+    const answer = await pendingPermission
+    pendingPermission = null
+    return answer
+  }
+  return Notification.permission
+}
+
 /** Link público: cliente identificado pelo celular. */
 export async function enableCustomerPush(
   slug: string,
