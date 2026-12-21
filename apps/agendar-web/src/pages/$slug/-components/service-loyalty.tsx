@@ -70,29 +70,29 @@ export function ServiceLoyaltyCard({
     ? `Junte ${stamps} e ganhe 1 ${program.serviceRewardName} grátis`
     : `${required} pontos = 1 ${program.serviceRewardName} grátis`
   const earnedText = isReward
-    ? `Brinde conquistado! Seu próximo ${program.serviceRewardName} sai grátis.`
-    : `Brinde conquistado! 1 ${program.serviceRewardName} grátis para usar.`
+    ? `🎁 Seu próximo ${program.serviceRewardName} sai grátis!`
+    : `🎁 1 ${program.serviceRewardName} grátis para usar!`
 
   return (
-    <div className="space-y-1.5 rounded-lg border border-green-600/30 bg-green-600/5 px-2.5 py-2 text-sm">
-      <p className="flex items-center gap-1.5 font-semibold leading-tight text-green-700">
-        <Gift className="size-4 shrink-0" />
-        {title}
+    <div className="min-w-0 space-y-1 rounded-lg border border-green-600/30 bg-green-600/5 px-2 py-1.5 text-xs">
+      <p className="flex min-w-0 items-center gap-1 text-[11px] font-semibold leading-tight text-green-700">
+        <Gift className="size-3 shrink-0" />
+        <span className="truncate">{title}</span>
       </p>
       {points !== null && rule && stamps <= 15 && (
-        <div className="flex flex-wrap items-center gap-1" aria-hidden>
+        <div className="flex flex-wrap items-center gap-0.5" aria-hidden>
           {Array.from({ length: stamps }, (_, n) => (
             <span
               key={n}
               className={cn(
-                "size-3.5 rounded-full border-[1.5px] border-green-600",
+                "size-3 rounded-full border-[1.5px] border-green-600",
                 n < marked && "bg-green-600"
               )}
             />
           ))}
           <span
             className={cn(
-              "flex size-[18px] items-center justify-center rounded-full border-[1.5px] border-green-600",
+              "flex size-4 items-center justify-center rounded-full border-[1.5px] border-green-600",
               earned
                 ? "bg-green-600 text-white"
                 : "border-dashed text-green-600"
@@ -100,7 +100,7 @@ export function ServiceLoyaltyCard({
           >
             <Gift className="size-2.5" />
           </span>
-          <span className="ml-1 text-xs font-semibold text-green-700">
+          <span className="ml-0.5 text-[11px] font-semibold text-green-700">
             {marked}/{stamps}
           </span>
         </div>
@@ -114,11 +114,13 @@ export function ServiceLoyaltyCard({
         </div>
       )}
       {earned && (
-        <p className="text-xs font-bold text-green-700">{earnedText}</p>
+        <p className="truncate text-[11px] font-bold leading-tight text-green-700">
+          {earnedText}
+        </p>
       )}
       {points === null && (
-        <p className="text-xs text-muted-foreground">
-          Agende com seu celular para juntar seus carimbos.
+        <p className="truncate text-[11px] leading-tight text-muted-foreground">
+          Agende com seu celular para juntar carimbos.
         </p>
       )}
     </div>
