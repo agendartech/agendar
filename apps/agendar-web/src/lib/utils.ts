@@ -248,15 +248,6 @@ export function toISODateString(date: Date) {
 // TEMAS E CORES
 // ============================================
 
-export const themeOptions = [
-  { label: "Vermelho", value: "red", color: "#ef4444" },
-  { label: "Verde", value: "green", color: "#22c55e" },
-  { label: "Azul", value: "blue", color: "#3b82f6" },
-  { label: "Roxo", value: "purple", color: "#8b5cf6" },
-  { label: "Amarelo", value: "yellow", color: "#eab308" },
-  { label: "Laranja", value: "orange", color: "#ff6900" },
-]
-
 // Cores que o parceiro pode escolher para identificar um profissional.
 // O valor (hex) é o que a API salva; a lista é validada no backend.
 export const employeeColorOptions = [

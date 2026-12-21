@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ThemeWrapper } from "@/components/theme-wrapper"
 import { getPublicEstablishment } from "@/http/public/get-public-establishment"
 import { SchedulingFromPackage } from "./-components/scheduling-from-package"
 import { SchedulingFromProfessional } from "./-components/scheduling-from-professional"
@@ -39,7 +38,7 @@ function RouteComponent() {
   if (!establishment) return
 
   return (
-    <ThemeWrapper theme={establishment.theme}>
+    <div>
       {serviceId && (
         <SchedulingFromService
           serviceId={serviceId}
@@ -61,6 +60,6 @@ function RouteComponent() {
           establishment={establishment}
         />
       )}
-    </ThemeWrapper>
+    </div>
   )
 }

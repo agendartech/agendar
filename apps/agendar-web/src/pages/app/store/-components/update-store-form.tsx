@@ -17,18 +17,11 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { maskPhone } from "@/lib/masks"
 import { uploadImage } from "@/lib/upload-image"
-import { slugify, themeOptions } from "@/lib/utils"
+import { slugify } from "@/lib/utils"
 import {
   type Establishment,
   updateEstablishmentSchema,
@@ -242,37 +235,6 @@ export function UpdateStoreForm({
                   </Button>
                 </div>
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="theme"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tema</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione uma cor" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {themeOptions.map(option => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-4 h-4 rounded-full"
-                          style={{ backgroundColor: option.color }}
-                        />
-                        <span>{option.label}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <FormMessage />
             </FormItem>
           )}
