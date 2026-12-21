@@ -38,7 +38,6 @@ import { cn } from "@/lib/utils"
 import { SHOW_ALL } from "../-components/appointments-filters"
 import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
 import { CancelDialog } from "../-components/cancel-dialog"
-import { CheckinDialog } from "../-components/checkin-dialog"
 import { TabDialog } from "../-components/tab-dialog"
 
 const LIVE_REFRESH_MS = 10_000
@@ -597,13 +596,6 @@ function AppointmentCard({
         {appointment.status === "scheduled" && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <TabDialog data={appointment} onSuccess={onChange} />
-            <CheckinDialog
-              data={appointment}
-              onSuccess={() => {
-                toast.success("Check-out realizado com sucesso!")
-                onChange()
-              }}
-            />
             {phone && (
               <Button variant="outline" size="sm" asChild>
                 <a

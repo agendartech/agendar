@@ -52,9 +52,9 @@ function reaisToCents(reais: string) {
 }
 
 /**
- * Valor de um item da comanda em reais ("50.00"), o mesmo que o check-out
- * individual envia: a agenda devolve servicePrice e o preço do pacote em
- * reais, e é assim que paymentAmount fica gravado.
+ * Valor de um item da comanda em reais ("50.00"): a agenda devolve
+ * servicePrice e o preço do pacote em reais, e é assim que paymentAmount fica
+ * gravado.
  */
 function itemAmount(appointment: Appointment) {
   const pkg = appointment.package
