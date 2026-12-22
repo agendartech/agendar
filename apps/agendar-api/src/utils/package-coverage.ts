@@ -144,6 +144,7 @@ export async function getPendingPackages(
       id: row.id,
       servicePackageId: row.servicePackageId,
       booked: taken > 0,
+      remainingSessions: row.remainingSessions,
       free: row.remainingSessions - taken,
       serviceIds: items
         .filter(item => item.packageId === row.servicePackageId)

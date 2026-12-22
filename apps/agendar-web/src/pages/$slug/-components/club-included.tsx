@@ -117,12 +117,23 @@ export type PlanBalance =
       limit: number | null
       used: number
       paidUntil: string
+      /** Aguardando o 1º pagamento: valor da mensalidade (centavos). */
+      pendingPrice?: string
     }
-  | { kind: "package"; name: string; remaining: number; total: number }
+  | {
+      kind: "package"
+      name: string
+      remaining: number
+      total: number
+      /** Aguardando pagamento: valor do pacote (centavos). */
+      pendingPrice?: string
+    }
 
 /**
  * Saldo que o cliente ainda tem no serviço: assinatura ativa hoje que cobre o
- * serviço (usada primeiro) ou pacote pago com sessões restantes.
+ * serviço (usada primeiro) ou pacote pago com sessões restantes. Plano
+ * escolhido e ainda não pago também aparece, com o que o cliente terá ao
+ * pagar no primeiro atendimento.
  */
 export function usePlanBalance(slug: string, phone?: string | null) {
   const digits = onlyNumbers(phone ?? "")
@@ -160,6 +171,33 @@ export function usePlanBalance(slug: string, phone?: string | null) {
         total: pkg.total,
       }
     }
+    if (
+      membership?.status === "pending" &&
+      (membership.serviceIds === null ||
+        membership.serviceIds.includes(serviceId))
+    ) {
+      return {
+        kind: "club",
+        name: membership.planName,
+        limit: membership.monthlyLimit,
+        used: 0,
+        paidUntil: "",
+        pendingPrice: membership.price,
+      }
+    }
+    const pending = myPackages?.pending?.find(item =>
+      item.serviceIds.includes(serviceId)
+    )
+    if (pending) {
+      return {
+        kind: "package",
+        name: pending.name,
+        remaining: pending.total,
+        total: pending.total,
+        // Primeira sessão já marcada: o valor sai nela; senão, a cobrar.
+        pendingPrice: pending.price,
+      }
+    }
     return null
   }
 }
@@ -177,8 +215,14 @@ export function PlanBalanceCard({ balance }: { balance: PlanBalance }) {
       ? balance.total - balance.remaining
       : Math.min(balance.used, balance.limit ?? balance.used)
   const remaining = total === null ? null : Math.max(0, total - used)
-  const title =
-    balance.kind === "package"
+  const pending = !!balance.pendingPrice
+  const title = pending
+    ? balance.kind === "package"
+      ? `${balance.name}: ${total} sessões`
+      : total === null
+        ? `${balance.name}: ilimitado no mês`
+        : `${balance.name}: ${total} atendimentos por mês`
+    : balance.kind === "package"
       ? `${balance.name}: restam ${remaining} de ${total}`
       : remaining === null
         ? `${balance.name}: ilimitado`
@@ -201,12 +245,20 @@ export function PlanBalanceCard({ balance }: { balance: PlanBalance }) {
               )}
             />
           ))}
-          <span className="ml-0.5 text-[11px] font-semibold text-primary">
-            {used}/{total} usados
-          </span>
+          {!pending && (
+            <span className="ml-0.5 text-[11px] font-semibold text-primary">
+              {used}/{total} usados
+            </span>
+          )}
         </div>
       )}
-      {balance.kind === "club" && (
+      {pending && balance.pendingPrice && (
+        <p className="text-[11px] leading-tight text-muted-foreground">
+          Ativa ao pagar {formatPriceFromCents(balance.pendingPrice)} no 1º
+          atendimento
+        </p>
+      )}
+      {balance.kind === "club" && !pending && (
         <p className="truncate text-[11px] leading-tight text-muted-foreground">
           Ativa até {format(parseISO(balance.paidUntil), "dd/MM/yyyy")}
         </p>

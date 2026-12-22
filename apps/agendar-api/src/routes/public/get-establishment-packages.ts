@@ -137,6 +137,8 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
                 serviceIds: z.array(z.string()),
                 // Já tem agendamento preso (o valor sai nele).
                 booked: z.boolean(),
+                // Sessões que o cliente terá ao pagar.
+                total: z.number(),
               })
             ),
           }),
@@ -198,6 +200,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
                   price: reaisToCents(info.price),
                   serviceIds: pkg.serviceIds,
                   booked: pkg.booked,
+                  total: pkg.remainingSessions,
                 },
               ]
             : []
