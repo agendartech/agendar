@@ -90,8 +90,8 @@ export function ClubIncludedBadge({
       >
         <Icon className="size-3 shrink-0" />
         {kind.first === "package"
-          ? `${kind.name}: ${formatPriceFromCents(kind.price)} no salão`
-          : `1ª mensalidade: ${formatPriceFromCents(kind.price)} no salão`}
+          ? `Pacote: ${formatPriceFromCents(kind.price)} no salão`
+          : `Assinatura: 1ª mensalidade ${formatPriceFromCents(kind.price)} no salão`}
       </span>
     )
   }
@@ -220,48 +220,50 @@ export function PlanBalanceCard({ balance }: { balance: PlanBalance }) {
     ? balance.kind === "package"
       ? `${balance.name}: ${total} sessões`
       : total === null
-        ? `${balance.name}: ilimitado no mês`
-        : `${balance.name}: ${total} atendimentos por mês`
+        ? `${balance.name}: ilimitado`
+        : `${balance.name}: ${total} por mês`
     : balance.kind === "package"
       ? `${balance.name}: restam ${remaining} de ${total}`
       : remaining === null
         ? `${balance.name}: ilimitado`
         : `${balance.name}: restam ${remaining} de ${total} no mês`
+  const note = pending
+    ? "Ativa no 1º pagamento"
+    : balance.kind === "club"
+      ? `Até ${format(parseISO(balance.paidUntil), "dd/MM/yy")}`
+      : null
+  const showDots = total !== null && total <= 15
 
   return (
     <div className="min-w-0 space-y-1 rounded-lg border border-primary/30 bg-primary/5 px-2 py-1.5 text-xs">
       <p className="flex min-w-0 items-start gap-1 text-[11px] font-semibold leading-tight text-primary">
         <Icon className="mt-px size-3 shrink-0" />
-        <span className="min-w-0 break-words">{title}</span>
+        <span className="line-clamp-2 min-w-0 break-words">{title}</span>
       </p>
-      {total !== null && total <= 15 && (
-        <div className="flex flex-wrap items-center gap-0.5" aria-hidden>
+      {showDots ? (
+        <div className="flex flex-wrap items-center gap-x-0.5 gap-y-1">
           {Array.from({ length: total }, (_, n) => (
             <span
               key={n}
+              aria-hidden
               className={cn(
                 "size-3 rounded-full border-[1.5px] border-primary",
                 n < used && "bg-primary"
               )}
             />
           ))}
-          {!pending && (
-            <span className="ml-0.5 text-[11px] font-semibold text-primary">
-              {used}/{total} usados
+          {note && (
+            <span className="ml-1 text-[11px] leading-tight text-muted-foreground">
+              {note}
             </span>
           )}
         </div>
-      )}
-      {pending && balance.pendingPrice && (
-        <p className="text-[11px] leading-tight text-muted-foreground">
-          Ativa ao pagar {formatPriceFromCents(balance.pendingPrice)} no 1º
-          atendimento
-        </p>
-      )}
-      {balance.kind === "club" && !pending && (
-        <p className="truncate text-[11px] leading-tight text-muted-foreground">
-          Ativa até {format(parseISO(balance.paidUntil), "dd/MM/yyyy")}
-        </p>
+      ) : (
+        note && (
+          <p className="truncate text-[11px] leading-tight text-muted-foreground">
+            {note}
+          </p>
+        )
       )}
     </div>
   )
