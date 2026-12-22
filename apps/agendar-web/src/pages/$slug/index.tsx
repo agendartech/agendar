@@ -29,6 +29,7 @@ import { EstablishmentHeroBanner } from "./-components/establishment-hero-banner
 import { EstablishmentPackagesList } from "./-components/establishment-package-list"
 import { EstablishmentProductsList } from "./-components/establishment-products-list"
 import { EstablishmentProfessionalsList } from "./-components/establishment-professionals-list"
+import { useClubIncluded } from "./-components/club-included"
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
 
@@ -96,6 +97,8 @@ function RouteComponent() {
     queryKey: ["public", "loyalties", slug, savedCustomer?.phone ?? ""],
     queryFn: () => getPublicLoyalties(slug, savedCustomer?.phone),
   })
+
+  const isIncludedInClub = useClubIncluded(slug, savedCustomer?.phone)
 
   const { data: products } = useQuery({
     queryKey: ["public", "products", slug],
@@ -333,6 +336,7 @@ function RouteComponent() {
                 <EstablishmentServicesList
                   services={services ?? []}
                   loyalties={loyalties ?? []}
+                  isIncludedInClub={isIncludedInClub}
                 />
               )}
               {activeTab === "professionals" && (

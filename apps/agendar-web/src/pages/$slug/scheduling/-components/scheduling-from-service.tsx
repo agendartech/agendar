@@ -20,6 +20,7 @@ import {
   useRememberedCustomer,
 } from "@/lib/customer-session"
 import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import { ClubIncludedBadge, useClubIncluded } from "../../-components/club-included"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { askPushPermissionOnConfirm } from "@/lib/web-push"
 import { BookingPrice } from "../../-components/service-loyalty"
@@ -67,6 +68,10 @@ export function SchedulingFromService({
 
   // Login automático: cliente lembrado neste aparelho pula "Seus dados".
   const remembered = useRememberedCustomer(slug)
+  const isIncludedInClub = useClubIncluded(
+    slug,
+    customerData?.phoneNumber ?? remembered.customer?.data.phoneNumber
+  )
 
   function chooseTime(time: string | null) {
     setSelectedTime(time)
@@ -241,9 +246,18 @@ export function SchedulingFromService({
           {service && (
             <div className="text-center space-y-1">
               <h3 className="font-medium text-base">{service.name}</h3>
-              <span className="font-semibold text-primary">
-                {formatPriceFromCents(service.price)}
-              </span>
+              {isIncludedInClub(service.id) ? (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-sm text-muted-foreground line-through">
+                    {formatPriceFromCents(service.price)}
+                  </span>
+                  <ClubIncludedBadge />
+                </div>
+              ) : (
+                <span className="font-semibold text-primary">
+                  {formatPriceFromCents(service.price)}
+                </span>
+              )}
             </div>
           )}
 
