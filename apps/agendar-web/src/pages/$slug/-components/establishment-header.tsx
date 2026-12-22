@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
 import { useSavedCustomer } from "@/lib/customer-session"
@@ -40,6 +41,12 @@ export function EstablishmentHeader({
           <span className="text-sm text-muted-foreground">
             {establishment.slug}
           </span>
+          {experienceLabel(establishment.experienceTime) && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock className="size-3.5" />
+              {experienceLabel(establishment.experienceTime)}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
@@ -66,4 +73,14 @@ export function EstablishmentHeader({
       </div>
     </div>
   )
+}
+
+/** "10" vira "10 anos de experiência"; texto livre aparece como está. */
+function experienceLabel(value: string | null | undefined) {
+  const text = value?.trim()
+  if (!text || text === "0") return null
+  if (/^\d+$/.test(text)) {
+    return `${text} ${text === "1" ? "ano" : "anos"} de experiência`
+  }
+  return /experi/i.test(text) ? text : `${text} de experiência`
 }

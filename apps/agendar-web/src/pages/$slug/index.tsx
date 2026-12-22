@@ -1,14 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import {
-  CheckCircle,
-  Clock,
-  Loader2,
-  MapPin,
-  Phone,
-  TriangleAlert,
-  Users,
-} from "lucide-react"
+import { Loader2, MapPin, Phone, TriangleAlert } from "lucide-react"
 import React from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,6 +14,7 @@ import { getPublicProducts } from "@/http/public/products"
 import { useSavedCustomer } from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
+import { useClubIncluded } from "./-components/club-included"
 import { EstablishmentClubList } from "./-components/establishment-club-list"
 import { EstablishmentFooter } from "./-components/establishment-footer"
 import { EstablishmentHeader } from "./-components/establishment-header"
@@ -29,7 +22,6 @@ import { EstablishmentHeroBanner } from "./-components/establishment-hero-banner
 import { EstablishmentPackagesList } from "./-components/establishment-package-list"
 import { EstablishmentProductsList } from "./-components/establishment-products-list"
 import { EstablishmentProfessionalsList } from "./-components/establishment-professionals-list"
-import { useClubIncluded } from "./-components/club-included"
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
 
@@ -213,40 +205,6 @@ function RouteComponent() {
                   </CardContent>
                 </Card>
               )}
-
-              <Card className="mt-4 gap-2 md:mr-6">
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-2 sm:gap-6">
-                    <div className="flex flex-col items-center text-center">
-                      <CheckCircle className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.servicesPerformed ?? "—"}
-                      </span>
-                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
-                        Serviços Realizados
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center text-center">
-                      <Users className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.activeCustomers ?? "—"}
-                      </span>
-                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
-                        Clientes Ativos
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center text-center">
-                      <Clock className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.experienceTime ?? "—"}
-                      </span>
-                      <span className="text-xs sm:text-sm leading-tight text-muted-foreground">
-                        Anos de Experiência
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
 
               <div
                 id="tabs"
