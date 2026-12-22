@@ -1,9 +1,9 @@
-import { Clock, MapPin } from "lucide-react"
+import { Clock } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
 import { convertUTCToLocalTime } from "@/lib/utils"
+import { LocationCard } from "./location-card"
 
 export function EstablishmentSidebar({
   establishment,
@@ -12,26 +12,11 @@ export function EstablishmentSidebar({
 }) {
   return (
     <div className="w-full lg:w-96 p-4 sm:p-6 space-y-4 sm:space-y-6 lg:border-l border-border">
-      <Card className="p-4 bg-card border-border hidden lg:block">
-        <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-muted-foreground" />
-          <h4 className="font-semibold text-card-foreground">Localização</h4>
-        </div>
-        <p className="text-sm text-muted-foreground text-balance">
-          {establishment.address}
-        </p>
-        {establishment.googleMapsLink && (
-          <Button size="sm" variant="outline" asChild>
-            <a
-              href={establishment.googleMapsLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Ver no Mapa
-            </a>
-          </Button>
-        )}
-      </Card>
+      <LocationCard
+        address={establishment.address}
+        googleMapsLink={establishment.googleMapsLink}
+        className="hidden lg:flex"
+      />
 
       <BusinessHours availabilities={establishment.availabilities} />
     </div>
