@@ -11,6 +11,7 @@ import {
 import type { paymentTypeValues } from "@/db/schema/payment-type"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { getClubCoverage } from "@/routes/club/coverage"
+import type { DbTransaction } from "@/utils/appointment-conflicts"
 import { getOpenPackages } from "@/utils/package-coverage"
 
 /**
@@ -133,50 +134,73 @@ export async function payPackagePurchase(input: {
       periodEnd: input.date,
     })
 
-    // Agendamentos que o cliente já marcou (preço normal) dos serviços do
-    // pacote passam a sair do saldo dele.
-    const [open] = (await getOpenPackages(tx, purchase.customerId)).filter(
-      pkg => pkg.id === purchase.id
-    )
-    if (!open) return { linked: 0 }
-    const scheduled = await tx
-      .select({
-        id: appointments.id,
-        serviceId: appointments.serviceId,
-        date: appointments.date,
-      })
-      .from(appointments)
-      .where(
-        and(
-          eq(appointments.customerId, purchase.customerId),
-          eq(appointments.establishmentId, input.establishmentId),
-          eq(appointments.status, "scheduled"),
-          isNull(appointments.customerServicePackageId)
-        )
-      )
-      .orderBy(asc(appointments.startTime))
-    let free = open.free
-    let linked = 0
-    for (const appointment of scheduled) {
-      if (free === 0) break
-      if (!open.serviceIds.includes(appointment.serviceId)) continue
-      const club = await getClubCoverage(tx, {
-        establishmentId: input.establishmentId,
-        customerId: purchase.customerId,
-        day: appointment.date,
-      })
-      const clubCovers =
-        !!club?.covered &&
-        (club.serviceIds === null ||
-          club.serviceIds.includes(appointment.serviceId))
-      if (clubCovers) continue
-      await tx
-        .update(appointments)
-        .set({ customerServicePackageId: purchase.id })
-        .where(eq(appointments.id, appointment.id))
-      free--
-      linked++
-    }
+    const linked = await linkScheduledToPackage(tx, {
+      establishmentId: input.establishmentId,
+      customerId: purchase.customerId,
+      purchaseId: purchase.id,
+    })
     return { linked }
   })
+}
+
+/**
+ * Pacote que acabou de ser pago: agendamentos que o cliente já marcou (preço
+ * normal) dos serviços do pacote passam a sair do saldo dele, até acabar o
+ * saldo. Serviço que a assinatura cobre fica com a assinatura.
+ */
+export async function linkScheduledToPackage(
+  tx: DbTransaction,
+  input: {
+    establishmentId: string
+    customerId: string
+    purchaseId: string
+    // Dia da comanda que está fechando: os agendamentos dele já vieram com
+    // forma de pagamento e valor, então não mudam de pacote no meio.
+    skipDate?: string
+  }
+) {
+  const [open] = (await getOpenPackages(tx, input.customerId)).filter(
+    pkg => pkg.id === input.purchaseId
+  )
+  if (!open) return 0
+  const scheduled = await tx
+    .select({
+      id: appointments.id,
+      serviceId: appointments.serviceId,
+      date: appointments.date,
+    })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.customerId, input.customerId),
+        eq(appointments.establishmentId, input.establishmentId),
+        eq(appointments.status, "scheduled"),
+        isNull(appointments.customerServicePackageId)
+      )
+    )
+    .orderBy(asc(appointments.startTime))
+  let free = open.free
+  let linked = 0
+  for (const appointment of scheduled) {
+    if (free === 0) break
+    if (!open.serviceIds.includes(appointment.serviceId)) continue
+    if (appointment.date === input.skipDate) continue
+    const club = await getClubCoverage(tx, {
+      establishmentId: input.establishmentId,
+      customerId: input.customerId,
+      day: appointment.date,
+    })
+    const clubCovers =
+      !!club?.covered &&
+      (club.serviceIds === null ||
+        club.serviceIds.includes(appointment.serviceId))
+    if (clubCovers) continue
+    await tx
+      .update(appointments)
+      .set({ customerServicePackageId: input.purchaseId })
+      .where(eq(appointments.id, appointment.id))
+    free--
+    linked++
+  }
+  return linked
 }

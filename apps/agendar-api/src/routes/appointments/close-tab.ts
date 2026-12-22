@@ -3,12 +3,14 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { productSales } from "@/db/schema"
+import { appointments, productSales } from "@/db/schema"
 import { paymentTypeValues } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { completeOrUpdateAppointment } from "@/routes/appointments/update-appointment-status"
+import { findPendingMembership, registerClubPayment } from "@/routes/club"
+import { getClubCoverage } from "@/routes/club/coverage"
 import { sellProducts } from "@/routes/products/sell-products"
 
 /**
@@ -76,6 +78,45 @@ export async function closeTab(app: FastifyInstance) {
         }
 
         await db.transaction(async tx => {
+          // Assinatura aguardando o primeiro pagamento: a comanda cobra a
+          // mensalidade (com a forma de pagamento da comanda) e ativa a
+          // assinatura antes de concluir os serviços cobertos por ela.
+          if (items.some(item => item.paymentType === "subscription")) {
+            const [first] = await tx
+              .select({
+                customerId: appointments.customerId,
+                date: appointments.date,
+              })
+              .from(appointments)
+              .where(
+                and(
+                  eq(appointments.id, items[0].appointmentId),
+                  eq(appointments.establishmentId, establishmentId)
+                )
+              )
+            if (first) {
+              const active = await getClubCoverage(tx, {
+                establishmentId,
+                customerId: first.customerId,
+                day: first.date,
+              })
+              const pending = active
+                ? null
+                : await findPendingMembership(tx, {
+                    establishmentId,
+                    customerId: first.customerId,
+                  })
+              if (pending) {
+                await registerClubPayment(tx, {
+                  establishmentId,
+                  membershipId: pending.id,
+                  paymentType: productPaymentType,
+                  date: first.date,
+                })
+              }
+            }
+          }
+
           let customerId: string | null = null
           let saleDate: string | undefined
           for (const item of items) {

@@ -237,10 +237,13 @@ function Home() {
         {(isEmployee
           ? employeeShortcuts({ role, employee })
           : PARTNER_SHORTCUTS.filter(
-              // Pacotes desligados em Minha loja: o atalho some.
+              // Pacotes ou assinatura desligados em Minha loja: o atalho
+              // some.
               item =>
-                item.to !== "/app/packages" ||
-                establishment?.packagesEnabled !== false
+                (item.to !== "/app/packages" ||
+                  establishment?.packagesEnabled !== false) &&
+                (item.to !== "/app/club" ||
+                  establishment?.clubEnabled !== false)
             )
         ).map(item => (
           <ShortcutCard key={item.to} {...item} />

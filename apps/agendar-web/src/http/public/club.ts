@@ -15,6 +15,8 @@ export interface PublicClubMembership {
   status: "pending" | "active" | "canceled"
   paidUntil: string | null
   planName: string
+  /** Mensalidade em centavos. */
+  price: string
   /** Atendimentos por mês; null = ilimitado. */
   monthlyLimit: number | null
   /** Uso no mês atual (só com a assinatura ativa hoje). */
@@ -49,8 +51,17 @@ export async function subscribeToClub(
 export interface MyPackages {
   /** Serviços com saldo em pacotes já pagos. */
   serviceIds: string[]
-  /** Pacotes comprados que aguardam o pagamento no salão. */
-  pending: { packageId: string; name: string }[]
+  /**
+   * Pacotes comprados que aguardam o pagamento no salão. `price` em
+   * centavos; `booked`: já tem agendamento em que o valor será cobrado.
+   */
+  pending: {
+    packageId: string
+    name: string
+    price: string
+    serviceIds: string[]
+    booked: boolean
+  }[]
 }
 
 export async function getMyPackages(slug: string, phone: string) {

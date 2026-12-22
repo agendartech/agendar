@@ -21,6 +21,7 @@ import { requireActiveSubscription } from "@/middlewares/require-active-subscrip
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { getClubCoverage } from "@/routes/club/coverage"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
+import { linkScheduledToPackage } from "@/utils/package-purchase"
 
 export async function updateAppointmentStatus(app: FastifyInstance) {
   await app.register(async app => {
@@ -173,7 +174,12 @@ export async function completeOrUpdateAppointment(
       tx,
       appointment.customerServicePackageId,
       appointment.serviceId,
-      appointment.id
+      appointment.id,
+      {
+        establishmentId: appointment.establishmentId,
+        customerId: appointment.customerId,
+        skipDate: appointment.date,
+      }
     )
   }
 
@@ -317,7 +323,8 @@ async function handlePackageUsageOnCompletion(
   tx: DbTransaction,
   packageId: string,
   serviceId: string,
-  appointmentId: string
+  appointmentId: string,
+  owner: { establishmentId: string; customerId: string; skipDate: string }
 ): Promise<void> {
   // Registra o uso do pacote neste agendamento
   await tx.insert(customerServicePackageUsages).values({
@@ -331,6 +338,7 @@ async function handlePackageUsageOnCompletion(
   const [packageData] = await tx
     .select({
       remainingSessions: customerServicePackages.remainingSessions,
+      paid: customerServicePackages.paid,
     })
     .from(customerServicePackages)
     .where(eq(customerServicePackages.id, packageId))
@@ -347,6 +355,13 @@ async function handlePackageUsageOnCompletion(
       paid: true,
     })
     .where(eq(customerServicePackages.id, packageId))
+
+  // Primeira sessão de um pacote comprado e ainda não pago: a comanda cobrou
+  // o pacote agora. Os outros agendamentos já marcados dos serviços dele
+  // passam a sair do saldo.
+  if (!packageData.paid) {
+    await linkScheduledToPackage(tx, { ...owner, purchaseId: packageId })
+  }
 }
 
 /**

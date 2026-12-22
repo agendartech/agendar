@@ -19,6 +19,7 @@ export const establishmentSchema = z.object({
   customerSignupMode: z.enum(["simple", "full"]),
   /** Pacotes de serviços ligados (painel e link). */
   packagesEnabled: z.boolean(),
+  clubEnabled: z.boolean(),
 })
 
 export const updateEstablishmentSchema = establishmentSchema.partial().extend({

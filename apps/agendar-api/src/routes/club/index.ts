@@ -337,53 +337,14 @@ export async function clubRoutes(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const { paymentType, date } = request.body
-        const paidUntil = await db.transaction(async tx => {
-          const [membership] = await tx
-            .select({
-              id: clubMemberships.id,
-              status: clubMemberships.status,
-              paidUntil: clubMemberships.paidUntil,
-              customerId: clubMemberships.customerId,
-              planName: clubPlans.name,
-              price: clubPlans.price,
-            })
-            .from(clubMemberships)
-            .innerJoin(clubPlans, eq(clubMemberships.planId, clubPlans.id))
-            .where(
-              and(
-                eq(clubMemberships.id, request.params.id),
-                eq(clubMemberships.establishmentId, establishmentId)
-              )
-            )
-            .for("update")
-          if (!membership)
-            throw new BadRequestError("Assinatura não encontrada")
-          if (membership.status === "canceled") {
-            throw new BadRequestError("Assinatura cancelada")
-          }
-          const stillValid =
-            membership.paidUntil !== null && membership.paidUntil >= date
-          const periodStart = stillValid
-            ? addDays(membership.paidUntil as string, 1)
-            : date
-          const periodEnd = addDays(addMonth(periodStart), -1)
-          await tx.insert(clubPayments).values({
+        const paidUntil = await db.transaction(tx =>
+          registerClubPayment(tx, {
             establishmentId,
-            membershipId: membership.id,
-            customerId: membership.customerId,
-            planName: membership.planName,
-            amount: membership.price,
+            membershipId: request.params.id,
             paymentType,
-            paidAt: date,
-            periodStart,
-            periodEnd,
+            date,
           })
-          await tx
-            .update(clubMemberships)
-            .set({ status: "active", paidUntil: periodEnd })
-            .where(eq(clubMemberships.id, membership.id))
-          return periodEnd
-        })
+        )
         return reply.send({ paidUntil })
       }
     )
@@ -440,12 +401,27 @@ export async function clubRoutes(app: FastifyInstance) {
                   covered: z.boolean(),
                 })
                 .nullable(),
+              // Assinatura aguardando o primeiro pagamento: a comanda cobra
+              // a mensalidade no primeiro serviço do plano e ela é ativada.
+              pending: z
+                .object({
+                  planName: z.string(),
+                  // Centavos.
+                  price: z.string(),
+                  monthlyLimit: z.number().nullable(),
+                  serviceIds: z.array(z.string().uuid()).nullable(),
+                })
+                .nullable(),
             }),
           },
         },
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
+        const pending = await findPendingMembership(db, {
+          establishmentId,
+          customerId: request.query.customerId,
+        })
         const coverage = await getClubCoverage(db, {
           establishmentId,
           customerId: request.query.customerId,
@@ -459,6 +435,12 @@ export async function clubRoutes(app: FastifyInstance) {
             serviceIds: coverage.serviceIds,
             usedThisMonth: coverage.usedThisMonth,
             covered: coverage.covered,
+          },
+          pending: pending && {
+            planName: pending.planName,
+            price: reaisToCents(pending.price),
+            monthlyLimit: pending.monthlyLimit,
+            serviceIds: pending.serviceIds,
           },
         })
       }
@@ -560,4 +542,103 @@ export async function createMembership(input: {
     .values({ ...input, status: "pending" })
     .returning({ id: clubMemberships.id })
   return membership.id
+}
+
+/**
+ * Registra uma mensalidade: ativa a assinatura e empurra o "pago até" um
+ * mês, a partir do vencimento atual (se ainda em dia) ou da data paga. Usado
+ * pelo painel e pela comanda (primeira mensalidade cobrada no atendimento).
+ */
+export async function registerClubPayment(
+  tx: DbTransaction,
+  input: {
+    establishmentId: string
+    membershipId: string
+    paymentType: Exclude<
+      (typeof paymentTypeValues)[number],
+      "package" | "loyalty" | "subscription"
+    >
+    date: string
+  }
+) {
+  const { establishmentId, paymentType, date } = input
+  const [membership] = await tx
+    .select({
+      id: clubMemberships.id,
+      status: clubMemberships.status,
+      paidUntil: clubMemberships.paidUntil,
+      customerId: clubMemberships.customerId,
+      planName: clubPlans.name,
+      price: clubPlans.price,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubPlans, eq(clubMemberships.planId, clubPlans.id))
+    .where(
+      and(
+        eq(clubMemberships.id, input.membershipId),
+        eq(clubMemberships.establishmentId, establishmentId)
+      )
+    )
+    .for("update")
+  if (!membership) throw new BadRequestError("Assinatura não encontrada")
+  if (membership.status === "canceled") {
+    throw new BadRequestError("Assinatura cancelada")
+  }
+  const stillValid =
+    membership.paidUntil !== null && membership.paidUntil >= date
+  const periodStart = stillValid
+    ? addDays(membership.paidUntil as string, 1)
+    : date
+  const periodEnd = addDays(addMonth(periodStart), -1)
+  await tx.insert(clubPayments).values({
+    establishmentId,
+    membershipId: membership.id,
+    customerId: membership.customerId,
+    planName: membership.planName,
+    amount: membership.price,
+    paymentType,
+    paidAt: date,
+    periodStart,
+    periodEnd,
+  })
+  await tx
+    .update(clubMemberships)
+    .set({ status: "active", paidUntil: periodEnd })
+    .where(eq(clubMemberships.id, membership.id))
+  return periodEnd
+}
+
+/** Assinatura aguardando o primeiro pagamento, com o plano. */
+export async function findPendingMembership(
+  executor: typeof db | DbTransaction,
+  input: { establishmentId: string; customerId: string }
+) {
+  const [membership] = await executor
+    .select({
+      id: clubMemberships.id,
+      planId: clubPlans.id,
+      planName: clubPlans.name,
+      price: clubPlans.price,
+      monthlyLimit: clubPlans.monthlyLimit,
+    })
+    .from(clubMemberships)
+    .innerJoin(clubPlans, eq(clubMemberships.planId, clubPlans.id))
+    .where(
+      and(
+        eq(clubMemberships.establishmentId, input.establishmentId),
+        eq(clubMemberships.customerId, input.customerId),
+        eq(clubMemberships.status, "pending")
+      )
+    )
+    .limit(1)
+  if (!membership) return null
+  const planServices = await executor
+    .select({ serviceId: clubPlanServices.serviceId })
+    .from(clubPlanServices)
+    .where(eq(clubPlanServices.planId, membership.planId))
+  return {
+    ...membership,
+    serviceIds:
+      planServices.length > 0 ? planServices.map(row => row.serviceId) : null,
+  }
 }

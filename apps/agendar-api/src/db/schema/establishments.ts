@@ -29,7 +29,7 @@ export const establishments = pgTable("establishments", {
   clubEnabled: boolean("club_enabled").default(false).notNull(),
   // Pacotes de serviços: desligado, somem do painel e do link (os pacotes e
   // o saldo de quem já comprou continuam guardados).
-  packagesEnabled: boolean("packages_enabled").default(true).notNull(),
+  packagesEnabled: boolean("packages_enabled").default(false).notNull(),
   // Cadastro de clientes: "simple" (nome, telefone e nascimento) ou "full".
   customerSignupMode: text("customer_signup_mode", {
     enum: ["simple", "full"],

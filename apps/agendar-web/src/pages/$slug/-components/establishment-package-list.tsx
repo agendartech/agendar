@@ -22,9 +22,9 @@ import { maskPhone } from "@/lib/masks"
 import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 
 /**
- * Pacotes no link público, no mesmo fluxo da assinatura: o cliente compra com
- * nome e celular, o pacote fica aguardando o pagamento no salão e, depois de
- * pago, todas as sessões são agendadas pela lista de serviços normal.
+ * Pacotes no link público, no mesmo fluxo da assinatura: o cliente escolhe com
+ * nome e celular e agenda pela lista de serviços normal. A comanda do primeiro
+ * atendimento cobra o pacote; os próximos saem do saldo.
  */
 export function EstablishmentPackagesList({
   packages,
@@ -61,8 +61,8 @@ export function EstablishmentPackagesList({
           Pacotes de serviços
         </h3>
         <p className="text-sm text-muted-foreground">
-          Compre aqui e pague no salão. Depois do pagamento, é só agendar os
-          serviços normalmente: eles saem do saldo do pacote.
+          Escolha o pacote e agende o primeiro serviço normalmente. O valor do
+          pacote é pago no salão nesse atendimento e os próximos saem do saldo.
         </p>
       </div>
 
@@ -72,7 +72,8 @@ export function EstablishmentPackagesList({
             {mine.pending.map(item => item.name).join(", ")}
           </p>
           <p className="text-muted-foreground">
-            Aguardando o pagamento no salão para ativar.
+            Agende os serviços normalmente. O valor do pacote é pago no salão no
+            primeiro atendimento.
           </p>
         </div>
       )}
@@ -167,7 +168,7 @@ function PackageItem({
       </div>
       <div className="flex items-center justify-end gap-4 w-full sm:w-auto">
         <Button className="w-full sm:w-auto" disabled={pending} onClick={onBuy}>
-          {pending ? "Aguardando pagamento" : "Comprar"}
+          {pending ? "Pacote escolhido" : "Escolher pacote"}
         </Button>
       </div>
     </div>
@@ -200,7 +201,9 @@ function BuyDialog({
     onSuccess: () => {
       saveCustomer(slug, { phone: digits, name })
       queryClient.invalidateQueries({ queryKey: ["public", "packages", "me"] })
-      toast.success("Pacote reservado! Pague no salão para ativar.")
+      toast.success(
+        "Pacote escolhido! Agende o primeiro serviço e pague no salão."
+      )
       onClose()
     },
     onError: error => toast.error(getErrorMessage(error)),
@@ -210,10 +213,10 @@ function BuyDialog({
     <Dialog open onOpenChange={open => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Comprar {pkg.name}</DialogTitle>
+          <DialogTitle>Escolher {pkg.name}</DialogTitle>
           <DialogDescription>
-            {formatPriceFromCents(pkg.price)}. O pacote é ativado quando você
-            pagar no salão. Depois é só agendar os serviços normalmente.
+            {formatPriceFromCents(pkg.price)}, pago no salão no primeiro
+            atendimento. Depois de escolher, agende os serviços normalmente.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -247,7 +250,7 @@ function BuyDialog({
             onClick={() => buy.mutate()}
           >
             {buy.isPending && <Loader2 className="size-4 animate-spin" />}
-            Confirmar compra
+            Confirmar
           </Button>
         </DialogFooter>
       </DialogContent>

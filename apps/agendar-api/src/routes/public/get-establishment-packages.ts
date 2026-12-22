@@ -1,17 +1,16 @@
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import {
-  customerServicePackages,
   customers,
   establishments,
   packageItems,
   packages,
   services,
 } from "@/db/schema"
-import { getOpenPackages } from "@/utils/package-coverage"
+import { getOpenPackages, getPendingPackages } from "@/utils/package-coverage"
 import { createPackagePurchase } from "@/utils/package-purchase"
 import { reaisToCents } from "@/utils/price"
 
@@ -121,7 +120,15 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
           200: z.object({
             serviceIds: z.array(z.string()),
             pending: z.array(
-              z.object({ packageId: z.string(), name: z.string() })
+              z.object({
+                packageId: z.string(),
+                name: z.string(),
+                // Centavos: cobrado na comanda da primeira sessão.
+                price: z.string(),
+                serviceIds: z.array(z.string()),
+                // Já tem agendamento preso (o valor sai nele).
+                booked: z.boolean(),
+              })
             ),
           }),
         },
@@ -143,24 +150,40 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
       if (!customer) return reply.send({ serviceIds: [], pending: [] })
       const [open, pending] = await Promise.all([
         getOpenPackages(db, customer.id),
-        db
-          .select({ packageId: packages.id, name: packages.name })
-          .from(customerServicePackages)
-          .innerJoin(
-            packages,
-            eq(customerServicePackages.servicePackageId, packages.id)
-          )
-          .where(
-            and(
-              eq(customerServicePackages.customerId, customer.id),
-              eq(customerServicePackages.paid, false),
-              gt(customerServicePackages.remainingSessions, 0)
-            )
-          ),
+        getPendingPackages(db, customer.id),
       ])
+      const names =
+        pending.length > 0
+          ? await db
+              .select({
+                id: packages.id,
+                name: packages.name,
+                price: packages.price,
+              })
+              .from(packages)
+              .where(
+                inArray(
+                  packages.id,
+                  pending.map(pkg => pkg.servicePackageId)
+                )
+              )
+          : []
       return reply.send({
         serviceIds: [...new Set(open.flatMap(pkg => pkg.serviceIds))],
-        pending,
+        pending: pending.flatMap(pkg => {
+          const info = names.find(row => row.id === pkg.servicePackageId)
+          return info
+            ? [
+                {
+                  packageId: info.id,
+                  name: info.name,
+                  price: reaisToCents(info.price),
+                  serviceIds: pkg.serviceIds,
+                  booked: pkg.booked,
+                },
+              ]
+            : []
+        }),
       })
     }
   )

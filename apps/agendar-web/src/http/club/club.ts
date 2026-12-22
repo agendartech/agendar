@@ -101,13 +101,26 @@ export async function cancelClubMember(id: string) {
   await api.post(`/club/members/${id}/cancel`)
 }
 
+export interface ClubPendingMembership {
+  planName: string
+  /** Mensalidade em centavos. */
+  price: string
+  monthlyLimit: number | null
+  serviceIds: string[] | null
+}
+
+/**
+ * Assinatura cobrindo o dia (`coverage`) e, sem ela, a assinatura que
+ * aguarda o primeiro pagamento (`pending`): a comanda cobra a mensalidade no
+ * primeiro serviço do plano e a assinatura é ativada ao fechar.
+ */
 export async function getClubCoverage(params: {
   customerId: string
   date: string
 }) {
-  const response = await api.get<{ coverage: ClubCoverage | null }>(
-    "/club/coverage",
-    { params }
-  )
-  return response.data.coverage
+  const response = await api.get<{
+    coverage: ClubCoverage | null
+    pending: ClubPendingMembership | null
+  }>("/club/coverage", { params })
+  return response.data
 }

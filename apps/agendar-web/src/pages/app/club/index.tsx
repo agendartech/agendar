@@ -109,6 +109,7 @@ function Club() {
           : "Assinaturas desativadas"
       )
       refresh()
+      queryClient.invalidateQueries({ queryKey: ["establishment"] })
     },
     onError: error => toast.error(getErrorMessage(error)),
   })

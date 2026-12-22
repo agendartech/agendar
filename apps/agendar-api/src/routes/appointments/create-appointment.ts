@@ -111,9 +111,10 @@ export async function createAppointment(app: FastifyInstance) {
           })
           if (conflict) return { conflict, appointment: null }
 
-          // Serviço que está num pacote já pago do cliente sai do saldo do
-          // pacote (descontado ao fechar a comanda). Assinatura ativa que
-          // cobre o serviço vem antes do pacote.
+          // Serviço que está num pacote do cliente sai do saldo do pacote
+          // (descontado ao fechar a comanda). Pacote comprado e ainda não
+          // pago também prende: a comanda cobra o pacote na primeira sessão.
+          // Assinatura ativa que cobre o serviço vem antes do pacote.
           const club = await getClubCoverage(tx, {
             establishmentId,
             customerId,

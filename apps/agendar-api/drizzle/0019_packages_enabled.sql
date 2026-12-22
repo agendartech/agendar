@@ -1,1 +1,2 @@
-ALTER TABLE "establishments" ADD COLUMN "packages_enabled" boolean DEFAULT true NOT NULL;
+ALTER TABLE "establishments" ADD COLUMN "packages_enabled" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+UPDATE "establishments" SET "packages_enabled" = true WHERE EXISTS (SELECT 1 FROM "packages" WHERE "packages"."establishment_id" = "establishments"."id");
