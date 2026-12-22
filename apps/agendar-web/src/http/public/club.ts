@@ -68,6 +68,8 @@ export interface MyPackages {
     price: string
     serviceIds: string[]
     booked: boolean
+    /** Sessões que o cliente terá ao pagar. */
+    total: number
   }[]
 }
 
