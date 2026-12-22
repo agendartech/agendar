@@ -37,12 +37,17 @@ interface UpdateEmployeeServicesProps {
   employeeServices: Employee["services"]
   services: Service[]
   employeeId: string
+  /** Chamado depois de salvar (usado no fluxo de cadastro). */
+  onSaved?: () => void
+  submitLabel?: string
 }
 
 export function UpdateEmployeeServices({
   employeeServices,
   services,
   employeeId,
+  onSaved,
+  submitLabel = "Salvar Serviços",
 }: UpdateEmployeeServicesProps) {
   const form = useForm<Inputs>({
     resolver: zodResolver(updateEmployeeServicesFormSchema),
@@ -101,6 +106,7 @@ export function UpdateEmployeeServices({
 
     await mutateAsync(data)
     toast.success("Serviços atualizados com sucesso!")
+    onSaved?.()
   }
 
   return (
@@ -141,7 +147,6 @@ export function UpdateEmployeeServices({
                 onValueChange={(_maskedValue, unmaskedValue) => {
                   setNewCommission(unmaskedValue)
                 }}
-               
               />
             </FormControl>
           </FormItem>
@@ -186,7 +191,6 @@ export function UpdateEmployeeServices({
                       onValueChange={(_maskedValue, unmaskedValue) => {
                         f.onChange(unmaskedValue)
                       }}
-                     
                       invalid={
                         !!form.formState.errors.services?.[index]?.commission
                       }
@@ -228,7 +232,7 @@ export function UpdateEmployeeServices({
         ))}
 
         <Button type="submit" disabled={isPending} className="w-full">
-          Salvar Serviços
+          {submitLabel}
           {isPending && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
         </Button>
       </form>

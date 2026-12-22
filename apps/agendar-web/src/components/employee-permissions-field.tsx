@@ -84,9 +84,14 @@ export function EmployeePermissionsField<T extends FieldValues>({
 export function EmployeePermissionsForm({
   employeeId,
   permissions,
+  onSaved,
+  submitLabel = "Salvar permissões",
 }: {
   employeeId: string
   permissions: string[]
+  /** Chamado depois de salvar (usado no fluxo de cadastro). */
+  onSaved?: () => void
+  submitLabel?: string
 }) {
   const [value, setValue] = useState(permissions)
   const { mutateAsync, isPending } = useUpdateEmployee()
@@ -95,6 +100,7 @@ export function EmployeePermissionsForm({
     try {
       await mutateAsync({ id: employeeId, permissions: value })
       toast.success("Permissões salvas com sucesso!")
+      onSaved?.()
     } catch (error) {
       toast.error(getErrorMessage(error))
     }
@@ -107,7 +113,7 @@ export function EmployeePermissionsForm({
       <p className="text-sm text-muted-foreground">{OWNER_ONLY_TEXT}</p>
       <Button disabled={isPending} onClick={save}>
         {isPending && <Loader2 className="size-4 animate-spin" />}
-        Salvar permissões
+        {submitLabel}
       </Button>
     </div>
   )

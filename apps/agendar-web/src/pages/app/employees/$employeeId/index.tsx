@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
 import { useQueryState } from "nuqs"
 import { EmployeePermissionsForm } from "@/components/employee-permissions-field"
@@ -20,9 +20,23 @@ export const Route = createFileRoute("/app/employees/$employeeId/")({
 function Employee() {
   const { employeeId } = Route.useParams()
 
+  const navigate = useNavigate()
   const [tab, setTab] = useQueryState("tab", {
     defaultValue: "geral",
   })
+  // Fluxo de cadastro: depois de criar o profissional, passa por
+  // Serviços e em seguida Permissões.
+  const [cadastro] = useQueryState("cadastro")
+  const isOnboarding = cadastro === "1"
+
+  function goToPermissions() {
+    setTab("permissions")
+    window.scrollTo({ top: 0 })
+  }
+
+  function finishOnboarding() {
+    navigate({ to: "/app/employees" })
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ["employee", employeeId],
@@ -88,10 +102,22 @@ function Employee() {
             </p>
           </div>
 
+          {isOnboarding && (
+            <OnboardingStep
+              step={2}
+              text="Adicione os serviços que este profissional realiza e salve para seguir para as permissões."
+              onSkip={goToPermissions}
+            />
+          )}
+
           <UpdateEmployeeServices
             employeeId={employeeId}
             employeeServices={data.services}
             services={services ?? []}
+            onSaved={isOnboarding ? goToPermissions : undefined}
+            submitLabel={
+              isOnboarding ? "Salvar e ir para permissões" : undefined
+            }
           />
         </TabsContent>
 
@@ -118,13 +144,44 @@ function Employee() {
             </p>
           </div>
 
+          {isOnboarding && (
+            <OnboardingStep
+              step={3}
+              text="Por último, escolha o que o profissional pode acessar."
+              onSkip={finishOnboarding}
+            />
+          )}
+
           <EmployeePermissionsForm
             key={data.id}
             employeeId={employeeId}
             permissions={data.permissions ?? []}
+            onSaved={isOnboarding ? finishOnboarding : undefined}
+            submitLabel={isOnboarding ? "Salvar e concluir" : undefined}
           />
         </TabsContent>
       </Tabs>
+    </div>
+  )
+}
+
+function OnboardingStep({
+  step,
+  text,
+  onSkip,
+}: {
+  step: number
+  text: string
+  onSkip: () => void
+}) {
+  return (
+    <div className="mb-4 flex max-w-xl flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        <span className="font-semibold">Passo {step} de 3.</span> {text}
+      </p>
+      <Button variant="ghost" size="sm" className="shrink-0" onClick={onSkip}>
+        Pular
+      </Button>
     </div>
   )
 }

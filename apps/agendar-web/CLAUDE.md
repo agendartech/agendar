@@ -77,6 +77,12 @@ Axios configurado em `src/http/` com interceptors para:
 - `requirePartner`: employees, packages, loyalty-programs e sub-rotas (só o dono)
 - `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
 
+## Cadastro de profissional (`app/employees`)
+
+- Ao salvar um novo profissional, `POST /employees` devolve `employeeId` e a página abre `/app/employees/:id?tab=services&cadastro=1`
+- Com `cadastro=1`, a aba Serviços mostra "Passo 2 de 3" e o botão "Salvar e ir para permissões"; a aba Permissões mostra "Passo 3 de 3" e "Salvar e concluir", que volta para a lista. Os dois passos têm "Pular"
+- As permissões não ficam mais no formulário de criação, só na aba Permissões
+
 ## Agenda (`app/agenda`)
 
 - Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Comanda, WhatsApp, Cancelar). Não há check-out avulso: o atendimento é concluído ao fechar a comanda

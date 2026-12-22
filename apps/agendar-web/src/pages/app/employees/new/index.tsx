@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
-import { EmployeePermissionsField } from "@/components/employee-permissions-field"
 import LogoUploader from "@/components/logo-uploader"
 import { PasswordInput } from "@/components/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -108,10 +107,17 @@ function NewEmployee() {
       image = imageUrl
     }
 
-    await mutateAsync({ ...values, avatarUrl: image ?? "", active: true })
+    const { employeeId } = await mutateAsync({
+      ...values,
+      avatarUrl: image ?? "",
+      active: true,
+    })
 
-    toast.success("Profissional cadastrado com sucesso!")
-    navigate({ to: "/app/employees" })
+    toast.success("Profissional cadastrado! Agora escolha os serviços dele.")
+    // Continua o cadastro: serviços e depois permissões.
+    navigate({
+      href: `/app/employees/${employeeId}?tab=services&cadastro=1`,
+    })
     setIsLoading(false)
   }
 
@@ -262,8 +268,6 @@ function NewEmployee() {
             </FormControl>
             <FormMessage />
           </FormItem>
-
-          <EmployeePermissionsField control={form.control} />
 
           <FormField
             control={form.control}
