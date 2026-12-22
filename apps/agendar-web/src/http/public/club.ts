@@ -46,10 +46,29 @@ export async function subscribeToClub(
 }
 
 /** Serviços que o cliente ainda tem no saldo de pacotes já pagos. */
-export async function getMyPackageServices(slug: string, phone: string) {
-  const response = await api.get<{ serviceIds: string[] }>(
-    `/public/${slug}/packages/me`,
-    { params: { phone } }
+export interface MyPackages {
+  /** Serviços com saldo em pacotes já pagos. */
+  serviceIds: string[]
+  /** Pacotes comprados que aguardam o pagamento no salão. */
+  pending: { packageId: string; name: string }[]
+}
+
+export async function getMyPackages(slug: string, phone: string) {
+  const response = await api.get<MyPackages>(`/public/${slug}/packages/me`, {
+    params: { phone },
+  })
+  return response.data
+}
+
+/** Compra pelo link: o pacote fica aguardando o pagamento no salão. */
+export async function buyPackage(
+  slug: string,
+  packageId: string,
+  input: { name: string; phone: string }
+) {
+  const response = await api.post<{ id: string }>(
+    `/public/${slug}/packages/${packageId}/buy`,
+    input
   )
-  return response.data.serviceIds
+  return response.data
 }

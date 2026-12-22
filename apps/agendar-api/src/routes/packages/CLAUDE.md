@@ -31,20 +31,23 @@ CustomerServicePackage (Pacote comprado pelo cliente)
 - Preço recebido em centavos, convertido para reais no DB
 - Comissão recebida como percentual ("25"), convertida para decimal (0.25)
 
-### Compra pelo Cliente:
-- Cria `customerServicePackage` com `totalSessions` = soma das quantidades dos itens
-- `remainingSessions` começa igual a `totalSessions`
+### Compra (mesmo fluxo da assinatura) — `utils/package-purchase.ts`
+- Cliente compra pelo link (`POST /public/:slug/packages/:packageId/buy`,
+  nome + celular) ou o dono vende no painel (`POST /packages/purchases`).
+- Cria `customerServicePackage` com `paid = false` (aguardando pagamento),
+  `totalSessions` = soma das quantidades dos itens. Uma compra pendente por
+  pacote e cliente.
+- `POST /packages/purchases/:id/payments` (dono): marca `paid = true`, lança o
+  valor em `club_payments` (`planName = "Pacote: ..."`, entra no faturamento e
+  no caixa do dia) e prende ao pacote os agendamentos já marcados dos serviços
+  dele que a assinatura não cobre.
+- `DELETE /packages/purchases/:id`: cancela compra pendente sem agendamento.
+- `GET /packages/purchases`: pendentes e ativos com saldo.
 
 ### Uso do Pacote:
-- Ao agendar: aloca sessão do pacote (não decrementa ainda)
-- Ao completar agendamento: registra uso e decrementa `remainingSessions`
-
-### Seleção Automática de Pacote:
-1. Busca pacotes do cliente com `remainingSessions > 0`
-2. Verifica se pacote não expirou (`expiresAt > now` ou null)
-3. Conta agendamentos "scheduled" ou "completed" vinculados
-4. Se slots < totalSessions, usa esse pacote
-5. Se nenhum disponível, **cria novo customerServicePackage automaticamente**
-
-### Priorização:
-- Pacotes mais antigos primeiro (`orderBy purchasedAt`)
+- Só pacote pago entra no agendamento: todas as sessões são agendadas pela
+  lista de serviços normal e saem do saldo (`utils/package-coverage.ts`).
+- Ao completar agendamento: registra uso e decrementa `remainingSessions`.
+- Compat: pacotes antigos criados por `/appointments/use-package` (sem
+  pagamento) são cobrados na comanda da primeira sessão e marcados pagos ao
+  concluir; esse pagamento entra pelo agendamento, não por `club_payments`.

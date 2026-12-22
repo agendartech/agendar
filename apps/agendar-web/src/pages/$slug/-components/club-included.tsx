@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Crown, Gift } from "lucide-react"
-import { getMyClubMembership, getMyPackageServices } from "@/http/public/club"
+import { getMyClubMembership, getMyPackages } from "@/http/public/club"
 import { onlyNumbers } from "@/lib/utils"
 
 /** Assinatura do cliente no salão (mesma consulta da aba Assinatura). */
@@ -23,9 +23,9 @@ export type IncludedKind = "club" | "package" | null
 export function useClubIncluded(slug: string, phone?: string | null) {
   const digits = onlyNumbers(phone ?? "")
   const { data: membership } = useMyClubMembership(slug, phone)
-  const { data: packageServiceIds } = useQuery({
+  const { data: myPackages } = useQuery({
     queryKey: ["public", "packages", "me", slug, digits],
-    queryFn: () => getMyPackageServices(slug, digits),
+    queryFn: () => getMyPackages(slug, digits),
     enabled: digits.length >= 10,
   })
   return (serviceId: string): IncludedKind => {
@@ -36,7 +36,7 @@ export function useClubIncluded(slug: string, phone?: string | null) {
     ) {
       return "club"
     }
-    if (packageServiceIds?.includes(serviceId)) return "package"
+    if (myPackages?.serviceIds.includes(serviceId)) return "package"
     return null
   }
 }

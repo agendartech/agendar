@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import {
+  customerServicePackages,
   customers,
   establishments,
   packageItems,
@@ -11,6 +12,7 @@ import {
   services,
 } from "@/db/schema"
 import { getOpenPackages } from "@/utils/package-coverage"
+import { createPackagePurchase } from "@/utils/package-purchase"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -62,7 +64,9 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         })
         .from(packages)
         .leftJoin(packageItems, eq(packageItems.packageId, packages.id))
-        .where(eq(packages.establishmentId, est.id))
+        .where(
+          and(eq(packages.establishmentId, est.id), eq(packages.active, true))
+        )
         .groupBy(packages.id)
         .orderBy(asc(packages.name))
 
@@ -100,8 +104,9 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
     }
   )
 
-  // Serviços que o cliente ainda tem no saldo de pacotes já pagos: o link
-  // mostra "Incluso no seu pacote" neles.
+  // Serviços que o cliente ainda tem no saldo de pacotes já pagos (o link
+  // mostra "Incluso no seu pacote" neles) e pacotes comprados que aguardam
+  // o pagamento no salão.
   app.withTypeProvider<ZodTypeProvider>().get(
     "/:slug/packages/me",
     {
@@ -113,7 +118,12 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
           phone: z.string().transform(value => value.replace(/\D/g, "")),
         }),
         response: {
-          200: z.object({ serviceIds: z.array(z.string()) }),
+          200: z.object({
+            serviceIds: z.array(z.string()),
+            pending: z.array(
+              z.object({ packageId: z.string(), name: z.string() })
+            ),
+          }),
         },
       },
     },
@@ -130,11 +140,76 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         ),
         columns: { id: true },
       })
-      if (!customer) return reply.send({ serviceIds: [] })
-      const open = await getOpenPackages(db, customer.id)
+      if (!customer) return reply.send({ serviceIds: [], pending: [] })
+      const [open, pending] = await Promise.all([
+        getOpenPackages(db, customer.id),
+        db
+          .select({ packageId: packages.id, name: packages.name })
+          .from(customerServicePackages)
+          .innerJoin(
+            packages,
+            eq(customerServicePackages.servicePackageId, packages.id)
+          )
+          .where(
+            and(
+              eq(customerServicePackages.customerId, customer.id),
+              eq(customerServicePackages.paid, false),
+              gt(customerServicePackages.remainingSessions, 0)
+            )
+          ),
+      ])
       return reply.send({
         serviceIds: [...new Set(open.flatMap(pkg => pkg.serviceIds))],
+        pending,
       })
+    }
+  )
+
+  // Comprar pelo link, como a assinatura: acha o cliente pelo celular (ou
+  // cadastra) e deixa o pacote aguardando o pagamento no salão.
+  app.withTypeProvider<ZodTypeProvider>().post(
+    "/:slug/packages/:packageId/buy",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Comprar um pacote de serviços",
+        params: z.object({ slug: z.string(), packageId: z.string().uuid() }),
+        body: z.object({
+          name: z.string().trim().min(2),
+          phone: z
+            .string()
+            .transform(value => value.replace(/\D/g, ""))
+            .pipe(z.string().min(10, "Celular inválido")),
+        }),
+        response: { 201: z.object({ id: z.string().uuid() }) },
+      },
+    },
+    async (req, reply) => {
+      const est = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, req.params.slug),
+        columns: { id: true },
+      })
+      if (!est) return reply.status(404).send()
+      const { name, phone } = req.body
+      let customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, est.id),
+          eq(customers.phoneNumber, phone)
+        ),
+        columns: { id: true },
+      })
+      if (!customer) {
+        ;[customer] = await db
+          .insert(customers)
+          .values({ establishmentId: est.id, name, phoneNumber: phone })
+          .returning({ id: customers.id })
+      }
+      const id = await createPackagePurchase({
+        establishmentId: est.id,
+        customerId: customer.id,
+        packageId: req.params.packageId,
+      })
+      return reply.status(201).send({ id })
     }
   )
 }

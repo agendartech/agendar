@@ -491,7 +491,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                       : "bg-yellow-100 text-yellow-700"
                                   )}
                                 >
-                                  {pkg.paid ? "Pago" : "Pendente"}
+                                  {pkg.paid ? "Pago" : "Aguardando pagamento"}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -884,7 +884,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                     : "bg-yellow-100 text-yellow-700"
                                 )}
                               >
-                                {pkg.paid ? "Pago" : "Pendente"}
+                                {pkg.paid ? "Pago" : "Aguardando pagamento"}
                               </span>
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-sm">
