@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Loader2, MapPin, TriangleAlert } from "lucide-react"
+import { Loader2, TriangleAlert } from "lucide-react"
 import React from "react"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getPublicClubPlans } from "@/http/public/club"
 import { getPublicEstablishment } from "@/http/public/get-public-establishment"
@@ -23,6 +22,7 @@ import { EstablishmentProductsList } from "./-components/establishment-products-
 import { EstablishmentProfessionalsList } from "./-components/establishment-professionals-list"
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
+import { LocationCard } from "./-components/location-card"
 
 export const Route = createFileRoute("/$slug/")({
   component: RouteComponent,
@@ -146,35 +146,10 @@ function RouteComponent() {
 
               {/* Mobile: Contact cards at the top */}
               <div className="lg:hidden mt-4 space-y-4">
-                {/* Location Card */}
-                <Card className="p-4 bg-card border-border">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    <h4 className="font-semibold text-card-foreground">
-                      Localização
-                    </h4>
-                  </div>
-                  <p className="text-sm text-muted-foreground text-balance">
-                    {establishment.address}
-                  </p>
-                  {establishment.googleMapsLink && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="mt-2 w-full"
-                      asChild
-                    >
-                      <a
-                        href={establishment.googleMapsLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full"
-                      >
-                        Ver no Mapa
-                      </a>
-                    </Button>
-                  )}
-                </Card>
+                <LocationCard
+                  address={establishment.address}
+                  googleMapsLink={establishment.googleMapsLink}
+                />
               </div>
 
               {establishment.about && (
