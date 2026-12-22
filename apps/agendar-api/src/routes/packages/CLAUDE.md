@@ -48,7 +48,10 @@ CustomerServicePackage (Pacote comprado pelo cliente)
   lança o valor em `club_payments` (`planName = "Pacote: ..."`, entra no
   faturamento e no caixa) e prende os agendamentos marcados. Pacote já pago
   não é cobrado na comanda, então o valor nunca entra duas vezes.
-- `DELETE /packages/purchases/:id`: cancela compra pendente sem agendamento.
+- `DELETE /packages/purchases/:id` (dono) e
+  `POST /public/:slug/packages/:packageId/cancel` (cliente, pelo celular):
+  cancelam compra ainda não paga. Agendamentos presos a ela continuam
+  marcados, soltos do pacote (preço avulso).
 - `GET /packages/purchases`: pendentes e ativos com saldo.
 - `GET /public/:slug/packages/me`: serviços com saldo pago e pendentes (preço,
   serviços, `booked`) para o selo do link.

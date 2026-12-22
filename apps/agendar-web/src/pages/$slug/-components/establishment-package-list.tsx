@@ -20,6 +20,7 @@ import { saveCustomer, useSavedCustomer } from "@/lib/customer-session"
 import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import { CancelPlanButton } from "./cancel-plan-button"
 
 /**
  * Pacotes no link público, no mesmo fluxo da assinatura: o cliente escolhe com
@@ -67,14 +68,25 @@ export function EstablishmentPackagesList({
       </div>
 
       {mine && mine.pending.length > 0 && (
-        <div className="mb-4 rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm">
-          <p className="font-semibold text-foreground">
-            {mine.pending.map(item => item.name).join(", ")}
-          </p>
-          <p className="text-muted-foreground">
-            Agende os serviços normalmente. O valor do pacote é pago no salão no
-            primeiro atendimento.
-          </p>
+        <div className="mb-4 space-y-3">
+          {mine.pending.map(item => (
+            <div
+              key={item.packageId}
+              className="rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm"
+            >
+              <p className="font-semibold text-foreground">{item.name}</p>
+              <p className="text-muted-foreground">
+                Agende os serviços normalmente. O valor do pacote é pago no
+                salão no primeiro atendimento.
+              </p>
+              <CancelPlanButton
+                slug={slug}
+                phone={digits}
+                name={item.name}
+                packageId={item.packageId}
+              />
+            </div>
+          ))}
         </div>
       )}
 

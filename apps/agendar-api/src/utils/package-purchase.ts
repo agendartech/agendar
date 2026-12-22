@@ -204,3 +204,25 @@ export async function linkScheduledToPackage(
   }
   return linked
 }
+
+/**
+ * Cancela um pacote que ainda aguarda pagamento (pelo dono no painel ou pelo
+ * próprio cliente no link). Os agendamentos presos a ele continuam marcados
+ * e voltam ao preço avulso do serviço.
+ */
+export async function cancelPendingPackagePurchase(purchaseId: string) {
+  await db.transaction(async tx => {
+    await tx
+      .update(appointments)
+      .set({ customerServicePackageId: null })
+      .where(eq(appointments.customerServicePackageId, purchaseId))
+    await tx
+      .delete(customerServicePackages)
+      .where(
+        and(
+          eq(customerServicePackages.id, purchaseId),
+          eq(customerServicePackages.paid, false)
+        )
+      )
+  })
+}

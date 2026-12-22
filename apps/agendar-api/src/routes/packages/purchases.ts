@@ -1,18 +1,14 @@
-import { and, count, desc, eq, gt, or } from "drizzle-orm"
+import { and, desc, eq, gt, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import {
-  appointments,
-  customerServicePackages,
-  customers,
-  packages,
-} from "@/db/schema"
+import { customerServicePackages, customers, packages } from "@/db/schema"
 import { paymentTypeValues } from "@/db/schema/payment-type"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import {
+  cancelPendingPackagePurchase,
   createPackagePurchase,
   payPackagePurchase,
 } from "@/utils/package-purchase"
@@ -214,18 +210,7 @@ export async function packagePurchasesRoutes(app: FastifyInstance) {
         if (purchase.paid) {
           throw new BadRequestError("Pacote já pago não pode ser cancelado")
         }
-        const [linked] = await db
-          .select({ total: count() })
-          .from(appointments)
-          .where(eq(appointments.customerServicePackageId, purchase.id))
-        if (linked.total > 0) {
-          throw new BadRequestError(
-            "Este pacote tem agendamento ligado a ele. Feche pela comanda."
-          )
-        }
-        await db
-          .delete(customerServicePackages)
-          .where(eq(customerServicePackages.id, purchase.id))
+        await cancelPendingPackagePurchase(purchase.id)
         return reply.status(204).send()
       }
     )

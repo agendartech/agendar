@@ -4,14 +4,19 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import {
+  customerServicePackages,
   customers,
   establishments,
   packageItems,
   packages,
   services,
 } from "@/db/schema"
+import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { getOpenPackages, getPendingPackages } from "@/utils/package-coverage"
-import { createPackagePurchase } from "@/utils/package-purchase"
+import {
+  cancelPendingPackagePurchase,
+  createPackagePurchase,
+} from "@/utils/package-purchase"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -254,6 +259,54 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         packageId: req.params.packageId,
       })
       return reply.status(201).send({ id })
+    }
+  )
+
+  // O próprio cliente desiste, pelo link, de um pacote que ainda não pagou.
+  app.withTypeProvider<ZodTypeProvider>().post(
+    "/:slug/packages/:packageId/cancel",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Cancelar pacote aguardando pagamento",
+        params: z.object({ slug: z.string(), packageId: z.string().uuid() }),
+        body: z.object({
+          phone: z.string().transform(value => value.replace(/\D/g, "")),
+        }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      const est = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, req.params.slug),
+        columns: { id: true },
+      })
+      if (!est) return reply.status(404).send()
+      const customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, est.id),
+          eq(customers.phoneNumber, req.body.phone)
+        ),
+        columns: { id: true },
+      })
+      const pending = customer
+        ? await db.query.customerServicePackages.findFirst({
+            where: and(
+              eq(customerServicePackages.customerId, customer.id),
+              eq(
+                customerServicePackages.servicePackageId,
+                req.params.packageId
+              ),
+              eq(customerServicePackages.paid, false)
+            ),
+            columns: { id: true },
+          })
+        : undefined
+      if (!pending) {
+        throw new BadRequestError("Nenhum pacote aguardando pagamento")
+      }
+      await cancelPendingPackagePurchase(pending.id)
+      return reply.status(204).send()
     }
   )
 }
