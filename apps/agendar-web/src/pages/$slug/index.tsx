@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Loader2, MapPin, Phone, TriangleAlert } from "lucide-react"
+import { Loader2, MapPin, TriangleAlert } from "lucide-react"
 import React from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,7 +12,6 @@ import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
 import { getPublicProducts } from "@/http/public/products"
 import { useSavedCustomer } from "@/lib/customer-session"
-import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
 import { useClubIncluded } from "./-components/club-included"
 import { EstablishmentClubList } from "./-components/establishment-club-list"
@@ -176,21 +175,6 @@ function RouteComponent() {
                     </Button>
                   )}
                 </Card>
-
-                {/* Phone Card */}
-                {establishment.phone && (
-                  <Card className="p-4 bg-card border-border gap-2">
-                    <h4 className="font-semibold text-card-foreground">
-                      Contato
-                    </h4>
-                    <div className="flex items-center gap-3">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm text-card-foreground">
-                        {maskPhone(establishment.phone)}
-                      </span>
-                    </div>
-                  </Card>
-                )}
               </div>
 
               {establishment.about && (
