@@ -58,7 +58,7 @@ export function EstablishmentClubList({ plans }: { plans: PublicClubPlan[] }) {
           </p>
           <p className="text-muted-foreground">
             {membership.status === "pending" || !membership.paidUntil
-              ? "Aguardando o primeiro pagamento no salão para ativar."
+              ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no salão no primeiro atendimento.`
               : membership.paidUntil >= today
                 ? `Ativa até ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}.`
                 : `Venceu em ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}. Renove no salão.`}
@@ -159,7 +159,9 @@ function SubscribeDialog({
     onSuccess: () => {
       saveCustomer(slug, { phone: digits, name })
       queryClient.invalidateQueries({ queryKey: ["public", "club", "me"] })
-      toast.success("Assinatura feita! Pague no salão para ativar.")
+      toast.success(
+        "Assinatura feita! Agende o primeiro serviço e pague no salão."
+      )
       onClose()
     },
     onError: error => toast.error(getErrorMessage(error)),
@@ -171,8 +173,9 @@ function SubscribeDialog({
         <DialogHeader>
           <DialogTitle>Assinar {plan.name}</DialogTitle>
           <DialogDescription>
-            {formatPriceFromCents(plan.price)} por mês. A assinatura é ativada
-            quando você fizer o primeiro pagamento no salão.
+            {formatPriceFromCents(plan.price)} por mês. Agende os serviços
+            normalmente: a 1ª mensalidade é paga no salão no primeiro
+            atendimento, e a assinatura é ativada.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

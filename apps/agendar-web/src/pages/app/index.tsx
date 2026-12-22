@@ -236,7 +236,15 @@ function Home() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {(isEmployee
           ? employeeShortcuts({ role, employee })
-          : PARTNER_SHORTCUTS
+          : PARTNER_SHORTCUTS.filter(
+              // Pacotes ou assinatura desligados em Minha loja: o atalho
+              // some.
+              item =>
+                (item.to !== "/app/packages" ||
+                  establishment?.packagesEnabled !== false) &&
+                (item.to !== "/app/club" ||
+                  establishment?.clubEnabled !== false)
+            )
         ).map(item => (
           <ShortcutCard key={item.to} {...item} />
         ))}

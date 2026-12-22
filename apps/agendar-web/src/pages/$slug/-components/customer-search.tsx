@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { differenceInCalendarDays } from "date-fns"
 import {
   AlertCircle,
   Calendar,
@@ -490,7 +491,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                       : "bg-yellow-100 text-yellow-700"
                                   )}
                                 >
-                                  {pkg.paid ? "Pago" : "Pendente"}
+                                  {pkg.paid ? "Pago" : "Aguardando pagamento"}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -514,6 +515,11 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                   </p>
                                 </div>
                               </div>
+                              {pkg.expiresAt && (
+                                <p className="text-xs text-muted-foreground">
+                                  {packageExpiryText(pkg.expiresAt)}
+                                </p>
+                              )}
                             </div>
                           </Card>
                         ))}
@@ -878,7 +884,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                     : "bg-yellow-100 text-yellow-700"
                                 )}
                               >
-                                {pkg.paid ? "Pago" : "Pendente"}
+                                {pkg.paid ? "Pago" : "Aguardando pagamento"}
                               </span>
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -900,6 +906,11 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                 </p>
                               </div>
                             </div>
+                            {pkg.expiresAt && (
+                              <p className="text-xs text-muted-foreground">
+                                {packageExpiryText(pkg.expiresAt)}
+                              </p>
+                            )}
                           </div>
                         </Card>
                       ))}
@@ -1011,4 +1022,14 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
       </AlertDialog>
     </>
   )
+}
+
+/** "Vence em 10/01/2027 · faltam 19 dias" (ou "Venceu em ..."). */
+function packageExpiryText(expiresAt: string) {
+  const date = new Date(expiresAt)
+  const label = date.toLocaleDateString("pt-BR")
+  const days = differenceInCalendarDays(date, new Date())
+  if (days < 0) return `Venceu em ${label}`
+  if (days === 0) return `Vence hoje (${label})`
+  return `Vence em ${label} · ${days === 1 ? "falta 1 dia" : `faltam ${days} dias`}`
 }

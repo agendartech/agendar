@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { getPackages } from "@/http/packages/get-packages"
 import { requirePartner } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
+import { PackagePurchases } from "./-components/package-purchases"
 
 export const Route = createFileRoute("/app/packages/")({
   beforeLoad: requirePartner,
@@ -151,6 +152,8 @@ function Packages() {
           </p>
         </div>
       )}
+
+      <PackagePurchases packages={data ?? []} />
     </div>
   )
 }

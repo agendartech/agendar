@@ -13,6 +13,7 @@ import {
   services,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
+import { getClubCoverage } from "@/routes/club/coverage"
 import {
   findScheduleConflict,
   formatAppointmentDateTime,
@@ -20,6 +21,7 @@ import {
 } from "@/utils/appointment-conflicts"
 import { DateUtils } from "@/utils/get-date"
 import { notifyNewAppointment } from "@/utils/notify-new-appointment"
+import { findCoveringPackage } from "@/utils/package-coverage"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
 export async function createAppointment(app: FastifyInstance) {
@@ -109,6 +111,22 @@ export async function createAppointment(app: FastifyInstance) {
           })
           if (conflict) return { conflict, appointment: null }
 
+          // Serviço que está num pacote do cliente sai do saldo do pacote
+          // (descontado ao fechar a comanda). Pacote comprado e ainda não
+          // pago também prende: a comanda cobra o pacote na primeira sessão.
+          // Assinatura ativa que cobre o serviço vem antes do pacote.
+          const club = await getClubCoverage(tx, {
+            establishmentId,
+            customerId,
+            day: formattedDate,
+          })
+          const clubCovers =
+            !!club?.covered &&
+            (club.serviceIds === null || club.serviceIds.includes(serviceId))
+          const coveringPackage = clubCovers
+            ? null
+            : await findCoveringPackage(tx, { customerId, serviceId })
+
           const [created] = await tx
             .insert(appointments)
             .values({
@@ -119,6 +137,7 @@ export async function createAppointment(app: FastifyInstance) {
               endTime,
               date: formattedDate,
               establishmentId,
+              customerServicePackageId: coveringPackage?.id ?? null,
             })
             .returning({ id: appointments.id, date: appointments.date })
 

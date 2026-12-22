@@ -94,6 +94,9 @@ export async function publicClubRoutes(app: FastifyInstance) {
                 status: z.enum(["pending", "active", "canceled"]),
                 paidUntil: z.string().nullable(),
                 planName: z.string(),
+                // Mensalidade em centavos (cobrada na comanda do primeiro
+                // atendimento enquanto a assinatura aguarda pagamento).
+                price: z.string(),
                 // Atendimentos por mês; null = ilimitado.
                 monthlyLimit: z.number().nullable(),
                 // Uso no mês atual (só com a assinatura ativa hoje).
@@ -116,6 +119,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
           status: clubMemberships.status,
           paidUntil: clubMemberships.paidUntil,
           planName: clubPlans.name,
+          planPrice: clubPlans.price,
           planId: clubPlans.id,
           monthlyLimit: clubPlans.monthlyLimit,
           customerId: clubMemberships.customerId,
@@ -155,6 +159,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
           status: membership.status,
           paidUntil: membership.paidUntil,
           planName: membership.planName,
+          price: reaisToCents(membership.planPrice),
           monthlyLimit: membership.monthlyLimit,
           usedThisMonth: coverage?.usedThisMonth ?? null,
           serviceIds: serviceIds.length > 0 ? serviceIds : null,

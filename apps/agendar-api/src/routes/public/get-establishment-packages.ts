@@ -1,9 +1,17 @@
-import { asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { establishments, packageItems, packages } from "@/db/schema"
+import {
+  customers,
+  establishments,
+  packageItems,
+  packages,
+  services,
+} from "@/db/schema"
+import { getOpenPackages, getPendingPackages } from "@/utils/package-coverage"
+import { createPackagePurchase } from "@/utils/package-purchase"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -23,6 +31,10 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
               price: z.string(),
               totalServices: z.number(),
               image: z.string().nullable(),
+              // Serviços do pacote com a quantidade de cada um.
+              items: z.array(
+                z.object({ serviceName: z.string(), quantity: z.number() })
+              ),
             })
           ),
         },
@@ -33,10 +45,12 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
 
       const est = await db.query.establishments.findFirst({
         where: eq(establishments.slug, slug),
-        columns: { id: true },
+        columns: { id: true, packagesEnabled: true },
       })
 
       if (!est) return reply.status(404).send()
+      // Pacotes desligados pelo dono: o link não mostra nenhum.
+      if (!est.packagesEnabled) return reply.send([])
 
       const result = await db
         .select({
@@ -49,16 +63,176 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         })
         .from(packages)
         .leftJoin(packageItems, eq(packageItems.packageId, packages.id))
-        .where(eq(packages.establishmentId, est.id))
+        .where(
+          and(eq(packages.establishmentId, est.id), eq(packages.active, true))
+        )
         .groupBy(packages.id)
         .orderBy(asc(packages.name))
+
+      const itemRows =
+        result.length > 0
+          ? await db
+              .select({
+                packageId: packageItems.packageId,
+                serviceName: services.name,
+                quantity: packageItems.quantity,
+              })
+              .from(packageItems)
+              .innerJoin(services, eq(packageItems.serviceId, services.id))
+              .where(
+                inArray(
+                  packageItems.packageId,
+                  result.map(it => it.id)
+                )
+              )
+              .orderBy(asc(services.name))
+          : []
 
       const data = result.map(it => ({
         ...it,
         price: reaisToCents(it.price),
+        items: itemRows
+          .filter(row => row.packageId === it.id)
+          .map(row => ({
+            serviceName: row.serviceName,
+            quantity: Number(row.quantity),
+          })),
       }))
 
       return reply.send(data)
+    }
+  )
+
+  // Serviços que o cliente ainda tem no saldo de pacotes já pagos (o link
+  // mostra "Incluso no seu pacote" neles) e pacotes comprados que aguardam
+  // o pagamento no salão.
+  app.withTypeProvider<ZodTypeProvider>().get(
+    "/:slug/packages/me",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Serviços cobertos pelos pacotes do cliente (pelo celular)",
+        params: z.object({ slug: z.string() }),
+        querystring: z.object({
+          phone: z.string().transform(value => value.replace(/\D/g, "")),
+        }),
+        response: {
+          200: z.object({
+            serviceIds: z.array(z.string()),
+            pending: z.array(
+              z.object({
+                packageId: z.string(),
+                name: z.string(),
+                // Centavos: cobrado na comanda da primeira sessão.
+                price: z.string(),
+                serviceIds: z.array(z.string()),
+                // Já tem agendamento preso (o valor sai nele).
+                booked: z.boolean(),
+              })
+            ),
+          }),
+        },
+      },
+    },
+    async (req, reply) => {
+      const est = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, req.params.slug),
+        columns: { id: true },
+      })
+      if (!est) return reply.status(404).send()
+      const customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, est.id),
+          eq(customers.phoneNumber, req.query.phone)
+        ),
+        columns: { id: true },
+      })
+      if (!customer) return reply.send({ serviceIds: [], pending: [] })
+      const [open, pending] = await Promise.all([
+        getOpenPackages(db, customer.id),
+        getPendingPackages(db, customer.id),
+      ])
+      const names =
+        pending.length > 0
+          ? await db
+              .select({
+                id: packages.id,
+                name: packages.name,
+                price: packages.price,
+              })
+              .from(packages)
+              .where(
+                inArray(
+                  packages.id,
+                  pending.map(pkg => pkg.servicePackageId)
+                )
+              )
+          : []
+      return reply.send({
+        serviceIds: [...new Set(open.flatMap(pkg => pkg.serviceIds))],
+        pending: pending.flatMap(pkg => {
+          const info = names.find(row => row.id === pkg.servicePackageId)
+          return info
+            ? [
+                {
+                  packageId: info.id,
+                  name: info.name,
+                  price: reaisToCents(info.price),
+                  serviceIds: pkg.serviceIds,
+                  booked: pkg.booked,
+                },
+              ]
+            : []
+        }),
+      })
+    }
+  )
+
+  // Comprar pelo link, como a assinatura: acha o cliente pelo celular (ou
+  // cadastra) e deixa o pacote aguardando o pagamento no salão.
+  app.withTypeProvider<ZodTypeProvider>().post(
+    "/:slug/packages/:packageId/buy",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Comprar um pacote de serviços",
+        params: z.object({ slug: z.string(), packageId: z.string().uuid() }),
+        body: z.object({
+          name: z.string().trim().min(2),
+          phone: z
+            .string()
+            .transform(value => value.replace(/\D/g, ""))
+            .pipe(z.string().min(10, "Celular inválido")),
+        }),
+        response: { 201: z.object({ id: z.string().uuid() }) },
+      },
+    },
+    async (req, reply) => {
+      const est = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, req.params.slug),
+        columns: { id: true },
+      })
+      if (!est) return reply.status(404).send()
+      const { name, phone } = req.body
+      let customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, est.id),
+          eq(customers.phoneNumber, phone)
+        ),
+        columns: { id: true },
+      })
+      if (!customer) {
+        ;[customer] = await db
+          .insert(customers)
+          .values({ establishmentId: est.id, name, phoneNumber: phone })
+          .returning({ id: customers.id })
+      }
+      const id = await createPackagePurchase({
+        establishmentId: est.id,
+        customerId: customer.id,
+        packageId: req.params.packageId,
+      })
+      return reply.status(201).send({ id })
     }
   )
 }

@@ -17,6 +17,9 @@ export const establishmentSchema = z.object({
   active: z.boolean(),
   /** Cadastro de clientes: simplificado (nome, telefone, nascimento). */
   customerSignupMode: z.enum(["simple", "full"]),
+  /** Pacotes de serviços ligados (painel e link). */
+  packagesEnabled: z.boolean(),
+  clubEnabled: z.boolean(),
 })
 
 export const updateEstablishmentSchema = establishmentSchema.partial().extend({

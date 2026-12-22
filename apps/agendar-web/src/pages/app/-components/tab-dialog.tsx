@@ -54,12 +54,13 @@ function reaisToCents(reais: string) {
 /**
  * Valor de um item da comanda em reais ("50.00"): a agenda devolve
  * servicePrice e o preço do pacote em reais, e é assim que paymentAmount fica
- * gravado.
+ * gravado. Pacote ainda não pago é cobrado uma vez só, no item que
+ * `chargesPackage` aponta; os outros itens do mesmo pacote saem do saldo.
  */
-function itemAmount(appointment: Appointment) {
+function itemAmount(appointment: Appointment, chargesPackage: boolean) {
   const pkg = appointment.package
   if (pkg?.paid) return "0"
-  if (pkg) return pkg.price
+  if (pkg) return chargesPackage ? pkg.price : "0"
   return appointment.service.servicePrice
 }
 
@@ -123,14 +124,39 @@ export function TabDialog({
   })
 
   // Assinatura do clube: cobre os serviços (sem pacote) até o limite do mês.
-  const { data: clubCoverage } = useQuery({
+  const { data: club } = useQuery({
     queryKey: ["club-coverage", data.customer.id, day],
     queryFn: () => getClubCoverage({ customerId: data.customer.id, date: day }),
     enabled: open,
   })
+  // Assinatura escolhida e ainda não paga: a comanda cobra a 1ª mensalidade
+  // (uma vez) e, ao fechar, a assinatura é ativada e cobre os serviços.
+  const clubFirst = !club?.coverage && club?.pending ? club.pending : null
+  const clubCoverage =
+    club?.coverage ??
+    (clubFirst && {
+      planName: clubFirst.planName,
+      paidUntil: "",
+      monthlyLimit: clubFirst.monthlyLimit,
+      serviceIds: clubFirst.serviceIds,
+      usedThisMonth: 0,
+      covered: true,
+    })
   const [useClub, setUseClub] = useState(true)
 
   const items = tab?.appointments ?? []
+  // Pacote escolhido e ainda não pago: cobra o pacote só no primeiro item
+  // dele; os outros itens do mesmo pacote saem do saldo.
+  const packageChargeIds = new Set<string>()
+  const seenPackages = new Set<string>()
+  for (const item of items) {
+    if (!item.package || item.package.paid) continue
+    if (seenPackages.has(item.package.id)) continue
+    seenPackages.add(item.package.id)
+    packageChargeIds.add(item.id)
+  }
+  const fromPackageBalance = (item: Appointment) =>
+    !!item.package && !packageChargeIds.has(item.id)
   const clubSlots =
     clubCoverage?.covered && useClub
       ? clubCoverage.monthlyLimit === null
@@ -186,7 +212,10 @@ export function TabDialog({
   const amountOf = (item: Appointment) =>
     clubItemIds.has(item.id) || loyaltyItemIds.has(item.id)
       ? "0"
-      : itemAmount(item)
+      : itemAmount(item, packageChargeIds.has(item.id))
+  // 1ª mensalidade cobrada na comanda (vai para o caixa como mensalidade).
+  const firstClubItemId = clubFirst && useClub ? [...clubItemIds][0] : undefined
+  const clubFeeCents = firstClubItemId ? Number(clubFirst?.price ?? 0) : 0
   const cartLines = cart.flatMap(line => {
     const product = catalog.find(it => it.id === line.productId)
     return product ? [{ ...line, product }] : []
@@ -203,7 +232,8 @@ export function TabDialog({
     (sum, sale) => sum + Number(sale.unitPrice) * sale.quantity,
     0
   )
-  const totalCents = servicesCents + productsCents + openSalesCents
+  const totalCents =
+    servicesCents + productsCents + openSalesCents + clubFeeCents
   const available = catalog.filter(
     product => product.stock > 0 && !cart.some(l => l.productId === product.id)
   )
@@ -237,8 +267,9 @@ export function TabDialog({
   function handleClose() {
     const payload: CloseTabItem[] = items.map(item => ({
       appointmentId: item.id,
-      // Sessão de pacote já pago continua sendo paga pelo pacote.
-      paymentType: item.package?.paid
+      // Sessão de pacote já pago (ou de um pacote cobrado em outro item
+      // desta comanda) sai do saldo do pacote.
+      paymentType: fromPackageBalance(item)
         ? "package"
         : clubItemIds.has(item.id)
           ? "subscription"
@@ -299,15 +330,17 @@ export function TabDialog({
                     </p>
                   </div>
                   <span className="whitespace-nowrap font-medium">
-                    {item.package?.paid
+                    {fromPackageBalance(item)
                       ? "Pacote"
-                      : clubItemIds.has(item.id)
-                        ? "Assinatura"
-                        : loyaltyItemIds.has(item.id)
-                          ? "🎁 Brinde"
-                          : formatPriceFromCents(
-                              String(reaisToCents(itemAmount(item)))
-                            )}
+                      : item.id === firstClubItemId && clubFirst
+                        ? `1ª mensalidade ${formatPriceFromCents(clubFirst.price)}`
+                        : clubItemIds.has(item.id)
+                          ? "Assinatura"
+                          : loyaltyItemIds.has(item.id)
+                            ? "🎁 Brinde"
+                            : formatPriceFromCents(
+                                String(reaisToCents(amountOf(item)))
+                              )}
                   </span>
                 </li>
               ))}
@@ -432,11 +465,13 @@ export function TabDialog({
                     Usar assinatura · {clubCoverage.planName}
                   </span>
                   <span className="block text-muted-foreground">
-                    {clubCoverage.covered
-                      ? clubCoverage.monthlyLimit === null
-                        ? "Serviços ilimitados no mês"
-                        : `${clubCoverage.usedThisMonth} de ${clubCoverage.monthlyLimit} usados no mês`
-                      : "Limite do mês atingido"}
+                    {clubFirst
+                      ? `Cobra a 1ª mensalidade (${formatPriceFromCents(clubFirst.price)}) e ativa a assinatura`
+                      : clubCoverage.covered
+                        ? clubCoverage.monthlyLimit === null
+                          ? "Serviços ilimitados no mês"
+                          : `${clubCoverage.usedThisMonth} de ${clubCoverage.monthlyLimit} usados no mês`
+                        : "Limite do mês atingido"}
                   </span>
                 </span>
                 <Switch

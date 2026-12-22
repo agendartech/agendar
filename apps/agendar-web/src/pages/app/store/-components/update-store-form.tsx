@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { maskPhone } from "@/lib/masks"
@@ -82,6 +83,8 @@ export function UpdateStoreForm({
       phone: maskPhone(establishment.phone ?? ""),
       theme: establishment.theme,
       customerSignupMode: establishment.customerSignupMode ?? "simple",
+      packagesEnabled: establishment.packagesEnabled ?? false,
+      clubEnabled: establishment.clubEnabled ?? false,
     },
   })
 
@@ -90,6 +93,7 @@ export function UpdateStoreForm({
     onSuccess: () => {
       toast.success("Alterações salvas com sucesso!")
       queryClient.invalidateQueries({ queryKey: ["establishment"] })
+      queryClient.invalidateQueries({ queryKey: ["club"] })
       setIsLoading(false)
     },
     onError: (error: any) => {
@@ -381,6 +385,56 @@ export function UpdateStoreForm({
             </FormItem>
           )}
         />
+
+        <div className="space-y-3">
+          <div>
+            <h3 className="font-medium">Planos para os clientes</h3>
+            <p className="text-sm text-muted-foreground">
+              Ligue o que a loja for usar. Ligado, aparece no painel e no link
+              do cliente. Desligar não apaga nada.
+            </p>
+          </div>
+          <FormField
+            control={form.control}
+            name="clubEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 rounded-md border p-3">
+                <div className="space-y-1">
+                  <FormLabel>Assinatura</FormLabel>
+                  <p className="text-sm text-muted-foreground">
+                    O cliente paga por mês e tem os serviços do plano inclusos.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="packagesEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 rounded-md border p-3">
+                <div className="space-y-1">
+                  <FormLabel>Pacotes de serviços</FormLabel>
+                  <p className="text-sm text-muted-foreground">
+                    O cliente compra várias sessões de uma vez e usa aos poucos.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        </div>
 
         <Button type="submit" disabled={isPending || isLoading}>
           Salvar

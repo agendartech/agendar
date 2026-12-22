@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns"
 import { CalendarClock, Crown, Scissors } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { formatPriceFromCents } from "@/lib/utils"
 import { useMyClubMembership } from "./club-included"
 
 /** Aba "Assinatura" em Meus agendamentos: a assinatura do cliente no salão. */
@@ -74,7 +75,7 @@ export function CustomerClubTab({
           </div>
           <p className="text-sm text-muted-foreground">
             {pending
-              ? "Aguardando o primeiro pagamento no salão para ativar."
+              ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no salão no primeiro atendimento.`
               : active
                 ? `Ativa até ${format(parseISO(paidUntil), "dd/MM/yyyy")}.`
                 : `Venceu em ${format(parseISO(paidUntil), "dd/MM/yyyy")}. Renove no salão.`}

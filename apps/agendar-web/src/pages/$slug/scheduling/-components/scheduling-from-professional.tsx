@@ -20,9 +20,12 @@ import {
   useRememberedCustomer,
 } from "@/lib/customer-session"
 import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
-import { ClubIncludedBadge, useClubIncluded } from "../../-components/club-included"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { askPushPermissionOnConfirm } from "@/lib/web-push"
+import {
+  ClubIncludedBadge,
+  useClubIncluded,
+} from "../../-components/club-included"
 import { BookingPrice } from "../../-components/service-loyalty"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
@@ -266,7 +269,9 @@ export function SchedulingFromProfessional({
                         <span className="text-sm text-muted-foreground line-through">
                           {formatPriceFromCents(service.price)}
                         </span>
-                        <ClubIncludedBadge />
+                        <ClubIncludedBadge
+                          kind={isIncludedInClub(service.id)}
+                        />
                       </div>
                     ) : (
                       <span className="font-medium">

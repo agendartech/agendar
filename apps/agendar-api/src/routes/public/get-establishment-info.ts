@@ -31,6 +31,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
             address: z.string().nullable(),
             active: z.boolean(),
             customerSignupMode: z.enum(["simple", "full"]),
+            packagesEnabled: z.boolean(),
             availabilities: z.array(availabilitySchema),
           }),
         },
@@ -57,6 +58,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
           theme: true,
           active: true,
           customerSignupMode: true,
+          packagesEnabled: true,
         },
       })
 
