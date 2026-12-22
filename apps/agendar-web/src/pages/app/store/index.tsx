@@ -43,10 +43,10 @@ function Store() {
               <ChevronLeft />
             </Link>
           </Button>
-          <TabsList className="grid grid-cols-3 w-full md:w-auto">
+          <TabsList className="grid h-auto w-full grid-cols-3 md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm">
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
-            <TabsTrigger value="contatos">Contatos</TabsTrigger>
+            <TabsTrigger value="contatos">Importar contatos</TabsTrigger>
           </TabsList>
         </div>
 
