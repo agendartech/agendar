@@ -28,6 +28,7 @@ import { employeeBlocksRoutes } from "@/routes/employee-blocks"
 import { employeesRoutes } from "@/routes/employees"
 import { availabilityRoutes } from "@/routes/establishment-availability"
 import { establishmentsRoutes } from "@/routes/establishments"
+import { expensesRoutes } from "@/routes/expenses"
 import { loyaltyProgramsRoutes } from "@/routes/loyalty-programs"
 import { packagesRoutes } from "@/routes/packages"
 import { partnerRoutes } from "@/routes/partner"
@@ -136,6 +137,7 @@ app.register(publicClubRoutes, { prefix: "/public" })
 app.register(publicProductsRoutes, { prefix: "/public" })
 app.register(clubRoutes)
 app.register(cashRegisterRoutes)
+app.register(expensesRoutes)
 app.register(pushRoutes)
 app.register(adminRoutes, { prefix: "/admin" })
 app.put("/fcm/register", async (request, reply) => {

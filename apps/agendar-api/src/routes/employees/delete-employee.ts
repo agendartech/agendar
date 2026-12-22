@@ -6,6 +6,7 @@ import { db } from "@/db"
 import { employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
+import { closeEmployeeSalary } from "@/utils/payroll"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -50,14 +51,17 @@ export async function deleteEmployee(app: FastifyInstance) {
           throw new BadRequestError("Employee not found")
         }
 
-        await db
-          .delete(employees)
-          .where(
-            and(
-              eq(employees.id, employeeId),
-              eq(employees.establishmentId, establishmentId)
+        await db.transaction(async tx => {
+          await closeEmployeeSalary(tx, employee)
+          await tx
+            .delete(employees)
+            .where(
+              and(
+                eq(employees.id, employeeId),
+                eq(employees.establishmentId, establishmentId)
+              )
             )
-          )
+        })
 
         return reply.status(204).send()
       }

@@ -77,6 +77,7 @@ export function useUpdateEmployee() {
         queryKey: queryKeys.employee(variables.id),
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.employees })
+      queryClient.invalidateQueries({ queryKey: queryKeys.expenses })
     },
   })
 }

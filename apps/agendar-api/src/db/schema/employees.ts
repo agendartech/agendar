@@ -1,5 +1,12 @@
 import { relations } from "drizzle-orm"
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  decimal,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { appointments } from "@/db/schema/appointments"
 import { employeeServices } from "@/db/schema/employee-services"
 import { establishments } from "@/db/schema/establishments"
@@ -27,6 +34,9 @@ export const employees = pgTable("employees", {
   password: text("password"),
   // Acessos liberados pelo dono (utils/employee-permissions.ts).
   permissions: text("permissions").array().notNull().default([]),
+  // Salário mensal em reais; null = só comissão. O histórico que entra nas
+  // despesas fica em employee_salaries (utils/payroll.ts).
+  salary: decimal("salary", { precision: 10, scale: 2 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 
