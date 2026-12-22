@@ -44,7 +44,9 @@ import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/i
 import { Route as AppCashRegisterIndexRouteImport } from './pages/app/cash-register/index'
 import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
+import { Route as AdminPublicResetPasswordRouteImport } from './pages/admin/_public/reset-password'
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
+import { Route as AdminPublicForgotPasswordRouteImport } from './pages/admin/_public/forgot-password'
 import { Route as AppServicesNewIndexRouteImport } from './pages/app/services/new/index'
 import { Route as AppServicesServiceIdIndexRouteImport } from './pages/app/services/$serviceId/index'
 import { Route as AppProductsSellIndexRouteImport } from './pages/app/products/sell/index'
@@ -233,11 +235,23 @@ const SlugSchedulingIndexRoute = SlugSchedulingIndexRouteImport.update({
   path: '/scheduling/',
   getParentRoute: () => SlugLayoutRoute,
 } as any)
+const AdminPublicResetPasswordRoute =
+  AdminPublicResetPasswordRouteImport.update({
+    id: '/_public/reset-password',
+    path: '/reset-password',
+    getParentRoute: () => AdminLayoutRoute,
+  } as any)
 const AdminPublicLoginRoute = AdminPublicLoginRouteImport.update({
   id: '/_public/login',
   path: '/login',
   getParentRoute: () => AdminLayoutRoute,
 } as any)
+const AdminPublicForgotPasswordRoute =
+  AdminPublicForgotPasswordRouteImport.update({
+    id: '/_public/forgot-password',
+    path: '/forgot-password',
+    getParentRoute: () => AdminLayoutRoute,
+  } as any)
 const AppServicesNewIndexRoute = AppServicesNewIndexRouteImport.update({
   id: '/services/new/',
   path: '/services/new/',
@@ -331,7 +345,9 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
+  '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
+  '/admin/reset-password': typeof AdminPublicResetPasswordRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/cash-register/': typeof AppCashRegisterIndexRoute
@@ -377,7 +393,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/checkout': typeof CheckoutIndexRoute
+  '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
+  '/admin/reset-password': typeof AdminPublicResetPasswordRoute
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
   '/app/agenda': typeof AppAgendaIndexRoute
   '/app/cash-register': typeof AppCashRegisterIndexRoute
@@ -429,7 +447,9 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
+  '/admin/_public/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/_public/login': typeof AdminPublicLoginRoute
+  '/admin/_public/reset-password': typeof AdminPublicResetPasswordRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/cash-register/': typeof AppCashRegisterIndexRoute
@@ -481,7 +501,9 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/checkout/'
+    | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/reset-password'
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/cash-register/'
@@ -527,7 +549,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/checkout'
+    | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/reset-password'
     | '/$slug/scheduling'
     | '/app/agenda'
     | '/app/cash-register'
@@ -578,7 +602,9 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/checkout/'
+    | '/admin/_public/forgot-password'
     | '/admin/_public/login'
+    | '/admin/_public/reset-password'
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/cash-register/'
@@ -866,11 +892,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSchedulingIndexRouteImport
       parentRoute: typeof SlugLayoutRoute
     }
+    '/admin/_public/reset-password': {
+      id: '/admin/_public/reset-password'
+      path: '/reset-password'
+      fullPath: '/admin/reset-password'
+      preLoaderRoute: typeof AdminPublicResetPasswordRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
     '/admin/_public/login': {
       id: '/admin/_public/login'
       path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminPublicLoginRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
+    '/admin/_public/forgot-password': {
+      id: '/admin/_public/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/admin/forgot-password'
+      preLoaderRoute: typeof AdminPublicForgotPasswordRouteImport
       parentRoute: typeof AdminLayoutRoute
     }
     '/app/services/new/': {
@@ -1006,13 +1046,17 @@ const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
 interface AdminLayoutRouteChildren {
   AdminPartnersRoute: typeof AdminPartnersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminPublicForgotPasswordRoute: typeof AdminPublicForgotPasswordRoute
   AdminPublicLoginRoute: typeof AdminPublicLoginRoute
+  AdminPublicResetPasswordRoute: typeof AdminPublicResetPasswordRoute
 }
 
 const AdminLayoutRouteChildren: AdminLayoutRouteChildren = {
   AdminPartnersRoute: AdminPartnersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminPublicForgotPasswordRoute: AdminPublicForgotPasswordRoute,
   AdminPublicLoginRoute: AdminPublicLoginRoute,
+  AdminPublicResetPasswordRoute: AdminPublicResetPasswordRoute,
 }
 
 const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(

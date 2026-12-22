@@ -15,7 +15,9 @@ import { fcmTokens } from "@/db/schema"
 import { env } from "@/env"
 import { startAppointmentReminders } from "@/jobs/appointment-reminders"
 import { adminRoutes } from "@/routes/admin"
+import { adminForgotPassword } from "@/routes/admin/forgot-password"
 import { adminLogin } from "@/routes/admin/login"
+import { adminResetPassword } from "@/routes/admin/reset-password"
 import { appointmentsRoutes } from "@/routes/appointments"
 import { cashRegisterRoutes } from "@/routes/cash-register"
 import { categoriesRoutes } from "@/routes/categories"
@@ -129,6 +131,8 @@ app.register(packagesRoutes)
 app.register(employeesRoutes)
 app.register(employeeSelfRoutes)
 app.register(adminLogin)
+app.register(adminForgotPassword)
+app.register(adminResetPassword)
 app.register(servicesRoutes)
 app.register(productsRoutes)
 app.register(productSalesRoutes)

@@ -153,9 +153,10 @@ Validadas via Zod em `src/env.ts`:
 - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 - FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON
 - RESEND_API_KEY, RESEND_EMAIL
-- ADMIN_EMAIL, ADMIN_PASSWORD (opcionais): ao subir, a API cria o admin do Agendar (`utils/ensure-admin.ts`) ou atualiza a senha dele
+- ADMIN_EMAIL, ADMIN_PASSWORD (opcionais): ao subir, a API cria o admin do Agendar (`utils/ensure-admin.ts`) ou atualiza a senha dele, só quando a variável muda (a última aplicada fica em `app_settings`, em hash). Reiniciar não desfaz uma senha redefinida por e-mail
 
 ## Admin (`routes/admin`)
 
 - `POST /admin/login` → JWT com `role: "admin" | "superadmin"`; demais rotas em `/admin/*` passam por `middlewares/admin-auth.ts`
+- `POST /admin/forgot-password` e `POST /admin/reset-password` (públicos): link por e-mail para `/admin/reset-password`, válido por 30 min. Usam `verifications` com identificador `admin:<email>`, para não misturar com os tokens dos donos
 - `GET /admin/reports/overview?from&to&state&city`: relatório do negócio do Agendar. Os clientes do Agendar são os donos (partners): assinantes por status, MRR/ARR (preço do plano ÷ meses, só `active`), ticket médio, cancelamentos e churn no período, planos (todos os `active`, com pagantes, teste, cancelados e % da receita), mapa e cidades pelo estado/cidade do dono, 12 meses e assinantes recentes. Não inclui o faturamento das lojas. Estado aceita UF ou nome (`utils/brazil-states.ts`)

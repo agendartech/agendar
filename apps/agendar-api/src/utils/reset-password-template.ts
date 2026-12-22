@@ -1,8 +1,12 @@
 import { env } from "@/env"
 
-export function resetPasswordTemplate(token: string, name: string) {
+export function resetPasswordTemplate(
+  token: string,
+  name: string,
+  path = "/reset-password"
+) {
   const year = new Date().getFullYear()
-  const resetLink = `${env.FRONTEND_URL}/reset-password?token=${token}`
+  const resetLink = `${env.FRONTEND_URL}${path}?token=${token}`
 
   return `
       <!doctype html>
