@@ -11,6 +11,7 @@ import {
 } from "@/db/schema"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { reaisToCents } from "@/utils/price"
+import { getClubCoverage } from "./coverage"
 import { createMembership, loadPlanServices } from "./index"
 
 const phone = z
@@ -93,6 +94,15 @@ export async function publicClubRoutes(app: FastifyInstance) {
                 status: z.enum(["pending", "active", "canceled"]),
                 paidUntil: z.string().nullable(),
                 planName: z.string(),
+                // Atendimentos por mês; null = ilimitado.
+                monthlyLimit: z.number().nullable(),
+                // Uso no mês atual (só com a assinatura ativa hoje).
+                usedThisMonth: z.number().nullable(),
+                // Serviços cobertos; null = todos.
+                serviceIds: z.array(z.string()).nullable(),
+                // Ativa hoje e dentro do limite do mês: o próximo
+                // atendimento do plano sai pela assinatura.
+                covered: z.boolean(),
               })
               .nullable(),
           }),
@@ -106,6 +116,9 @@ export async function publicClubRoutes(app: FastifyInstance) {
           status: clubMemberships.status,
           paidUntil: clubMemberships.paidUntil,
           planName: clubPlans.name,
+          planId: clubPlans.id,
+          monthlyLimit: clubPlans.monthlyLimit,
+          customerId: clubMemberships.customerId,
         })
         .from(clubMemberships)
         .innerJoin(customers, eq(clubMemberships.customerId, customers.id))
@@ -119,7 +132,35 @@ export async function publicClubRoutes(app: FastifyInstance) {
         )
         .orderBy(desc(clubMemberships.createdAt))
         .limit(1)
-      return reply.send({ membership: membership ?? null })
+      if (!membership) return reply.send({ membership: null })
+
+      const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo",
+      }).format(new Date())
+      const coverage =
+        membership.status === "active"
+          ? await getClubCoverage(db, {
+              establishmentId: establishment.id,
+              customerId: membership.customerId,
+              day: today,
+            })
+          : null
+      const planServices = await loadPlanServices([membership.planId])
+      const serviceIds = (planServices.get(membership.planId) ?? []).map(
+        service => service.id
+      )
+
+      return reply.send({
+        membership: {
+          status: membership.status,
+          paidUntil: membership.paidUntil,
+          planName: membership.planName,
+          monthlyLimit: membership.monthlyLimit,
+          usedThisMonth: coverage?.usedThisMonth ?? null,
+          serviceIds: serviceIds.length > 0 ? serviceIds : null,
+          covered: coverage?.covered ?? false,
+        },
+      })
     }
   )
 

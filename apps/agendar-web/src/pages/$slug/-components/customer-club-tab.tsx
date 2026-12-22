@@ -1,8 +1,7 @@
-import { useQuery } from "@tanstack/react-query"
-import { format, parseISO } from "date-fns"
-import { Crown } from "lucide-react"
+import { differenceInCalendarDays, format, parseISO } from "date-fns"
+import { CalendarClock, Crown, Scissors } from "lucide-react"
 import { Card } from "@/components/ui/card"
-import { getMyClubMembership } from "@/http/public/club"
+import { useMyClubMembership } from "./club-included"
 
 /** Aba "Assinatura" em Meus agendamentos: a assinatura do cliente no salão. */
 export function CustomerClubTab({
@@ -12,11 +11,7 @@ export function CustomerClubTab({
   slug: string
   phone: string
 }) {
-  const { data: membership, isLoading } = useQuery({
-    queryKey: ["public", "club", "me", slug, phone],
-    queryFn: () => getMyClubMembership(slug, phone),
-    enabled: !!phone,
-  })
+  const { data: membership, isLoading } = useMyClubMembership(slug, phone)
 
   if (isLoading) {
     return (
@@ -42,6 +37,19 @@ export function CustomerClubTab({
   const paidUntil = membership.paidUntil
   const pending = membership.status === "pending" || !paidUntil
   const active = !pending && paidUntil >= today
+  const daysLeft = active
+    ? differenceInCalendarDays(parseISO(paidUntil), parseISO(today))
+    : 0
+  const daysLeftText =
+    daysLeft === 0
+      ? "Vence hoje"
+      : daysLeft === 1
+        ? "Falta 1 dia"
+        : `Faltam ${daysLeft} dias`
+
+  const used = membership.usedThisMonth ?? 0
+  const limit = membership.monthlyLimit
+  const remaining = limit === null ? null : Math.max(limit - used, 0)
 
   return (
     <Card className="p-4">
@@ -73,6 +81,40 @@ export function CustomerClubTab({
           </p>
         </div>
       </div>
+
+      {active && (
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-muted/60 p-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <CalendarClock className="size-3.5" />
+              Validade
+            </div>
+            <p className="mt-1 text-lg font-semibold leading-tight">
+              {daysLeftText}
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/60 p-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Scissors className="size-3.5" />
+              Atendimentos no mês
+            </div>
+            {remaining === null ? (
+              <p className="mt-1 text-lg font-semibold leading-tight">
+                Ilimitados
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-lg font-semibold leading-tight">
+                  {remaining === 1 ? "Resta 1" : `Restam ${remaining}`}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Usou {used} de {limit}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </Card>
   )
 }

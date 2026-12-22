@@ -15,6 +15,14 @@ export interface PublicClubMembership {
   status: "pending" | "active" | "canceled"
   paidUntil: string | null
   planName: string
+  /** Atendimentos por mês; null = ilimitado. */
+  monthlyLimit: number | null
+  /** Uso no mês atual (só com a assinatura ativa hoje). */
+  usedThisMonth: number | null
+  /** Serviços cobertos; null = todos. */
+  serviceIds: string[] | null
+  /** Ativa hoje e dentro do limite do mês. */
+  covered: boolean
 }
 
 export async function getPublicClubPlans(slug: string) {

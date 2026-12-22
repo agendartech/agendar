@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import type { PublicLoyaltyProgram } from "@/http/public/get-public-loyalties"
 import type { PublicService } from "@/http/public/get-public-services"
 import { cn, formatPriceFromCents } from "@/lib/utils"
+import { ClubIncludedBadge } from "./club-included"
 import {
   LoyaltyBadge,
   programsForService,
@@ -15,10 +16,13 @@ import {
 export function EstablishmentServicesList({
   services,
   loyalties = [],
+  isIncludedInClub = () => false,
 }: {
   services: PublicService[]
   /** Programas de fidelidade, com os pontos do cliente lembrado. */
   loyalties?: PublicLoyaltyProgram[]
+  /** Serviço coberto pela assinatura ativa do cliente lembrado. */
+  isIncludedInClub?: (serviceId: string) => boolean
 }) {
   const [searchTerm, setSearchTerm] = React.useState("")
 
@@ -52,6 +56,7 @@ export function EstablishmentServicesList({
             key={service.id}
             service={service}
             programs={programsForService(loyalties, service.id)}
+            includedInClub={isIncludedInClub(service.id)}
           />
         ))}
         {filteredServices.length === 0 && searchTerm.trim() && (
@@ -67,9 +72,11 @@ export function EstablishmentServicesList({
 function ServiceItem({
   service,
   programs,
+  includedInClub,
 }: {
   service: PublicService
   programs: PublicLoyaltyProgram[]
+  includedInClub: boolean
 }) {
   const navigate = useNavigate()
   const { slug } = useParams({ from: "/$slug" })
@@ -128,8 +135,14 @@ function ServiceItem({
                 {service.description}
               </p>
             )}
+            {includedInClub && <ClubIncludedBadge className="mt-2 w-fit" />}
             <div className="flex flex-row gap-4 items-center mt-2">
-              <p className="text-sm sm:text-base font-semibold text-green-600 ">
+              <p
+                className={cn(
+                  "text-sm sm:text-base font-semibold text-green-600",
+                  includedInClub && "text-muted-foreground line-through"
+                )}
+              >
                 {formattedPrice}
               </p>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
