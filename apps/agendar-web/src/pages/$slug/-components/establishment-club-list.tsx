@@ -24,6 +24,7 @@ import { saveCustomer, useSavedCustomer } from "@/lib/customer-session"
 import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import { CancelPlanButton } from "./cancel-plan-button"
 
 /**
  * Planos do clube de assinatura no link público. O cliente assina com nome
@@ -63,6 +64,13 @@ export function EstablishmentClubList({ plans }: { plans: PublicClubPlan[] }) {
                 ? `Ativa até ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}.`
                 : `Venceu em ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}. Renove no salão.`}
           </p>
+          {membership.status === "pending" && saved?.phone && (
+            <CancelPlanButton
+              slug={slug}
+              phone={saved.phone}
+              name={membership.planName}
+            />
+          )}
         </div>
       )}
 

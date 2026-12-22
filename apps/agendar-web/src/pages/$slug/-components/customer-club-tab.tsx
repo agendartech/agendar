@@ -2,6 +2,7 @@ import { differenceInCalendarDays, format, parseISO } from "date-fns"
 import { CalendarClock, Crown, Scissors } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { formatPriceFromCents } from "@/lib/utils"
+import { CancelPlanButton } from "./cancel-plan-button"
 import { useMyClubMembership } from "./club-included"
 
 /** Aba "Assinatura" em Meus agendamentos: a assinatura do cliente no salão. */
@@ -80,6 +81,13 @@ export function CustomerClubTab({
                 ? `Ativa até ${format(parseISO(paidUntil), "dd/MM/yyyy")}.`
                 : `Venceu em ${format(parseISO(paidUntil), "dd/MM/yyyy")}. Renove no salão.`}
           </p>
+          {membership.status === "pending" && (
+            <CancelPlanButton
+              slug={slug}
+              phone={phone}
+              name={membership.planName}
+            />
+          )}
         </div>
       </div>
 

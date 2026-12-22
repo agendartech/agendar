@@ -92,3 +92,17 @@ export async function buyPackage(
   )
   return response.data
 }
+
+/** O cliente desiste do pacote enquanto ele aguarda pagamento. */
+export async function cancelMyPackage(
+  slug: string,
+  packageId: string,
+  phone: string
+) {
+  await api.post(`/public/${slug}/packages/${packageId}/cancel`, { phone })
+}
+
+/** O cliente desiste da assinatura enquanto ela aguarda pagamento. */
+export async function cancelMyClubMembership(slug: string, phone: string) {
+  await api.post(`/public/${slug}/club/cancel`, { phone })
+}

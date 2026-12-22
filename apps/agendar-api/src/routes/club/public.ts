@@ -213,4 +213,46 @@ export async function publicClubRoutes(app: FastifyInstance) {
       return reply.status(201).send({ id })
     }
   )
+
+  // O próprio cliente desiste, pelo link, de uma assinatura que ainda não
+  // pagou. Depois de paga, só o salão cancela.
+  typedApp.post(
+    "/:slug/club/cancel",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Cancelar assinatura aguardando pagamento",
+        params: z.object({ slug: z.string() }),
+        body: z.object({ phone }),
+        response: { 204: z.null() },
+      },
+    },
+    async (request, reply) => {
+      const establishment = await findEstablishment(request.params.slug)
+      const customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, establishment.id),
+          eq(customers.phoneNumber, request.body.phone)
+        ),
+        columns: { id: true },
+      })
+      const canceled = customer
+        ? await db
+            .update(clubMemberships)
+            .set({ status: "canceled" })
+            .where(
+              and(
+                eq(clubMemberships.establishmentId, establishment.id),
+                eq(clubMemberships.customerId, customer.id),
+                eq(clubMemberships.status, "pending")
+              )
+            )
+            .returning({ id: clubMemberships.id })
+        : []
+      if (canceled.length === 0) {
+        throw new BadRequestError("Nenhuma assinatura aguardando pagamento")
+      }
+      return reply.status(204).send()
+    }
+  )
 }

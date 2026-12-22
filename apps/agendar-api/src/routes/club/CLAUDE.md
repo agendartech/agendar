@@ -19,6 +19,7 @@ Agendar.
 | `GET /public/:slug/club` | público | Planos ativos (vazio com o clube desligado) |
 | `GET /public/:slug/club/me?phone` | público | Assinatura do cliente pelo celular |
 | `POST /public/:slug/club/subscribe` | público | Assina pelo link (acha ou cadastra o cliente), fica `pending` |
+| `POST /public/:slug/club/cancel` | público | O cliente desiste pelo link; só cancela assinatura `pending` |
 
 ## Regras de Negócio
 
