@@ -7,6 +7,7 @@ import { employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { commissionToFront } from "@/utils/commission"
+import { reaisToCents } from "@/utils/price"
 import { employeeSchema } from "@/utils/schemas/employees"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
@@ -30,6 +31,8 @@ export async function getEmployee(app: FastifyInstance) {
           response: {
             201: employeeSchema.extend({
               permissions: z.array(z.string()),
+              // Salário mensal em centavos; null = só comissão.
+              salary: z.string().nullable(),
               services: z.array(
                 z.object({
                   serviceId: z.string(),
@@ -63,6 +66,7 @@ export async function getEmployee(app: FastifyInstance) {
             biography: true,
             color: true,
             permissions: true,
+            salary: true,
           },
           with: {
             employeeServices: {
@@ -96,6 +100,7 @@ export async function getEmployee(app: FastifyInstance) {
 
         return reply.status(201).send({
           ...employee,
+          salary: employee.salary ? reaisToCents(employee.salary) : null,
           services,
         })
       }

@@ -51,6 +51,11 @@ export const queryKeys = {
   plan: (id: string) => ["plan", id] as const,
   paymentMethods: ["payment-methods"] as const,
 
+  // Expenses
+  expenses: ["expenses"] as const,
+  expensesReport: (params: { startDate: string; endDate: string }) =>
+    ["expenses", params] as const,
+
   // Reports
   dailyRevenue: (params: { startDate: string; endDate: string }) =>
     ["reports", "daily-revenue", params] as const,

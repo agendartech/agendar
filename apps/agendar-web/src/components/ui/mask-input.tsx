@@ -375,15 +375,8 @@ const MASK_PATTERNS: Record<MaskPatternKey, MaskPattern> = {
           }
         }
 
-        if (!hasDecimalSeparator && cleaned.length >= 4) {
-          const match = cleaned.match(/^(\d+)\.(\d{3})(\d{1,2})$/)
-          if (match) {
-            const [, beforeDot, thousandsPart, decimalPart] = match
-            const integerPart = (beforeDot ?? "") + (thousandsPart ?? "")
-            const result = `${integerPart}.${decimalPart}`
-            return result
-          }
-        }
+        // "1.0000" é o quinto dígito de 10.000 sendo digitado, não centavos:
+        // cai na limpeza abaixo e vira 10000.
       } else {
         const lastDotIndex = cleaned.lastIndexOf(".")
         if (lastDotIndex !== -1) {

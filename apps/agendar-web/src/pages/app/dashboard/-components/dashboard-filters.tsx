@@ -1,10 +1,12 @@
 import { parseDate } from "@internationalized/date"
-import { endOfMonth, startOfMonth } from "date-fns"
+import { endOfMonth, parseISO, startOfMonth } from "date-fns"
 import { X } from "lucide-react"
-import { parseAsIsoDate, useQueryState } from "nuqs"
+import { useQueryState } from "nuqs"
 import type { DateValue } from "react-aria-components"
 import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
+import { parseAsLocalDate } from "@/lib/parse-local-date"
+import { toISODateString } from "@/lib/utils"
 
 const getCurrentMonthStart = () => startOfMonth(new Date())
 const getCurrentMonthEnd = () => endOfMonth(new Date())
@@ -12,23 +14,23 @@ const getCurrentMonthEnd = () => endOfMonth(new Date())
 export function DashboardFilters() {
   const [startDate, setStartDate] = useQueryState(
     "startDate",
-    parseAsIsoDate.withDefault(getCurrentMonthStart())
+    parseAsLocalDate.withDefault(getCurrentMonthStart())
   )
 
   const [endDate, setEndDate] = useQueryState(
     "endDate",
-    parseAsIsoDate.withDefault(getCurrentMonthEnd())
+    parseAsLocalDate.withDefault(getCurrentMonthEnd())
   )
 
   const handleStartDateChange = (value: DateValue | null) => {
     if (value) {
-      setStartDate(new Date(value.toString()))
+      setStartDate(parseISO(value.toString()))
     }
   }
 
   const handleEndDateChange = (value: DateValue | null) => {
     if (value) {
-      setEndDate(new Date(value.toString()))
+      setEndDate(parseISO(value.toString()))
     }
   }
 
@@ -38,12 +40,10 @@ export function DashboardFilters() {
   }
 
   const startDateValue = startDate
-    ? parseDate(startDate.toISOString().split("T")[0])
+    ? parseDate(toISODateString(startDate))
     : undefined
 
-  const endDateValue = endDate
-    ? parseDate(endDate.toISOString().split("T")[0])
-    : undefined
+  const endDateValue = endDate ? parseDate(toISODateString(endDate)) : undefined
 
   return (
     <div className="flex flex-wrap items-end gap-4">

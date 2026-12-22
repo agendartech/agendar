@@ -10,6 +10,7 @@ import {
   Gift,
   type LucideIcon,
   Package,
+  ReceiptText,
   Scissors,
   ShoppingBag,
   Store,
@@ -118,6 +119,13 @@ const PARTNER_SHORTCUTS: Shortcut[] = [
     to: "/app/dashboard",
     icon: Activity,
     color: "#2F9E44",
+  },
+  {
+    title: "Despesas",
+    hint: "Contas, folha e comissões do mês",
+    to: "/app/expenses",
+    icon: ReceiptText,
+    color: "#E03131",
   },
   {
     title: "Categorias",

@@ -141,6 +141,13 @@
       "when": 1797948147182,
       "tag": "0019_packages_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797956936171,
+      "tag": "0020_expenses",
+      "breakpoints": true
     }
   ]
 }

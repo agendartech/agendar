@@ -25,6 +25,8 @@ export const employeeSchema = z.object({
   }),
   /** Acessos extras liberados pelo dono (lib/employee-permissions.ts). */
   permissions: z.array(z.string()).optional(),
+  /** Salário mensal em centavos; null = só comissão. */
+  salary: z.string().nullish(),
   services: z.array(
     z.object({
       serviceId: z.string(),

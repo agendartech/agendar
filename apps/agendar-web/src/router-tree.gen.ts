@@ -35,6 +35,7 @@ import { Route as AppProductsIndexRouteImport } from './pages/app/products/index
 import { Route as AppPackagesIndexRouteImport } from './pages/app/packages/index'
 import { Route as AppMyDashboardIndexRouteImport } from './pages/app/my-dashboard/index'
 import { Route as AppLoyaltyProgramsIndexRouteImport } from './pages/app/loyalty-programs/index'
+import { Route as AppExpensesIndexRouteImport } from './pages/app/expenses/index'
 import { Route as AppEmployeesIndexRouteImport } from './pages/app/employees/index'
 import { Route as AppDashboardIndexRouteImport } from './pages/app/dashboard/index'
 import { Route as AppCustomersIndexRouteImport } from './pages/app/customers/index'
@@ -187,6 +188,11 @@ const AppLoyaltyProgramsIndexRoute = AppLoyaltyProgramsIndexRouteImport.update({
   path: '/loyalty-programs/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppExpensesIndexRoute = AppExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppEmployeesIndexRoute = AppEmployeesIndexRouteImport.update({
   id: '/employees/',
   path: '/employees/',
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/app/customers': typeof AppCustomersIndexRoute
   '/app/dashboard': typeof AppDashboardIndexRoute
   '/app/employees': typeof AppEmployeesIndexRoute
+  '/app/expenses': typeof AppExpensesIndexRoute
   '/app/loyalty-programs': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard': typeof AppMyDashboardIndexRoute
   '/app/packages': typeof AppPackagesIndexRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
@@ -481,6 +490,7 @@ export interface FileRouteTypes {
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
+    | '/app/expenses/'
     | '/app/loyalty-programs/'
     | '/app/my-dashboard/'
     | '/app/packages/'
@@ -526,6 +536,7 @@ export interface FileRouteTypes {
     | '/app/customers'
     | '/app/dashboard'
     | '/app/employees'
+    | '/app/expenses'
     | '/app/loyalty-programs'
     | '/app/my-dashboard'
     | '/app/packages'
@@ -576,6 +587,7 @@ export interface FileRouteTypes {
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
+    | '/app/expenses/'
     | '/app/loyalty-programs/'
     | '/app/my-dashboard/'
     | '/app/packages/'
@@ -789,6 +801,13 @@ declare module '@tanstack/react-router' {
       path: '/loyalty-programs'
       fullPath: '/app/loyalty-programs/'
       preLoaderRoute: typeof AppLoyaltyProgramsIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/expenses/': {
+      id: '/app/expenses/'
+      path: '/expenses'
+      fullPath: '/app/expenses/'
+      preLoaderRoute: typeof AppExpensesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/app/employees/': {
@@ -1009,6 +1028,7 @@ interface AppLayoutRouteChildren {
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
   AppEmployeesIndexRoute: typeof AppEmployeesIndexRoute
+  AppExpensesIndexRoute: typeof AppExpensesIndexRoute
   AppLoyaltyProgramsIndexRoute: typeof AppLoyaltyProgramsIndexRoute
   AppMyDashboardIndexRoute: typeof AppMyDashboardIndexRoute
   AppPackagesIndexRoute: typeof AppPackagesIndexRoute
@@ -1039,6 +1059,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,
   AppEmployeesIndexRoute: AppEmployeesIndexRoute,
+  AppExpensesIndexRoute: AppExpensesIndexRoute,
   AppLoyaltyProgramsIndexRoute: AppLoyaltyProgramsIndexRoute,
   AppMyDashboardIndexRoute: AppMyDashboardIndexRoute,
   AppPackagesIndexRoute: AppPackagesIndexRoute,

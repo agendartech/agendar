@@ -9,7 +9,10 @@ import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { EMPLOYEE_COLORS } from "@/utils/employee-colors"
 import { EMPLOYEE_AREAS } from "@/utils/employee-permissions"
+import { syncEmployeeSalary } from "@/utils/payroll"
+import { centsToReais } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { optionalMoneySchema } from "@/utils/schemas/money"
 import { BadRequestError } from "../_erros/bad-request-error"
 
 export async function updateEmployee(app: FastifyInstance) {
@@ -38,6 +41,8 @@ export async function updateEmployee(app: FastifyInstance) {
             avatarUrl: z.string().optional(),
             color: z.enum(EMPLOYEE_COLORS).optional(),
             permissions: z.array(z.enum(EMPLOYEE_AREAS)).optional(),
+            active: z.boolean().optional(),
+            salary: optionalMoneySchema,
           }),
           response: {
             204: z.null(),
@@ -48,7 +53,7 @@ export async function updateEmployee(app: FastifyInstance) {
         const { establishmentId } = await request.getCurrentEstablishmentId()
 
         const { id: employeeId } = request.params
-        const { password, ...inputs } = request.body
+        const { password, salary, ...inputs } = request.body
 
         const employee = await db.query.employees.findFirst({
           where: and(
@@ -98,15 +103,23 @@ export async function updateEmployee(app: FastifyInstance) {
           updateData.password = await bcrypt.hash(password, 10)
         }
 
-        await db
-          .update(employees)
-          .set(updateData)
-          .where(
-            and(
-              eq(employees.id, employeeId),
-              eq(employees.establishmentId, establishmentId)
+        if (salary !== undefined) {
+          updateData.salary =
+            Number(salary) > 0 ? centsToReais(salary as string) : null
+        }
+
+        await db.transaction(async tx => {
+          await tx
+            .update(employees)
+            .set(updateData)
+            .where(
+              and(
+                eq(employees.id, employeeId),
+                eq(employees.establishmentId, establishmentId)
+              )
             )
-          )
+          await syncEmployeeSalary(tx, employeeId)
+        })
 
         return reply.status(204).send()
       }

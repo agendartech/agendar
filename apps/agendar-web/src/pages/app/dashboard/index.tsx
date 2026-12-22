@@ -1,20 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { endOfMonth, format, startOfMonth } from "date-fns"
-import { parseAsIsoDate, useQueryState } from "nuqs"
+import { useQueryState } from "nuqs"
 import { AppointmentsCountCard } from "@/components/appointments-count-card"
 import { AverageTicketCard } from "@/components/average-ticket-card"
 import { DailyRevenueChart } from "@/components/daily-revenue-chart"
 import { EmployeeCommissionChart } from "@/components/employee-commission-chart"
 import { EmployeeRevenueChart } from "@/components/employee-revenue-chart"
+import { ExpensesReport } from "@/components/expenses-report"
 import { MonthlyServicesChart } from "@/components/monthly-services-chart"
 import { MostBookedServicesChart } from "@/components/most-booked-services-chart"
 import { NetRevenueCard } from "@/components/net-revenue-card"
 import { ProductSalesReport } from "@/components/product-sales-report"
+import { ProfitCard } from "@/components/profit-card"
 import { ServicesByEmployeeChart } from "@/components/services-by-employee-chart"
 import { TopPaymentMethodsChart } from "@/components/top-payment-methods-chart"
 import { TopServicesChart } from "@/components/top-services-chart"
 import { TotalRevenueCard } from "@/components/total-revenue-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useAuth } from "@/hooks/use-auth"
+import { parseAsLocalDate } from "@/lib/parse-local-date"
 import { requireArea } from "@/lib/route-guards"
 import { DashboardFilters } from "./-components/dashboard-filters"
 
@@ -27,14 +31,19 @@ const getCurrentMonthStart = () => startOfMonth(new Date())
 const getCurrentMonthEnd = () => endOfMonth(new Date())
 
 function Dashboard() {
+  // Despesas e lucro mostram salários: só o dono vê, mesmo que o
+  // profissional tenha acesso aos relatórios.
+  const { role } = useAuth()
+  const isOwner = role === "partner"
+
   const [startDate] = useQueryState(
     "startDate",
-    parseAsIsoDate.withDefault(getCurrentMonthStart())
+    parseAsLocalDate.withDefault(getCurrentMonthStart())
   )
 
   const [endDate] = useQueryState(
     "endDate",
-    parseAsIsoDate.withDefault(getCurrentMonthEnd())
+    parseAsLocalDate.withDefault(getCurrentMonthEnd())
   )
 
   return (
@@ -49,31 +58,39 @@ function Dashboard() {
       <DashboardFilters />
 
       <Tabs defaultValue="overview" className="space-y-4 md:space-y-6">
-        <TabsList className="w-full md:w-fit overflow-x-auto">
+        <TabsList className="w-full justify-start md:w-fit overflow-x-auto">
           <TabsTrigger
             value="overview"
-            className="text-xs md:text-sm px-2 md:px-3"
+            className="text-xs md:text-sm px-1 md:px-3"
           >
             Visão Geral
           </TabsTrigger>
           <TabsTrigger
             value="employees"
-            className="text-xs md:text-sm px-2 md:px-3"
+            className="text-xs md:text-sm px-1 md:px-3"
           >
-            Relatório de Profissionais
+            Profissionais
           </TabsTrigger>
           <TabsTrigger
             value="services"
-            className="text-xs md:text-sm px-2 md:px-3"
+            className="text-xs md:text-sm px-1 md:px-3"
           >
-            Relatório por Serviço
+            Serviços
           </TabsTrigger>
           <TabsTrigger
             value="products"
-            className="text-xs md:text-sm px-2 md:px-3"
+            className="text-xs md:text-sm px-1 md:px-3"
           >
             Produtos
           </TabsTrigger>
+          {isOwner && (
+            <TabsTrigger
+              value="expenses"
+              className="text-xs md:text-sm px-1 md:px-3"
+            >
+              Despesas
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4 md:space-y-6">
@@ -103,6 +120,15 @@ function Dashboard() {
               }}
             />
           </div>
+
+          {isOwner && (
+            <ProfitCard
+              params={{
+                startDate: format(startDate, "yyyy-MM-dd"),
+                endDate: format(endDate, "yyyy-MM-dd"),
+              }}
+            />
+          )}
 
           <DailyRevenueChart
             params={{
@@ -169,6 +195,16 @@ function Dashboard() {
             }}
           />
         </TabsContent>
+        {isOwner && (
+          <TabsContent value="expenses">
+            <ExpensesReport
+              params={{
+                startDate: format(startDate, "yyyy-MM-dd"),
+                endDate: format(endDate, "yyyy-MM-dd"),
+              }}
+            />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

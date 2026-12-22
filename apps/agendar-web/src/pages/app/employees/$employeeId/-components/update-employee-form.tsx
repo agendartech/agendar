@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
+import { EmployeeSalaryField } from "@/components/employee-salary-field"
 import LogoUploader from "@/components/logo-uploader"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +25,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { useUpdateEmployee } from "@/hooks/use-employees"
 import { deleteEmployee } from "@/http/employees/delete-employee"
 import { maskPhone } from "@/lib/masks"
+import { queryKeys } from "@/lib/query-keys"
 import { uploadImage } from "@/lib/upload-image"
+import { convertCentsToUnmasked, convertUnmaskedToCents } from "@/lib/utils"
 import {
   type Employee,
   updateEmployeeSchema,
@@ -50,6 +53,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
       address: employee.address,
       biography: employee.biography,
       color: employee.color,
+      salary: employee.salary ? convertCentsToUnmasked(employee.salary) : "",
     },
   })
 
@@ -78,6 +82,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
         ...rest,
         ...(password ? { password } : {}),
         avatarUrl: image,
+        salary: convertUnmaskedToCents(values.salary ?? ""),
         id: employee.id,
       })
 
@@ -100,10 +105,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Nome</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -117,10 +119,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -153,13 +152,23 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
               <FormLabel>Telefone</FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskPhone(e.target.value))}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="salary"
+          render={({ field }) => (
+            <EmployeeSalaryField
+              value={field.value ?? ""}
+              onChange={field.onChange}
+            />
           )}
         />
 
@@ -204,10 +213,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Biografia</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -252,6 +258,9 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
                 await deleteServiceMutate(employee.id)
 
                 queryClient.invalidateQueries({ queryKey: ["employees"] })
+                queryClient.invalidateQueries({
+                  queryKey: queryKeys.expenses,
+                })
 
                 toast.success("Profissional excluído com sucesso!")
 

@@ -74,7 +74,7 @@ Axios configurado em `src/http/` com interceptors para:
 - **Employee**: Minha Agenda (`/app`), Meus Relatórios (`/app/my-dashboard`)
 
 ### Rotas protegidas:
-- `requirePartner`: employees, packages, loyalty-programs e sub-rotas (só o dono)
+- `requirePartner`: employees, expenses, packages, loyalty-programs e sub-rotas (só o dono)
 - `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
 
 ## Cadastro de profissional (`app/employees`)
@@ -88,6 +88,12 @@ Axios configurado em `src/http/` com interceptors para:
 - Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Comanda, WhatsApp, Cancelar). Não há check-out avulso: o atendimento é concluído ao fechar a comanda
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
 - "+ Novo agendamento" abre o link público da loja
+
+## Despesas (`app/expenses`)
+
+- Só do dono. Um mês por vez: fixas e variáveis são lançadas e editadas; comissões e folha vêm calculadas de `GET /expenses`
+- Relatórios: `components/profit-card.tsx` (Visão geral e aba Despesas) e `components/expenses-report.tsx`, escondidos do profissional mesmo com a área "relatorios"
+- Datas dos filtros na URL usam `lib/parse-local-date.ts`; o `parseAsIsoDate` do nuqs lê em UTC e muda o dia no Brasil
 
 ## Avisos e link do cliente
 

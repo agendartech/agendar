@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
+import { EmployeeSalaryField } from "@/components/employee-salary-field"
 import LogoUploader from "@/components/logo-uploader"
 import { PasswordInput } from "@/components/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -31,7 +32,7 @@ import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
 import { requirePartner } from "@/lib/route-guards"
 import { uploadImage } from "@/lib/upload-image"
-import { suggestEmployeeColor } from "@/lib/utils"
+import { convertUnmaskedToCents, suggestEmployeeColor } from "@/lib/utils"
 import { createEmployeeSchema } from "@/lib/validations/employees"
 
 export const Route = createFileRoute("/app/employees/new/")({
@@ -78,6 +79,7 @@ function NewEmployee() {
       avatarUrl: "",
       color: suggestEmployeeColor(employees?.map(e => e.color) ?? []),
       permissions: [],
+      salary: "",
     },
   })
 
@@ -90,6 +92,7 @@ function NewEmployee() {
     mutationFn: createEmployee,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employees"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.expenses })
     },
     onError: error => {
       setIsLoading(false)
@@ -109,6 +112,7 @@ function NewEmployee() {
 
     const { employeeId } = await mutateAsync({
       ...values,
+      salary: convertUnmaskedToCents(values.salary ?? ""),
       avatarUrl: image ?? "",
       active: true,
     })
@@ -256,6 +260,17 @@ function NewEmployee() {
                 </FormControl>
                 <FormMessage />
               </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="salary"
+            render={({ field }) => (
+              <EmployeeSalaryField
+                value={field.value ?? ""}
+                onChange={field.onChange}
+              />
             )}
           />
 
