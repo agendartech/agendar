@@ -1,0 +1,1 @@
+ALTER TABLE "establishments" ADD COLUMN "packages_enabled" boolean DEFAULT true NOT NULL;

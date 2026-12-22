@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { maskPhone } from "@/lib/masks"
@@ -82,6 +83,7 @@ export function UpdateStoreForm({
       phone: maskPhone(establishment.phone ?? ""),
       theme: establishment.theme,
       customerSignupMode: establishment.customerSignupMode ?? "simple",
+      packagesEnabled: establishment.packagesEnabled ?? true,
     },
   })
 
@@ -378,6 +380,28 @@ export function UpdateStoreForm({
                 ))}
               </div>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="packagesEnabled"
+          render={({ field }) => (
+            <FormItem className="flex items-start justify-between gap-4 rounded-md border p-3">
+              <div className="space-y-1">
+                <FormLabel>Pacotes de serviços</FormLabel>
+                <p className="text-sm text-muted-foreground">
+                  Desligado, os pacotes somem do painel e do link do cliente.
+                  Nada é apagado: quem já comprou continua com o saldo.
+                </p>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value ?? true}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
             </FormItem>
           )}
         />

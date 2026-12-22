@@ -37,6 +37,7 @@ export async function updateEstablishment(app: FastifyInstance) {
               .optional(),
             active: z.boolean().optional(),
             customerSignupMode: z.enum(["simple", "full"]).optional(),
+            packagesEnabled: z.boolean().optional(),
           }),
           response: {
             204: z.null(),

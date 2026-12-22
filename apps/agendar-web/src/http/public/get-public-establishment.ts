@@ -26,6 +26,7 @@ export type PublicEstablishment = {
   googleMapsLink: string | null
   active: boolean
   customerSignupMode: "simple" | "full"
+  packagesEnabled: boolean
   availabilities: PublicAvailability[]
 }
 

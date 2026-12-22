@@ -1,9 +1,9 @@
-import { asc, eq, sql } from "drizzle-orm"
+import { asc, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { establishments, packageItems, packages } from "@/db/schema"
+import { establishments, packageItems, packages, services } from "@/db/schema"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -23,6 +23,10 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
               price: z.string(),
               totalServices: z.number(),
               image: z.string().nullable(),
+              // Serviços do pacote com a quantidade de cada um.
+              items: z.array(
+                z.object({ serviceName: z.string(), quantity: z.number() })
+              ),
             })
           ),
         },
@@ -33,10 +37,12 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
 
       const est = await db.query.establishments.findFirst({
         where: eq(establishments.slug, slug),
-        columns: { id: true },
+        columns: { id: true, packagesEnabled: true },
       })
 
       if (!est) return reply.status(404).send()
+      // Pacotes desligados pelo dono: o link não mostra nenhum.
+      if (!est.packagesEnabled) return reply.send([])
 
       const result = await db
         .select({
@@ -53,9 +59,34 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         .groupBy(packages.id)
         .orderBy(asc(packages.name))
 
+      const itemRows =
+        result.length > 0
+          ? await db
+              .select({
+                packageId: packageItems.packageId,
+                serviceName: services.name,
+                quantity: packageItems.quantity,
+              })
+              .from(packageItems)
+              .innerJoin(services, eq(packageItems.serviceId, services.id))
+              .where(
+                inArray(
+                  packageItems.packageId,
+                  result.map(it => it.id)
+                )
+              )
+              .orderBy(asc(services.name))
+          : []
+
       const data = result.map(it => ({
         ...it,
         price: reaisToCents(it.price),
+        items: itemRows
+          .filter(row => row.packageId === it.id)
+          .map(row => ({
+            serviceName: row.serviceName,
+            quantity: Number(row.quantity),
+          })),
       }))
 
       return reply.send(data)

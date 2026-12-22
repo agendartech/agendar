@@ -27,6 +27,9 @@ export const establishments = pgTable("establishments", {
   // Clube de assinatura para clientes: só aparece no link público e na
   // comanda quando o dono ativa.
   clubEnabled: boolean("club_enabled").default(false).notNull(),
+  // Pacotes de serviços: desligado, somem do painel e do link (os pacotes e
+  // o saldo de quem já comprou continuam guardados).
+  packagesEnabled: boolean("packages_enabled").default(true).notNull(),
   // Cadastro de clientes: "simple" (nome, telefone e nascimento) ou "full".
   customerSignupMode: text("customer_signup_mode", {
     enum: ["simple", "full"],

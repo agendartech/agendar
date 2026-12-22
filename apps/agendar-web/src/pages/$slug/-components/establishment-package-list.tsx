@@ -100,6 +100,18 @@ function PackageItem({ pkg }: { pkg: PublicPackage }) {
               {pkg.description}
             </p>
           )}
+          {pkg.items && pkg.items.length > 0 && (
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {pkg.items.map(item => (
+                <li
+                  key={item.serviceName}
+                  className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                >
+                  {item.quantity}× {item.serviceName}
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="text-sm sm:text-base font-semibold text-foreground mt-1">
             {formatPriceFromCents(pkg.price)}
           </p>
