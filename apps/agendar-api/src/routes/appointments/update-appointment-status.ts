@@ -192,8 +192,13 @@ export async function completeOrUpdateAppointment(
   if (isCompleting) {
     if (rewardProgram) {
       await deductLoyaltyPoints(tx, appointment.customerId, rewardProgram)
-    } else if (paymentType !== "subscription") {
-      // Atendimento coberto pela assinatura não soma pontos na fidelidade.
+    } else if (
+      paymentType !== "subscription" &&
+      paymentType !== "package" &&
+      !appointment.customerServicePackageId
+    ) {
+      // Atendimento pela assinatura ou pelo pacote não soma pontos na
+      // fidelidade.
       await addLoyaltyPoints(tx, appointment.customerId, appointment.serviceId)
     }
   }

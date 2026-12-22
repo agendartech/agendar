@@ -34,8 +34,11 @@ Agendar.
 - Serviços do plano ficam em `club_plan_services`; sem linhas, o plano cobre
   todos os serviços. A conclusão recusa `subscription` em serviço fora do
   plano, e a cobertura devolve `serviceIds` (`null` = todos) para a comanda.
-- Atendimento concluído pela assinatura não soma pontos na fidelidade; o
-  mesmo serviço pago à parte continua somando.
+- Atendimento concluído pela assinatura (ou pelo pacote) não soma pontos na
+  fidelidade; o mesmo serviço pago à parte continua somando.
+- Ao agendar pelo link, assinatura que cobre o serviço vem antes do pacote:
+  só sem ela o agendamento é preso a um pacote pago do cliente
+  (`utils/package-coverage.ts`).
 - `GET /public/:slug/club/me` devolve também `monthlyLimit`,
   `usedThisMonth` (mês atual, horário de Brasília), `serviceIds` e
   `covered`: o link usa para mostrar "Faltam X dias", atendimentos restantes

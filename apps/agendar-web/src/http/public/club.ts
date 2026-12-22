@@ -44,3 +44,12 @@ export async function subscribeToClub(
 ) {
   await api.post(`/public/${slug}/club/subscribe`, input)
 }
+
+/** Serviços que o cliente ainda tem no saldo de pacotes já pagos. */
+export async function getMyPackageServices(slug: string, phone: string) {
+  const response = await api.get<{ serviceIds: string[] }>(
+    `/public/${slug}/packages/me`,
+    { params: { phone } }
+  )
+  return response.data.serviceIds
+}

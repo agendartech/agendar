@@ -1,9 +1,16 @@
-import { asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { establishments, packageItems, packages, services } from "@/db/schema"
+import {
+  customers,
+  establishments,
+  packageItems,
+  packages,
+  services,
+} from "@/db/schema"
+import { getOpenPackages } from "@/utils/package-coverage"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -90,6 +97,44 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
       }))
 
       return reply.send(data)
+    }
+  )
+
+  // Serviços que o cliente ainda tem no saldo de pacotes já pagos: o link
+  // mostra "Incluso no seu pacote" neles.
+  app.withTypeProvider<ZodTypeProvider>().get(
+    "/:slug/packages/me",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Serviços cobertos pelos pacotes do cliente (pelo celular)",
+        params: z.object({ slug: z.string() }),
+        querystring: z.object({
+          phone: z.string().transform(value => value.replace(/\D/g, "")),
+        }),
+        response: {
+          200: z.object({ serviceIds: z.array(z.string()) }),
+        },
+      },
+    },
+    async (req, reply) => {
+      const est = await db.query.establishments.findFirst({
+        where: eq(establishments.slug, req.params.slug),
+        columns: { id: true },
+      })
+      if (!est) return reply.status(404).send()
+      const customer = await db.query.customers.findFirst({
+        where: and(
+          eq(customers.establishmentId, est.id),
+          eq(customers.phoneNumber, req.query.phone)
+        ),
+        columns: { id: true },
+      })
+      if (!customer) return reply.send({ serviceIds: [] })
+      const open = await getOpenPackages(db, customer.id)
+      return reply.send({
+        serviceIds: [...new Set(open.flatMap(pkg => pkg.serviceIds))],
+      })
     }
   )
 }
