@@ -119,6 +119,15 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         response: {
           200: z.object({
             serviceIds: z.array(z.string()),
+            // Pacotes pagos com saldo: cartão "restam X de Y" nos serviços.
+            packages: z.array(
+              z.object({
+                name: z.string(),
+                remaining: z.number(),
+                total: z.number(),
+                serviceIds: z.array(z.string()),
+              })
+            ),
             pending: z.array(
               z.object({
                 packageId: z.string(),
@@ -147,13 +156,19 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         ),
         columns: { id: true },
       })
-      if (!customer) return reply.send({ serviceIds: [], pending: [] })
+      if (!customer) {
+        return reply.send({ serviceIds: [], packages: [], pending: [] })
+      }
       const [open, pending] = await Promise.all([
         getOpenPackages(db, customer.id),
         getPendingPackages(db, customer.id),
       ])
+      const definitionIds = [
+        ...pending.map(pkg => pkg.servicePackageId),
+        ...open.map(pkg => pkg.servicePackageId),
+      ]
       const names =
-        pending.length > 0
+        definitionIds.length > 0
           ? await db
               .select({
                 id: packages.id,
@@ -161,15 +176,18 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
                 price: packages.price,
               })
               .from(packages)
-              .where(
-                inArray(
-                  packages.id,
-                  pending.map(pkg => pkg.servicePackageId)
-                )
-              )
+              .where(inArray(packages.id, definitionIds))
           : []
       return reply.send({
         serviceIds: [...new Set(open.flatMap(pkg => pkg.serviceIds))],
+        packages: open.map(pkg => ({
+          name:
+            names.find(row => row.id === pkg.servicePackageId)?.name ??
+            "Pacote",
+          remaining: pkg.remainingSessions,
+          total: pkg.totalSessions,
+          serviceIds: pkg.serviceIds,
+        })),
         pending: pending.flatMap(pkg => {
           const info = names.find(row => row.id === pkg.servicePackageId)
           return info

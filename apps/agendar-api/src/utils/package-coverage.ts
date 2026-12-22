@@ -20,6 +20,7 @@ export async function getOpenPackages(executor: Executor, customerId: string) {
       id: customerServicePackages.id,
       servicePackageId: customerServicePackages.servicePackageId,
       remainingSessions: customerServicePackages.remainingSessions,
+      totalSessions: customerServicePackages.totalSessions,
     })
     .from(customerServicePackages)
     .where(
@@ -70,6 +71,9 @@ export async function getOpenPackages(executor: Executor, customerId: string) {
       const taken = reserved.find(r => r.packageId === row.id)?.total ?? 0
       return {
         id: row.id,
+        servicePackageId: row.servicePackageId,
+        remainingSessions: row.remainingSessions,
+        totalSessions: row.totalSessions,
         free: row.remainingSessions - taken,
         serviceIds: items
           .filter(item => item.packageId === row.servicePackageId)
