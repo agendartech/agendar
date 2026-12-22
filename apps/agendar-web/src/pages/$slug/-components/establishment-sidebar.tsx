@@ -1,9 +1,8 @@
-import { Clock, MapPin, Phone } from "lucide-react"
+import { Clock, MapPin } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
-import { maskPhone } from "@/lib/masks"
 import { convertUTCToLocalTime } from "@/lib/utils"
 
 export function EstablishmentSidebar({
@@ -35,19 +34,6 @@ export function EstablishmentSidebar({
       </Card>
 
       <BusinessHours availabilities={establishment.availabilities} />
-
-      {establishment.phone && (
-        <Card className="p-4 bg-card border-border gap-2 hidden lg:block">
-          <h4 className="font-semibold text-card-foreground">Contato</h4>
-
-          <div className="flex items-center gap-3">
-            <Phone className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm text-card-foreground">
-              {maskPhone(establishment.phone)}
-            </span>
-          </div>
-        </Card>
-      )}
     </div>
   )
 }
