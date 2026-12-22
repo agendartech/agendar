@@ -32,22 +32,30 @@ CustomerServicePackage (Pacote comprado pelo cliente)
 - Comissão recebida como percentual ("25"), convertida para decimal (0.25)
 
 ### Compra (mesmo fluxo da assinatura) — `utils/package-purchase.ts`
-- Cliente compra pelo link (`POST /public/:slug/packages/:packageId/buy`,
+- Só com `establishments.packages_enabled` (padrão desligado; a migração 0019
+  liga nas lojas que já tinham pacote).
+- Cliente escolhe pelo link (`POST /public/:slug/packages/:packageId/buy`,
   nome + celular) ou o dono vende no painel (`POST /packages/purchases`).
-- Cria `customerServicePackage` com `paid = false` (aguardando pagamento),
-  `totalSessions` = soma das quantidades dos itens. Uma compra pendente por
-  pacote e cliente.
-- `POST /packages/purchases/:id/payments` (dono): marca `paid = true`, lança o
-  valor em `club_payments` (`planName = "Pacote: ..."`, entra no faturamento e
-  no caixa do dia) e prende ao pacote os agendamentos já marcados dos serviços
-  dele que a assinatura não cobre.
+  Cria `customerServicePackage` com `paid = false`, `totalSessions` = soma das
+  quantidades dos itens. Uma compra pendente por pacote e cliente.
+- O cliente agenda pela lista normal: agendamento de serviço do pacote se
+  prende a ele mesmo sem pagar (`findCoveringPackage`, pago primeiro). A
+  comanda cobra o preço do pacote uma vez, no primeiro item dele; os outros
+  itens saem como `package` R$ 0. Concluir a primeira sessão marca pago,
+  desconta a sessão e prende ao pacote os outros agendamentos já marcados
+  (`linkScheduledToPackage`, menos os do dia da comanda).
+- Quem paga antes: `POST /packages/purchases/:id/payments` (dono) marca pago,
+  lança o valor em `club_payments` (`planName = "Pacote: ..."`, entra no
+  faturamento e no caixa) e prende os agendamentos marcados. Pacote já pago
+  não é cobrado na comanda, então o valor nunca entra duas vezes.
 - `DELETE /packages/purchases/:id`: cancela compra pendente sem agendamento.
 - `GET /packages/purchases`: pendentes e ativos com saldo.
+- `GET /public/:slug/packages/me`: serviços com saldo pago e pendentes (preço,
+  serviços, `booked`) para o selo do link.
 
 ### Uso do Pacote:
-- Só pacote pago entra no agendamento: todas as sessões são agendadas pela
-  lista de serviços normal e saem do saldo (`utils/package-coverage.ts`).
 - Ao completar agendamento: registra uso e decrementa `remainingSessions`.
-- Compat: pacotes antigos criados por `/appointments/use-package` (sem
-  pagamento) são cobrados na comanda da primeira sessão e marcados pagos ao
-  concluir; esse pagamento entra pelo agendamento, não por `club_payments`.
+- Pacote mais antigo primeiro (`orderBy purchasedAt`); assinatura que cobre o
+  serviço vem antes do pacote.
+- Pacotes antigos criados por `/appointments/use-package` seguem o mesmo
+  caminho da comanda (cobrados uma vez, marcados pagos ao concluir).

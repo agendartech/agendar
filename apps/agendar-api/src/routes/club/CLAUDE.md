@@ -22,9 +22,16 @@ Agendar.
 
 ## Regras de Negócio
 
-- Só vale com o clube ativado pelo dono. Desligado, o link não mostra planos
+- Só vale com o clube ativado pelo dono (em Minha loja ou na tela do clube;
+  padrão desligado). Desligado, o link não mostra planos
   e a comanda não oferece assinatura.
-- Pagamento por enquanto é no salão: o dono registra cada mensalidade.
+- Pagamento é no salão (sem pagamento online). Assinatura escolhida e ainda
+  não paga (`pending`): o cliente agenda pela lista normal; a comanda do
+  primeiro serviço do plano cobra a 1ª mensalidade uma vez (o serviço sai
+  como `subscription` R$ 0) e, ao fechar, `close-tab` chama
+  `registerClubPayment` com a forma de pagamento da comanda: ativa a
+  assinatura e lança em `club_payments`. `GET /club/coverage` devolve
+  `pending` para a comanda. O dono também pode registrar no painel antes.
   Se a assinatura ainda está em dia, o novo mês começa no dia seguinte ao
   `paidUntil`; vencida, começa na data do pagamento.
 - Atendimento coberto é concluído com `paymentType = "subscription"` e valor
