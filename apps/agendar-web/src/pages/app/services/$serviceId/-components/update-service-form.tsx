@@ -249,7 +249,7 @@ export function UpdateServiceForm({ service }: { service: Service }) {
           name="durationInMinutes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Duração do serviço</FormLabel>
+              <FormLabel>Duração do serviço (minutos)</FormLabel>
               <FormControl>
                 <Input
                  
