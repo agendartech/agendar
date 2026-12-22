@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
+import { format, parseISO } from "date-fns"
 import { Crown, Gift } from "lucide-react"
 import { getMyClubMembership, getMyPackages } from "@/http/public/club"
-import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import { cn, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 
 /** Assinatura do cliente no salão (mesma consulta da aba Assinatura). */
 export function useMyClubMembership(slug: string, phone?: string | null) {
@@ -104,5 +105,112 @@ export function ClubIncludedBadge({
         ? "Incluso no seu pacote"
         : "Incluso na sua assinatura"}
     </span>
+  )
+}
+
+/** Saldo do plano do cliente num serviço, para o cartão no lugar da fidelidade. */
+export type PlanBalance =
+  | {
+      kind: "club"
+      name: string
+      /** null = ilimitado. */
+      limit: number | null
+      used: number
+      paidUntil: string
+    }
+  | { kind: "package"; name: string; remaining: number; total: number }
+
+/**
+ * Saldo que o cliente ainda tem no serviço: assinatura ativa hoje que cobre o
+ * serviço (usada primeiro) ou pacote pago com sessões restantes.
+ */
+export function usePlanBalance(slug: string, phone?: string | null) {
+  const digits = onlyNumbers(phone ?? "")
+  const { data: membership } = useMyClubMembership(slug, phone)
+  const { data: myPackages } = useQuery({
+    queryKey: ["public", "packages", "me", slug, digits],
+    queryFn: () => getMyPackages(slug, digits),
+    enabled: digits.length >= 10,
+  })
+  const today = format(new Date(), "yyyy-MM-dd")
+  return (serviceId: string): PlanBalance | null => {
+    if (
+      membership?.status === "active" &&
+      membership.paidUntil &&
+      membership.paidUntil >= today &&
+      (membership.serviceIds === null ||
+        membership.serviceIds.includes(serviceId))
+    ) {
+      return {
+        kind: "club",
+        name: membership.planName,
+        limit: membership.monthlyLimit,
+        used: membership.usedThisMonth ?? 0,
+        paidUntil: membership.paidUntil,
+      }
+    }
+    const pkg = myPackages?.packages?.find(item =>
+      item.serviceIds.includes(serviceId)
+    )
+    if (pkg) {
+      return {
+        kind: "package",
+        name: pkg.name,
+        remaining: pkg.remaining,
+        total: pkg.total,
+      }
+    }
+    return null
+  }
+}
+
+/**
+ * Cartão do plano no serviço, no mesmo estilo do cartão de fidelidade: quanto
+ * o cliente ainda tem do pacote ou da assinatura. Bolinhas preenchidas são as
+ * já usadas; com muitas sessões, só o número.
+ */
+export function PlanBalanceCard({ balance }: { balance: PlanBalance }) {
+  const Icon = balance.kind === "package" ? Gift : Crown
+  const total = balance.kind === "package" ? balance.total : balance.limit
+  const used =
+    balance.kind === "package"
+      ? balance.total - balance.remaining
+      : Math.min(balance.used, balance.limit ?? balance.used)
+  const remaining = total === null ? null : Math.max(0, total - used)
+  const title =
+    balance.kind === "package"
+      ? `${balance.name}: restam ${remaining} de ${total}`
+      : remaining === null
+        ? `${balance.name}: ilimitado`
+        : `${balance.name}: restam ${remaining} de ${total} no mês`
+
+  return (
+    <div className="min-w-0 space-y-1 rounded-lg border border-primary/30 bg-primary/5 px-2 py-1.5 text-xs">
+      <p className="flex min-w-0 items-start gap-1 text-[11px] font-semibold leading-tight text-primary">
+        <Icon className="mt-px size-3 shrink-0" />
+        <span className="min-w-0 break-words">{title}</span>
+      </p>
+      {total !== null && total <= 15 && (
+        <div className="flex flex-wrap items-center gap-0.5" aria-hidden>
+          {Array.from({ length: total }, (_, n) => (
+            <span
+              key={n}
+              className={cn(
+                "size-3 rounded-full border-[1.5px] border-primary",
+                n < used && "bg-primary"
+              )}
+            />
+          ))}
+          <span className="ml-0.5 text-[11px] font-semibold text-primary">
+            {used}/{total} usados
+          </span>
+        </div>
+      )}
+      {balance.kind === "club" && (
+        <p className="truncate text-[11px] leading-tight text-muted-foreground">
+          Ativa até {format(parseISO(balance.paidUntil), "dd/MM/yyyy")}
+        </p>
+      )}
+    </div>
   )
 }

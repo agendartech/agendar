@@ -6,7 +6,12 @@ import { Input } from "@/components/ui/input"
 import type { PublicLoyaltyProgram } from "@/http/public/get-public-loyalties"
 import type { PublicService } from "@/http/public/get-public-services"
 import { cn, formatPriceFromCents } from "@/lib/utils"
-import { ClubIncludedBadge, type IncludedKind } from "./club-included"
+import {
+  ClubIncludedBadge,
+  type IncludedKind,
+  type PlanBalance,
+  PlanBalanceCard,
+} from "./club-included"
 import {
   LoyaltyBadge,
   programsForService,
@@ -17,12 +22,15 @@ export function EstablishmentServicesList({
   services,
   loyalties = [],
   isIncludedInClub = () => null,
+  planBalance = () => null,
 }: {
   services: PublicService[]
   /** Programas de fidelidade, com os pontos do cliente lembrado. */
   loyalties?: PublicLoyaltyProgram[]
   /** Serviço coberto pela assinatura ativa do cliente lembrado. */
   isIncludedInClub?: (serviceId: string) => IncludedKind
+  /** Saldo do pacote ou assinatura do cliente no serviço. */
+  planBalance?: (serviceId: string) => PlanBalance | null
 }) {
   const [searchTerm, setSearchTerm] = React.useState("")
 
@@ -57,6 +65,7 @@ export function EstablishmentServicesList({
             service={service}
             programs={programsForService(loyalties, service.id)}
             includedInClub={isIncludedInClub(service.id)}
+            balance={planBalance(service.id)}
           />
         ))}
         {filteredServices.length === 0 && searchTerm.trim() && (
@@ -73,10 +82,12 @@ function ServiceItem({
   service,
   programs,
   includedInClub,
+  balance,
 }: {
   service: PublicService
   programs: PublicLoyaltyProgram[]
   includedInClub: IncludedKind
+  balance: PlanBalance | null
 }) {
   const navigate = useNavigate()
   const { slug } = useParams({ from: "/$slug" })
@@ -100,7 +111,7 @@ function ServiceItem({
     <div
       className={cn(
         "cursor-pointer transition hover:border-primary/50 flex flex-col gap-3 p-4 bg-card rounded-xl border border-border",
-        programs.length > 0 && "border-green-600/60 border-[1.5px]"
+        !balance && programs.length > 0 && "border-green-600/60 border-[1.5px]"
       )}
       role="button"
       tabIndex={0}
@@ -126,7 +137,7 @@ function ServiceItem({
           </div>
 
           <div className="flex flex-col min-w-0 flex-1">
-            {programs.length > 0 && <LoyaltyBadge />}
+            {!balance && programs.length > 0 && <LoyaltyBadge />}
             <h4 className="font-medium text-card-foreground text-base sm:text-lg">
               {service.name}
             </h4>
@@ -156,16 +167,24 @@ function ServiceItem({
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-          {programs.length > 0 && (
-            <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-xs">
-              {programs.map(program => (
-                <ServiceLoyaltyCard
-                  key={program.id}
-                  program={program}
-                  serviceId={service.id}
-                />
-              ))}
+          {/* Serviço do pacote ou da assinatura não junta fidelidade: o
+              cartão mostra o saldo do plano no lugar. */}
+          {balance ? (
+            <div className="min-w-0 flex-1 sm:max-w-xs">
+              <PlanBalanceCard balance={balance} />
             </div>
+          ) : (
+            programs.length > 0 && (
+              <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-xs">
+                {programs.map(program => (
+                  <ServiceLoyaltyCard
+                    key={program.id}
+                    program={program}
+                    serviceId={service.id}
+                  />
+                ))}
+              </div>
+            )
           )}
           <Button
             className="shrink-0"

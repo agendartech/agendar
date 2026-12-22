@@ -51,6 +51,13 @@ export async function subscribeToClub(
 export interface MyPackages {
   /** Serviços com saldo em pacotes já pagos. */
   serviceIds: string[]
+  /** Pacotes pagos com saldo (sessões restantes, mais antigo primeiro). */
+  packages: {
+    name: string
+    remaining: number
+    total: number
+    serviceIds: string[]
+  }[]
   /**
    * Pacotes comprados que aguardam o pagamento no salão. `price` em
    * centavos; `booked`: já tem agendamento em que o valor será cobrado.

@@ -12,7 +12,7 @@ import { getPublicServices } from "@/http/public/get-public-services"
 import { getPublicProducts } from "@/http/public/products"
 import { useSavedCustomer } from "@/lib/customer-session"
 import { cn } from "@/lib/utils"
-import { useClubIncluded } from "./-components/club-included"
+import { useClubIncluded, usePlanBalance } from "./-components/club-included"
 import { EstablishmentClubList } from "./-components/establishment-club-list"
 import { EstablishmentFooter } from "./-components/establishment-footer"
 import { EstablishmentHeader } from "./-components/establishment-header"
@@ -90,6 +90,7 @@ function RouteComponent() {
   })
 
   const isIncludedInClub = useClubIncluded(slug, savedCustomer?.phone)
+  const planBalance = usePlanBalance(slug, savedCustomer?.phone)
 
   const { data: products } = useQuery({
     queryKey: ["public", "products", slug],
@@ -254,6 +255,7 @@ function RouteComponent() {
                   services={services ?? []}
                   loyalties={loyalties ?? []}
                   isIncludedInClub={isIncludedInClub}
+                  planBalance={planBalance}
                 />
               )}
               {activeTab === "professionals" && (
