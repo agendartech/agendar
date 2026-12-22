@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Loader2, TriangleAlert } from "lucide-react"
+import {
+  Crown,
+  Loader2,
+  Package,
+  Scissors,
+  ShoppingBag,
+  TriangleAlert,
+  Users,
+} from "lucide-react"
 import React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getPublicClubPlans } from "@/http/public/club"
@@ -166,89 +174,63 @@ function RouteComponent() {
                 </Card>
               )}
 
+              {/* Abas na mesma linha, sem rolagem: ícone em cima do nome no
+                  celular (como em Meus agendamentos), lado a lado no PC. */}
               <div
                 id="tabs"
-                className="flex gap-4 sm:gap-6 px-4 sm:px-6 py-4 bg-background border-b border-border overflow-x-auto"
+                className="flex bg-background border-b border-border px-2 sm:px-6"
               >
-                {services && services?.length > 0 && (
+                {(
+                  [
+                    services &&
+                      services.length > 0 && {
+                        key: "services",
+                        label: "Serviços",
+                        Icon: Scissors,
+                      },
+                    professionals &&
+                      professionals.length > 0 && {
+                        key: "professionals",
+                        label: "Profissionais",
+                        Icon: Users,
+                      },
+                    packages &&
+                      packages.length > 0 && {
+                        key: "packages",
+                        label: "Pacotes",
+                        Icon: Package,
+                      },
+                    clubPlans &&
+                      clubPlans.length > 0 && {
+                        key: "club",
+                        label: "Assinatura",
+                        Icon: Crown,
+                      },
+                    products &&
+                      products.length > 0 && {
+                        key: "products",
+                        label: "Produtos",
+                        Icon: ShoppingBag,
+                      },
+                  ].filter(Boolean) as {
+                    key: typeof activeTab
+                    label: string
+                    Icon: typeof Scissors
+                  }[]
+                ).map(({ key, label, Icon }) => (
                   <button
+                    key={key}
                     type="button"
-                    onClick={() => setActiveTab("services")}
+                    onClick={() => setActiveTab(key)}
                     className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "services",
-                      }
+                      "flex min-w-0 flex-auto cursor-pointer flex-col items-center gap-1 border-b-2 border-transparent px-0.5 pt-3 pb-2 text-[11px] font-medium leading-tight text-muted-foreground hover:text-foreground sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
+                      activeTab === key && "border-primary text-foreground"
                     )}
                   >
-                    Serviços
+                    <Icon className="size-4 shrink-0" />
+                    <span className="max-w-full truncate">{label}</span>
                   </button>
-                )}
-
-                {professionals && professionals?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("professionals")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "professionals",
-                      }
-                    )}
-                  >
-                    Profissionais
-                  </button>
-                )}
-
-                {packages && packages?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("packages")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "packages",
-                      }
-                    )}
-                  >
-                    Pacotes de serviços
-                  </button>
-                )}
-
-                {clubPlans && clubPlans.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("club")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "club",
-                      }
-                    )}
-                  >
-                    Assinatura
-                  </button>
-                )}
-
-                {products && products.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("products")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "products",
-                      }
-                    )}
-                  >
-                    Produtos
-                  </button>
-                )}
+                ))}
               </div>
               {activeTab === "services" && (
                 <EstablishmentServicesList
