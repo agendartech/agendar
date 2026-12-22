@@ -31,7 +31,7 @@ export async function createEmployee(app: FastifyInstance) {
             permissions: z.array(z.enum(EMPLOYEE_AREAS)).default([]),
           }),
           response: {
-            204: z.null(),
+            201: z.object({ employeeId: z.string() }),
           },
         },
       },
@@ -62,15 +62,18 @@ export async function createEmployee(app: FastifyInstance) {
 
         const hashedPassword = await bcrypt.hash(password, 10)
 
-        await db.insert(employees).values({
-          ...data,
-          email: normalizedEmail,
-          password: hashedPassword,
-          permissions: sanitizeAreas(data.permissions),
-          establishmentId,
-        })
+        const [employee] = await db
+          .insert(employees)
+          .values({
+            ...data,
+            email: normalizedEmail,
+            password: hashedPassword,
+            permissions: sanitizeAreas(data.permissions),
+            establishmentId,
+          })
+          .returning({ id: employees.id })
 
-        return reply.status(204).send()
+        return reply.status(201).send({ employeeId: employee.id })
       }
     )
   })
