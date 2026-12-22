@@ -231,7 +231,7 @@ function NewService() {
             name="durationInMinutes"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Duração do serviço*</FormLabel>
+                <FormLabel>Duração do serviço (minutos)*</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
