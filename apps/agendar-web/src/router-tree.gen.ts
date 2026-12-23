@@ -61,6 +61,7 @@ import { Route as AppEmployeesNewIndexRouteImport } from './pages/app/employees/
 import { Route as AppEmployeesEmployeeIdIndexRouteImport } from './pages/app/employees/$employeeId/index'
 import { Route as AppCustomersNewIndexRouteImport } from './pages/app/customers/new/index'
 import { Route as AppCustomersCustomerIdIndexRouteImport } from './pages/app/customers/$customerId/index'
+import { Route as AppAgendaNewIndexRouteImport } from './pages/app/agenda/new/index'
 
 const CheckoutLayoutRoute = CheckoutLayoutRouteImport.update({
   id: '/checkout',
@@ -330,6 +331,11 @@ const AppCustomersCustomerIdIndexRoute =
     path: '/customers/$customerId/',
     getParentRoute: () => AppLayoutRoute,
   } as any)
+const AppAgendaNewIndexRoute = AppAgendaNewIndexRouteImport.update({
+  id: '/agenda/new/',
+  path: '/agenda/new/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/$slug': typeof SlugLayoutRouteWithChildren
@@ -370,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
+  '/app/agenda/new/': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new/': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId/': typeof AppEmployeesEmployeeIdIndexRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/app/products': typeof AppProductsIndexRoute
   '/app/services': typeof AppServicesIndexRoute
   '/app/store': typeof AppStoreIndexRoute
+  '/app/agenda/new': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdIndexRoute
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
+  '/app/agenda/new/': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new/': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId/': typeof AppEmployeesEmployeeIdIndexRoute
@@ -529,6 +538,7 @@ export interface FileRouteTypes {
     | '/app/products/'
     | '/app/services/'
     | '/app/store/'
+    | '/app/agenda/new/'
     | '/app/customers/$customerId/'
     | '/app/customers/new/'
     | '/app/employees/$employeeId/'
@@ -578,6 +588,7 @@ export interface FileRouteTypes {
     | '/app/products'
     | '/app/services'
     | '/app/store'
+    | '/app/agenda/new'
     | '/app/customers/$customerId'
     | '/app/customers/new'
     | '/app/employees/$employeeId'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/app/products/'
     | '/app/services/'
     | '/app/store/'
+    | '/app/agenda/new/'
     | '/app/customers/$customerId/'
     | '/app/customers/new/'
     | '/app/employees/$employeeId/'
@@ -1023,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersCustomerIdIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/agenda/new/': {
+      id: '/app/agenda/new/'
+      path: '/agenda/new'
+      fullPath: '/app/agenda/new/'
+      preLoaderRoute: typeof AppAgendaNewIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
   }
 }
 
@@ -1100,6 +1119,7 @@ interface AppLayoutRouteChildren {
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppStoreIndexRoute: typeof AppStoreIndexRoute
+  AppAgendaNewIndexRoute: typeof AppAgendaNewIndexRoute
   AppCustomersCustomerIdIndexRoute: typeof AppCustomersCustomerIdIndexRoute
   AppCustomersNewIndexRoute: typeof AppCustomersNewIndexRoute
   AppEmployeesEmployeeIdIndexRoute: typeof AppEmployeesEmployeeIdIndexRoute
@@ -1131,6 +1151,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppStoreIndexRoute: AppStoreIndexRoute,
+  AppAgendaNewIndexRoute: AppAgendaNewIndexRoute,
   AppCustomersCustomerIdIndexRoute: AppCustomersCustomerIdIndexRoute,
   AppCustomersNewIndexRoute: AppCustomersNewIndexRoute,
   AppEmployeesEmployeeIdIndexRoute: AppEmployeesEmployeeIdIndexRoute,

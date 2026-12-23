@@ -23,6 +23,7 @@ export function EstablishmentServicesList({
   loyalties = [],
   isIncludedInClub = () => null,
   planBalance = () => null,
+  onSelect,
 }: {
   services: PublicService[]
   /** Programas de fidelidade, com os pontos do cliente lembrado. */
@@ -31,6 +32,8 @@ export function EstablishmentServicesList({
   isIncludedInClub?: (serviceId: string) => IncludedKind
   /** Saldo do pacote ou assinatura do cliente no serviço. */
   planBalance?: (serviceId: string) => PlanBalance | null
+  /** No painel ("Incluir na agenda"), no lugar de abrir o link. */
+  onSelect?: (service: PublicService) => void
 }) {
   const [searchTerm, setSearchTerm] = React.useState("")
 
@@ -66,6 +69,7 @@ export function EstablishmentServicesList({
             programs={programsForService(loyalties, service.id)}
             includedInClub={isIncludedInClub(service.id)}
             balance={planBalance(service.id)}
+            onSelect={onSelect}
           />
         ))}
         {filteredServices.length === 0 && searchTerm.trim() && (
@@ -83,19 +87,23 @@ function ServiceItem({
   programs,
   includedInClub,
   balance,
+  onSelect,
 }: {
   service: PublicService
   programs: PublicLoyaltyProgram[]
   includedInClub: IncludedKind
   balance: PlanBalance | null
+  onSelect?: (service: PublicService) => void
 }) {
   const navigate = useNavigate()
-  const { slug } = useParams({ from: "/$slug" })
+  const { slug } = useParams({ strict: false })
 
   const formattedPrice = formatPriceFromCents(service.price)
   const formattedDuration = `${service.durationInMinutes} min`
 
   function open() {
+    if (onSelect) return onSelect(service)
+    if (!slug) return
     navigate({
       to: "/$slug/scheduling",
       params: { slug },

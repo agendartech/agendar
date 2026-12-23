@@ -19,7 +19,7 @@ import {
   saveCustomer,
   useRememberedCustomer,
 } from "@/lib/customer-session"
-import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import { cn, formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
 import { askPushPermissionOnConfirm } from "@/lib/web-push"
 import {
@@ -37,6 +37,11 @@ interface SchedulingProps {
   slug: string
   serviceId: string
   establishment: PublicEstablishment
+  /**
+   * "Incluir na agenda" do painel: a equipe marca para o cliente. Não usa nem
+   * salva o cliente lembrado neste aparelho e não ativa os avisos dele aqui.
+   */
+  staff?: { onDone: (day?: Date) => void; onAnother: () => void }
 }
 
 const steps = [
@@ -51,6 +56,7 @@ export function SchedulingFromService({
   slug,
   serviceId,
   establishment,
+  staff,
 }: SchedulingProps) {
   const [loading, setLoading] = React.useState(false)
   const queryClient = useQueryClient()
@@ -70,7 +76,8 @@ export function SchedulingFromService({
   const customerFormRef = React.useRef<any>(null)
 
   // Login automático: cliente lembrado neste aparelho pula "Seus dados".
-  const remembered = useRememberedCustomer(slug)
+  // No painel o slug vazio desliga: o lembrado pode ser outra pessoa.
+  const remembered = useRememberedCustomer(staff ? "" : slug)
   const isIncludedInClub = useClubIncluded(
     slug,
     customerData?.phoneNumber ?? remembered.customer?.data.phoneNumber
@@ -88,7 +95,7 @@ export function SchedulingFromService({
   }
 
   function notMe() {
-    forgetCustomer(slug)
+    if (!staff) forgetCustomer(slug)
     setCustomerData(null)
     setStep("customer")
   }
@@ -131,7 +138,7 @@ export function SchedulingFromService({
     }
 
     // Pede os avisos dentro do toque; a confirmação chega sozinha.
-    askPushPermissionOnConfirm()
+    if (!staff) askPushPermissionOnConfirm()
     setLoading(true)
 
     try {
@@ -162,10 +169,12 @@ export function SchedulingFromService({
 
       const createdId = await createAppointmentMutate(payload)
       setCreatedAppointmentId(createdId ?? undefined)
-      saveCustomer(slug, {
-        phone: customerData.phoneNumber ?? "",
-        name: customerData.name,
-      })
+      if (!staff) {
+        saveCustomer(slug, {
+          phone: customerData.phoneNumber ?? "",
+          name: customerData.name,
+        })
+      }
       setStep("success")
     } catch {
       toast.error("Falha ao criar o agendamento")
@@ -188,10 +197,15 @@ export function SchedulingFromService({
   const currentIndex = steps.findIndex(s => s.key === step)
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-muted/30 p-4">
+    <div
+      className={cn(
+        "flex justify-center p-4",
+        !staff && "min-h-screen items-center bg-muted/30"
+      )}
+    >
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="flex flex-col items-center gap-4 pb-4">
-          {establishment.logoUrl ? (
+          {staff ? null : establishment.logoUrl ? (
             <img
               src={establishment.logoUrl}
               alt={establishment.name}
@@ -202,9 +216,11 @@ export function SchedulingFromService({
               <User className="w-8 h-8 text-primary" />
             </div>
           )}
-          <h2 className="text-lg font-semibold text-center">
-            {establishment.name}
-          </h2>
+          {!staff && (
+            <h2 className="text-lg font-semibold text-center">
+              {establishment.name}
+            </h2>
+          )}
 
           <div className="flex items-start justify-between w-full max-w-sm px-2">
             {steps.map((s, index) => {
@@ -237,7 +253,7 @@ export function SchedulingFromService({
                       isActive ? "text-primary" : "text-transparent"
                     }`}
                   >
-                    {s.label}
+                    {staff && s.key === "customer" ? "Cliente" : s.label}
                   </span>
                 </div>
               )
@@ -329,6 +345,7 @@ export function SchedulingFromService({
               establishmentSlug={establishment.slug}
               signupMode={establishment.customerSignupMode}
               serviceId={serviceId}
+              staff={!!staff}
             />
           )}
 
@@ -363,13 +380,14 @@ export function SchedulingFromService({
                   serviceId={serviceId}
                   price={service?.price}
                   phone={customerData?.phoneNumber}
+                  staff={!!staff}
                 />
                 <button
                   type="button"
                   onClick={notMe}
                   className="cursor-pointer text-xs text-primary underline-offset-2 hover:underline"
                 >
-                  Não é você? Trocar cliente
+                  {staff ? "Trocar cliente" : "Não é você? Trocar cliente"}
                 </button>
               </div>
             </div>
@@ -382,13 +400,17 @@ export function SchedulingFromService({
               </div>
               <h3 className="font-medium text-lg">Agendamento confirmado!</h3>
               <p className="text-sm text-muted-foreground">
-                Você receberá uma confirmação por WhatsApp.
+                {staff
+                  ? `O horário de ${customerData?.name} já está na agenda.`
+                  : "Você receberá uma confirmação por WhatsApp."}
               </p>
-              <CustomerPushOptIn
-                slug={slug}
-                phone={customerData?.phoneNumber}
-                appointmentId={createdAppointmentId}
-              />
+              {!staff && (
+                <CustomerPushOptIn
+                  slug={slug}
+                  phone={customerData?.phoneNumber}
+                  appointmentId={createdAppointmentId}
+                />
+              )}
               <div className="text-sm space-y-1">
                 <p>{service?.name}</p>
                 <p>{selectedProfessional?.name}</p>
@@ -463,7 +485,18 @@ export function SchedulingFromService({
               </>
             )}
 
-            {step === "success" && (
+            {step === "success" && staff && (
+              <div className="grid w-full gap-2">
+                <Button onClick={() => staff.onDone(selectedDate)}>
+                  Ver na agenda
+                </Button>
+                <Button variant="outline" onClick={staff.onAnother}>
+                  Incluir outro
+                </Button>
+              </div>
+            )}
+
+            {step === "success" && !staff && (
               <Button
                 className="w-full"
                 onClick={() => {

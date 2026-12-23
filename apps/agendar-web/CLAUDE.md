@@ -88,7 +88,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 - Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Marcar como pronto, Comanda, WhatsApp, Cancelar). Não há check-out avulso: "Pronto" só avisa que o serviço foi feito (sem pagamento) e o atendimento é concluído ao fechar a comanda, onde os prontos já vêm selecionados e os outros ficam em aberto ou são excluídos com motivo (é o mesmo cancelamento). Cancelar e Excluir só aparecem para o dono e para quem tem a permissão "Excluir serviços". O dono vê quem cancelou, quando e o motivo no cartão, em "Cancelados"
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
-- "+ Novo agendamento" abre o link público da loja
+- "+ Incluir na agenda" (no topo, não flutua) abre `app/agenda/new`: só a lista de serviços do link e, depois, o `SchedulingFromService` com a prop `staff`. Nesse modo os dados do cliente começam em branco, o cliente lembrado no aparelho não é usado nem trocado, o nascimento é opcional e os avisos do cliente não são ativados neste aparelho
 
 ## Despesas (`app/expenses`)
 

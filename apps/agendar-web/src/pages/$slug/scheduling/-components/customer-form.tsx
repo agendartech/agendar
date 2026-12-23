@@ -31,6 +31,8 @@ export interface CreateCustomerFormProps {
   defaultValues?: Partial<CreateCustomerRequest>
   /** Configuração da loja; simplificado pede só nome, telefone e nascimento. */
   signupMode?: CustomerSignupMode
+  /** A equipe marca pelo cliente: nascimento não trava o agendamento. */
+  staff?: boolean
 }
 
 export function CreateCustomerForm({
@@ -41,10 +43,11 @@ export function CreateCustomerForm({
   onPackageAvailable,
   defaultValues,
   signupMode,
+  staff = false,
 }: CreateCustomerFormProps) {
   const full = signupMode === "full"
   const form = useForm<CreateCustomerRequest>({
-    resolver: zodResolver(customerSchemaFor(signupMode)),
+    resolver: zodResolver(customerSchemaFor(staff ? "full" : signupMode)),
     defaultValues: {
       name: "",
       birthDate: "",
@@ -148,7 +151,7 @@ export function CreateCustomerForm({
               <FormLabel>
                 Data de Nascimento
                 <span className="ml-1 text-xs font-normal text-red-600">
-                  {full ? "(opcional)" : "(obrigatório)"}
+                  {full || staff ? "(opcional)" : "(obrigatório)"}
                 </span>
               </FormLabel>
               <FormControl>

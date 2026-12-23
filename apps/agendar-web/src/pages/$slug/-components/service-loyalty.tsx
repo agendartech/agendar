@@ -137,12 +137,15 @@ export function BookingPrice({
   serviceId,
   price,
   phone,
+  staff = false,
 }: {
   slug: string
   serviceId?: string
   /** Centavos ("5000"). */
   price?: string
   phone?: string
+  /** Quem lê é a equipe do salão, não o cliente. */
+  staff?: boolean
 }) {
   const digits = onlyNumbers(phone ?? "")
   const { data: programs = [] } = useQuery({
@@ -174,11 +177,12 @@ export function BookingPrice({
           <Gift className="mt-0.5 size-4 shrink-0" />
           <span>
             <span className="block font-semibold">
-              Você ganhou um brinde da fidelidade!
+              {staff ? "O cliente ganhou" : "Você ganhou"} um brinde da
+              fidelidade!
             </span>
-            Este {reward.serviceRewardName} sai grátis: você juntou{" "}
-            {reward.customerPoints} de {reward.requiredPoints} pontos em "
-            {reward.name}".
+            Este {reward.serviceRewardName} sai grátis:{" "}
+            {staff ? "ele juntou" : "você juntou"} {reward.customerPoints} de{" "}
+            {reward.requiredPoints} pontos em "{reward.name}".
           </span>
         </div>
       )}
