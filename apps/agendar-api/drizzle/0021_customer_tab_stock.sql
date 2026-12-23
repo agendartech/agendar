@@ -1,0 +1,1 @@
+ALTER TABLE "product_sales" ADD COLUMN "stock_taken" boolean DEFAULT true NOT NULL;

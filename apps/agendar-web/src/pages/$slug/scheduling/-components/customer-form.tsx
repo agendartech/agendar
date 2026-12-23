@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { customerVerify } from "@/http/public/customer-verify"
 import { maskDate, maskPhone } from "@/lib/masks"
-import { formatIsoToDateBr, onlyNumbers } from "@/lib/utils"
+import { onlyNumbers } from "@/lib/utils"
 import {
   type CreateCustomerRequest,
   type CustomerSignupMode,
@@ -84,24 +84,12 @@ export function CreateCustomerForm({
         ).catch(() => null)
         if (!verified) return
 
-        const birthDate = formatIsoToDateBr(verified.birthDate ?? "")
+        // A API não devolve os demais dados pessoais sem login.
+        form.setValue("name", verified.name ?? "")
+        form.setValue("phoneNumber", maskPhone(verified.phoneNumber))
 
-        if (verified) {
-          form.setValue("name", verified.name ?? "")
-          form.setValue("phoneNumber", maskPhone(verified.phoneNumber))
-          form.setValue("city", verified.city ?? "")
-          form.setValue("cpf", verified.cpf ?? "")
-          form.setValue("email", verified.email ?? "")
-          form.setValue("state", verified.state ?? "")
-          form.setValue("address", verified.address ?? "")
-          form.setValue("birthDate", birthDate)
-
-          if (
-            onPackageAvailable &&
-            verified.hasPackageAvailable !== undefined
-          ) {
-            onPackageAvailable(verified.hasPackageAvailable)
-          }
+        if (onPackageAvailable && verified.hasPackageAvailable !== undefined) {
+          onPackageAvailable(verified.hasPackageAvailable)
         }
       }, 500)
     }

@@ -45,13 +45,6 @@ export async function verifyCustomerByPhone(app: FastifyInstance) {
           id: true,
           name: true,
           phoneNumber: true,
-          address: true,
-          birthDate: true,
-          city: true,
-          cpf: true,
-          email: true,
-          notes: true,
-          state: true,
         },
       })
 
@@ -86,6 +79,15 @@ export async function verifyCustomerByPhone(app: FastifyInstance) {
 
       return reply.status(200).send({
         ...customer,
+        // Rota sem login: qualquer um com o celular chega aqui. Os dados
+        // pessoais ficam só no painel do salão.
+        birthDate: null,
+        email: null,
+        cpf: null,
+        address: null,
+        city: null,
+        state: null,
+        notes: null,
         hasPackageAvailable,
       })
     }

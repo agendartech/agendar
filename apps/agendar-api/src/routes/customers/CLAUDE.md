@@ -37,7 +37,8 @@ GET /customers/verify?phone={phone}&slug={slug}&packageId={optional}
 ```
 
 Retorna:
-- Dados do cliente se existir
+- `id`, nome e celular do cliente se existir. CPF, e-mail, endereço,
+  nascimento e observações vêm sempre `null`: a rota não tem login
 - `hasPackageAvailable`: boolean indicando se tem pacote ativo
 
 ### Critérios de Pacote Disponível:

@@ -27,8 +27,8 @@ O slug é uma string URL-friendly única (ex: "salao-beleza-sp").
 - `DELETE /appointments/:id` - Cancelar agendamento
 
 ### Cliente:
-- `POST /customers` - Criar/registrar cliente
-- `GET /customers/verify` - Verificar se cliente existe por telefone
+- `POST /customers/:slug` - Criar cliente; se já existe, só completa os campos vazios (sem login não troca dado existente)
+- `GET /customers/verify` - Verificar se cliente existe por telefone (sem dados pessoais além do nome)
 
 ### Fidelidade:
 - `GET /loyalty-programs` - Programas de fidelidade do estabelecimento

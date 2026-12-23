@@ -93,14 +93,22 @@ export async function findScheduleConflict(
   return null
 }
 
+const displayTimeFormat = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
 /**
- * Formata data ("YYYY-MM-DD") e hora ("HH:mm[:ss]") do agendamento para
- * exibição, sem depender do fuso horário do servidor.
+ * Formata o agendamento para exibição nos avisos. `date` é o dia escolhido
+ * pelo cliente e `startTime` ("HH:mm[:ss]") vem em UTC, como os apps mandam;
+ * a hora sai no horário de Brasília, como no lembrete.
  */
 export function formatAppointmentDateTime(date: Date, startTime: string) {
   const [year, month, day] = date.toISOString().slice(0, 10).split("-")
-  const [hour, minute = "00"] = startTime.split(":")
-  const time = `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`
+  const time = displayTimeFormat.format(
+    DateUtils.combineDateAndTimeUTC(date, startTime)
+  )
   return {
     short: `${day}/${month} às ${time}`,
     full: `${day}/${month}/${year} às ${time}`,

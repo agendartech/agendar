@@ -102,8 +102,6 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
             ),
         })
 
-        console.log(customer)
-
         if (!customer) {
           return reply.status(404).send({
             message: "Customer not found",
@@ -176,8 +174,6 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
           paid: !!(appointment.paymentType && appointment.paymentAmount),
         }))
 
-        console.log(formattedAppointments)
-
         const formattedPrograms = customerLoyaltyData.map(program => {
           const progress = Math.min(
             (program.points / program.requiredPoints) * 100,
@@ -204,7 +200,8 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
           customer: {
             name: customer.name,
             phoneNumber: customer.phoneNumber,
-            birthDate: customer.birthDate,
+            // Rota sem login: o nascimento fica só no painel do salão.
+            birthDate: null,
           },
           packages: customerPackages,
           loyaltyPrograms: formattedPrograms,

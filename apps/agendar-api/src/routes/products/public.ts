@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -13,6 +13,9 @@ const phone = z
   .transform(value => value.replace(/\D/g, ""))
   .refine(value => value.length >= 10, "Celular inválido")
 
+/** Itens em aberto por cliente, para ninguém encher a comanda pelo link. */
+const MAX_OPEN_ITEMS = 30
+
 async function findEstablishmentId(slug: string) {
   const establishment = await db.query.establishments.findFirst({
     where: eq(establishments.slug, slug),
@@ -26,7 +29,9 @@ async function findEstablishmentId(slug: string) {
  * Produtos no link público (prefixo /public): o cliente vê os produtos à
  * venda e lança na própria comanda, identificado pelo celular. Os itens
  * ficam em aberto (paid=false) e são pagos no salão, como os que o
- * atendente lança.
+ * atendente lança. Como a rota não tem login, o lançamento não mexe no
+ * estoque: a baixa acontece quando o salão recebe, e o atendente pode tirar
+ * o item antes disso.
  */
 export async function publicProductsRoutes(app: FastifyInstance) {
   const typedApp = app.withTypeProvider<ZodTypeProvider>()
@@ -180,6 +185,21 @@ export async function publicProductsRoutes(app: FastifyInstance) {
           .returning({ id: customers.id })
       }
       const customerId = customer.id
+      const [open] = await db
+        .select({ total: count() })
+        .from(productSales)
+        .where(
+          and(
+            eq(productSales.establishmentId, establishmentId),
+            eq(productSales.customerId, customerId),
+            eq(productSales.paid, false)
+          )
+        )
+      if (open.total + items.length > MAX_OPEN_ITEMS) {
+        throw new BadRequestError(
+          "Sua comanda já tem muitos produtos. Fale com o salão."
+        )
+      }
       await db.transaction(tx =>
         sellProducts(tx, {
           establishmentId,
@@ -188,6 +208,7 @@ export async function publicProductsRoutes(app: FastifyInstance) {
           employeeId: null,
           paymentType: "other",
           paid: false,
+          takeStock: false,
           saleDate: date,
         })
       )
