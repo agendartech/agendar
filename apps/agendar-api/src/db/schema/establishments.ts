@@ -30,6 +30,12 @@ export const establishments = pgTable("establishments", {
   // Pacotes de serviços: desligado, somem do painel e do link (os pacotes e
   // o saldo de quem já comprou continuam guardados).
   packagesEnabled: boolean("packages_enabled").default(false).notNull(),
+  // Como o cliente paga pacotes e assinaturas pelo link. Online só com a conta
+  // do Mercado Pago conectada (payment_accounts).
+  onlinePaymentEnabled: boolean("online_payment_enabled")
+    .default(false)
+    .notNull(),
+  storePaymentEnabled: boolean("store_payment_enabled").default(true).notNull(),
   // Cadastro de clientes: "simple" (nome, telefone e nascimento) ou "full".
   customerSignupMode: text("customer_signup_mode", {
     enum: ["simple", "full"],

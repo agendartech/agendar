@@ -14,8 +14,10 @@ import {
   verifications,
 } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { ForbiddenError } from "@/routes/_erros/forbidden-request-error"
 import { UnauthorizedError } from "@/routes/_erros/unauthorized-error"
+import { activeAutoRenewals, settleCancellation } from "@/utils/online-payments"
 
 // Exclusão de conta exigida pela App Store (5.1.1(v)) e pelo Google Play.
 // Apaga o parceiro e, via cascade, estabelecimentos, funcionários, clientes,
@@ -69,6 +71,18 @@ export async function deletePartner(app: FastifyInstance) {
           throw new UnauthorizedError("Senha incorreta")
         }
 
+        const establishmentIds = partner.establishments.map(e => e.id)
+
+        // Depois de apagada a conta, ninguém mais pararia as cobranças no
+        // cartão dos clientes: elas terminam antes.
+        for (const subscription of await activeAutoRenewals(establishmentIds)) {
+          if (!(await settleCancellation(subscription, request.log))) {
+            throw new BadRequestError(
+              "O Mercado Pago não confirmou o fim das mensalidades automáticas dos seus clientes. Tente de novo em alguns minutos."
+            )
+          }
+        }
+
         try {
           await stripe.customers.del(partner.integrationPaymentId)
         } catch (err) {
@@ -78,7 +92,6 @@ export async function deletePartner(app: FastifyInstance) {
           if (!alreadyDeleted) throw err
         }
 
-        const establishmentIds = partner.establishments.map(e => e.id)
         const employeeIds =
           establishmentIds.length > 0
             ? (

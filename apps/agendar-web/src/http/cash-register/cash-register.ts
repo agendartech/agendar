@@ -15,6 +15,7 @@ export const METHOD_LABEL: Record<string, string> = {
   debit_card: "Cartão de débito",
   credit_card: "Cartão de crédito",
   other: "Outro",
+  online: "Pagamento online",
 }
 
 export interface CashExpected {

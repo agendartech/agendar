@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -123,7 +123,12 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
             packages,
             eq(customerServicePackages.servicePackageId, packages.id)
           )
-          .where(eq(customerServicePackages.customerId, customer.id))
+          .where(
+            and(
+              eq(customerServicePackages.customerId, customer.id),
+              isNull(customerServicePackages.canceledAt)
+            )
+          )
 
         const customerLoyaltyData = await db
           .select({

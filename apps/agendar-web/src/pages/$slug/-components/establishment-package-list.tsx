@@ -1,42 +1,37 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useParams } from "@tanstack/react-router"
-import { Gift, Loader2, Search } from "lucide-react"
+import { Gift, Search } from "lucide-react"
 import React from "react"
-import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { buyPackage, getMyPackages } from "@/http/public/club"
+import { getMyPackages } from "@/http/public/club"
 import type { PublicPackage } from "@/http/public/get-public-packages"
-import { saveCustomer, useSavedCustomer } from "@/lib/customer-session"
-import { getErrorMessage } from "@/lib/error-message"
-import { maskPhone } from "@/lib/masks"
+import type { PaymentOptions } from "@/http/public/online-payments"
+import { useSavedCustomer } from "@/lib/customer-session"
 import { formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import { CancelPlanButton } from "./cancel-plan-button"
+import { OnlinePurchases } from "./online-purchases"
+import { PlanPaymentDialog, type PlanToPay } from "./plan-payment-dialog"
 
 /**
  * Pacotes no link público, no mesmo fluxo da assinatura: o cliente escolhe com
- * nome e celular e agenda pela lista de serviços normal. A comanda do primeiro
- * atendimento cobra o pacote; os próximos saem do saldo.
+ * nome e celular e agenda pela lista de serviços normal. Paga online na hora ou
+ * na comanda do primeiro atendimento; os próximos saem do saldo.
  */
 export function EstablishmentPackagesList({
   packages,
+  payment,
 }: {
   packages: PublicPackage[]
+  payment: PaymentOptions
 }) {
   const { slug } = useParams({ from: "/$slug" })
   const saved = useSavedCustomer(slug)
   const digits = onlyNumbers(saved?.phone ?? "")
   const [searchTerm, setSearchTerm] = React.useState("")
-  const [buying, setBuying] = React.useState<PublicPackage | null>(null)
+  const [buying, setBuying] = React.useState<
+    (PlanToPay & { payOnly?: boolean }) | null
+  >(null)
 
   const { data: mine } = useQuery({
     queryKey: ["public", "packages", "me", slug, digits],
@@ -62,11 +57,16 @@ export function EstablishmentPackagesList({
           Pacotes de serviços
         </h3>
         <p className="text-sm text-muted-foreground">
-          Escolha o pacote e agende o primeiro serviço normalmente. O valor do
-          pacote é pago no salão nesse atendimento e você pode acompanhar seu
-          saldo de serviços em Meus agendamentos.
+          {payment.online
+            ? payment.store
+              ? "Escolha o pacote e pague agora, no Pix ou cartão, ou na loja no primeiro atendimento."
+              : "Escolha o pacote e pague agora, no Pix ou cartão."
+            : "Escolha o pacote e agende o primeiro serviço normalmente. O valor do pacote é pago no salão nesse atendimento."}{" "}
+          Você acompanha seu saldo de serviços em Meus agendamentos.
         </p>
       </div>
+
+      <OnlinePurchases slug={slug} kind="package" className="mb-4" />
 
       {mine && mine.pending.length > 0 && (
         <div className="mb-4 space-y-3">
@@ -80,12 +80,30 @@ export function EstablishmentPackagesList({
                 Agende os serviços normalmente. O valor do pacote é pago no
                 salão no primeiro atendimento.
               </p>
-              <CancelPlanButton
-                slug={slug}
-                phone={digits}
-                name={item.name}
-                packageId={item.packageId}
-              />
+              <div className="flex flex-wrap items-end gap-2">
+                {payment.online && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      setBuying({
+                        kind: "package",
+                        id: item.packageId,
+                        name: item.name,
+                        price: item.price,
+                        payOnly: true,
+                      })
+                    }
+                  >
+                    Pagar agora
+                  </Button>
+                )}
+                <CancelPlanButton
+                  slug={slug}
+                  phone={digits}
+                  name={item.name}
+                  packageId={item.packageId}
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -107,7 +125,14 @@ export function EstablishmentPackagesList({
             key={pkg.id}
             pkg={pkg}
             pending={pendingIds.has(pkg.id)}
-            onBuy={() => setBuying(pkg)}
+            onBuy={() =>
+              setBuying({
+                kind: "package",
+                id: pkg.id,
+                name: pkg.name,
+                price: pkg.price,
+              })
+            }
           />
         ))}
         {filteredPackages.length === 0 && searchTerm.trim() && (
@@ -118,9 +143,11 @@ export function EstablishmentPackagesList({
       </div>
 
       {buying && (
-        <BuyDialog
+        <PlanPaymentDialog
           slug={slug}
-          pkg={buying}
+          plan={buying}
+          payment={payment}
+          payOnly={buying.payOnly}
           defaultName={saved?.name ?? ""}
           defaultPhone={saved?.phone ?? ""}
           onClose={() => setBuying(null)}
@@ -185,88 +212,5 @@ function PackageItem({
         </Button>
       </div>
     </div>
-  )
-}
-
-function BuyDialog({
-  slug,
-  pkg,
-  defaultName,
-  defaultPhone,
-  onClose,
-}: {
-  slug: string
-  pkg: PublicPackage
-  defaultName: string
-  defaultPhone: string
-  onClose: () => void
-}) {
-  const queryClient = useQueryClient()
-  const [name, setName] = React.useState(defaultName)
-  const [phone, setPhone] = React.useState(
-    defaultPhone ? maskPhone(defaultPhone) : ""
-  )
-  const digits = onlyNumbers(phone)
-
-  const buy = useMutation({
-    mutationFn: () =>
-      buyPackage(slug, pkg.id, { name: name.trim(), phone: digits }),
-    onSuccess: () => {
-      saveCustomer(slug, { phone: digits, name })
-      queryClient.invalidateQueries({ queryKey: ["public", "packages", "me"] })
-      toast.success(
-        "Pacote escolhido! Agende o primeiro serviço e pague no salão."
-      )
-      onClose()
-    },
-    onError: error => toast.error(getErrorMessage(error)),
-  })
-
-  return (
-    <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Escolher {pkg.name}</DialogTitle>
-          <DialogDescription>
-            {formatPriceFromCents(pkg.price)}, pago no salão no primeiro
-            atendimento. Depois de escolher, agende os serviços normalmente.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor="package-buy-name">Nome (obrigatório)</Label>
-            <Input
-              id="package-buy-name"
-              value={name}
-              onChange={event => setName(event.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="package-buy-phone">Celular (obrigatório)</Label>
-            <Input
-              id="package-buy-phone"
-              inputMode="tel"
-              placeholder="(11) 99999-9999"
-              value={phone}
-              onChange={event => setPhone(maskPhone(event.target.value))}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button
-            disabled={
-              name.trim().length < 2 || digits.length < 10 || buy.isPending
-            }
-            onClick={() => buy.mutate()}
-          >
-            {buy.isPending && <Loader2 className="size-4 animate-spin" />}
-            Confirmar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

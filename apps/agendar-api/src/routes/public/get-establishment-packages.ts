@@ -17,6 +17,7 @@ import {
   cancelPendingPackagePurchase,
   createPackagePurchase,
 } from "@/utils/package-purchase"
+import { assertStorePayment } from "@/utils/payment-account"
 import { reaisToCents } from "@/utils/price"
 
 export async function getEstablishmentPackages(app: FastifyInstance) {
@@ -244,6 +245,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         columns: { id: true },
       })
       if (!est) return reply.status(404).send()
+      await assertStorePayment(est.id)
       const { name, phone } = req.body
       let customer = await db.query.customers.findFirst({
         where: and(

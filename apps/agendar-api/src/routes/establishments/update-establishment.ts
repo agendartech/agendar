@@ -6,6 +6,7 @@ import { db } from "@/db"
 import { establishments } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { assertNoAutoRenewals } from "@/utils/online-payments"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { isUniqueViolation } from "@/utils/unique-violation"
 
@@ -49,6 +50,9 @@ export async function updateEstablishment(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const data = request.body
+        if (data.clubEnabled === false) {
+          await assertNoAutoRenewals(establishmentId)
+        }
 
         try {
           await db

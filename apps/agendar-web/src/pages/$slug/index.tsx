@@ -31,6 +31,7 @@ import { EstablishmentProfessionalsList } from "./-components/establishment-prof
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
 import { LocationCard } from "./-components/location-card"
+import { PaymentReturn } from "./-components/payment-return"
 
 export const Route = createFileRoute("/$slug/")({
   component: RouteComponent,
@@ -68,7 +69,11 @@ function RouteComponent() {
   const establishment = Route.useLoaderData()
 
   const { slug } = Route.useParams()
-  const [activeTab, setActiveTab] = React.useState("services")
+  const [activeTab, setActiveTab] = React.useState(() => {
+    // Aviso de vencimento da assinatura abre direto nela.
+    const tab = new URL(window.location.href).searchParams.get("aba")
+    return tab === "club" || tab === "packages" ? tab : "services"
+  })
 
   const { data: services, isLoading: servicesIsLoading } = useQuery({
     queryKey: ["public", "services", slug],
@@ -146,6 +151,7 @@ function RouteComponent() {
 
   return (
     <div>
+      <PaymentReturn slug={slug} onOpenTab={setActiveTab} />
       <div className="fade-in min-h-screen bg-background p-2 sm:px-4 lg:flex lg:flex-col lg:justify-center lg:px-4">
         <div className="max-w-7xl mx-auto w-full">
           <EstablishmentHeader establishment={establishment} slug={slug} />
@@ -246,11 +252,17 @@ function RouteComponent() {
                 />
               )}
               {activeTab === "packages" && (
-                <EstablishmentPackagesList packages={packages ?? []} />
+                <EstablishmentPackagesList
+                  packages={packages ?? []}
+                  payment={establishment.payment}
+                />
               )}
 
               {activeTab === "club" && (
-                <EstablishmentClubList plans={clubPlans ?? []} />
+                <EstablishmentClubList
+                  plans={clubPlans ?? []}
+                  payment={establishment.payment}
+                />
               )}
 
               {activeTab === "products" && (

@@ -138,6 +138,8 @@ async function computeExpected(
         and(
           eq(clubPayments.establishmentId, establishmentId),
           inArray(clubPayments.paymentType, [...CASH_METHODS]),
+          // Pagamento online cai na conta do Mercado Pago, não no caixa.
+          eq(clubPayments.online, false),
           window(clubPayments.createdAt)
         )
       )
@@ -466,6 +468,7 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
               planName: clubPayments.planName,
               amount: clubPayments.amount,
               paymentType: clubPayments.paymentType,
+              online: clubPayments.online,
               customerId: customers.id,
               customerName: customers.name,
               customerPhone: customers.phoneNumber,
@@ -522,8 +525,13 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
           {}
         const receive = (method: string | null, cents: number) => {
           // Pacote já pago, fidelidade e assinatura não passam pelo caixa.
-          if (!CASH_METHODS.includes(method as CashMethod)) return
-          const key = method as CashMethod
+          // "online" aparece no resumo do dia, mas não na conferência.
+          if (
+            method !== "online" &&
+            !CASH_METHODS.includes(method as CashMethod)
+          )
+            return
+          const key = method as CashMethod | "online"
           byMethod[key] ??= { count: 0, totalCents: 0 }
           byMethod[key].count += 1
           byMethod[key].totalCents += cents
@@ -590,19 +598,21 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
             payment.customerPhone
           )
           const amountCents = toCents(payment.amount)
-          receive(payment.paymentType, amountCents)
+          const paymentType = payment.online ? "online" : payment.paymentType
+          receive(paymentType, amountCents)
+          const label = payment.planName.startsWith("Pacote: ")
+            ? payment.planName
+            : `Assinatura ${payment.planName}`
           tab.items.push({
             id: payment.id,
             kind: "subscription",
-            name: payment.planName.startsWith("Pacote: ")
-              ? payment.planName
-              : `Assinatura ${payment.planName}`,
+            name: amountCents < 0 ? `Devolução: ${label}` : label,
             time: null,
             professionalName: null,
             package: false,
             amountCents,
             status: "paid",
-            paymentType: payment.paymentType,
+            paymentType,
           })
         }
 

@@ -48,6 +48,9 @@ CustomerServicePackage (Pacote comprado pelo cliente)
   quem paga antes, e a primeira sessão também sai como `package` R$ 0.
 - Comissão: cada sessão concluída paga valor pago ÷ sessões × comissão do
   pacote (`packages.commission`), gravada no agendamento.
+- Pagamento online pelo link (`routes/online-payments`) ativa a compra na
+  hora; `/buy` recusa quando a loja só aceita online. `canceledAt`: compra
+  paga e cancelada, com a parte não usada devolvida.
 - Quem paga antes: `POST /packages/purchases/:id/payments` (dono) marca pago,
   lança o valor em `club_payments` (`planName = "Pacote: ..."`, entra no
   faturamento e no caixa) e prende os agendamentos marcados. Pacote já pago

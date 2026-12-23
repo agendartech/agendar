@@ -90,54 +90,65 @@ export async function createPackagePurchase(input: {
  * pacote os agendamentos já marcados dos serviços dele, para a comanda não
  * cobrar de novo.
  */
-export async function payPackagePurchase(input: {
+export async function payPackagePurchase(input: PackagePaymentInput) {
+  return db.transaction(tx => payPackagePurchaseIn(tx, input))
+}
+
+interface PackagePaymentInput {
   establishmentId: string
   purchaseId: string
   paymentType: (typeof paymentTypeValues)[number]
   date: string
-}) {
-  return db.transaction(async tx => {
-    const [purchase] = await tx
-      .select({
-        id: customerServicePackages.id,
-        paid: customerServicePackages.paid,
-        customerId: customerServicePackages.customerId,
-        packageName: packages.name,
-        price: packages.price,
-      })
-      .from(customerServicePackages)
-      .innerJoin(
-        packages,
-        eq(customerServicePackages.servicePackageId, packages.id)
-      )
-      .where(
-        and(
-          eq(customerServicePackages.id, input.purchaseId),
-          eq(packages.establishmentId, input.establishmentId)
-        )
-      )
-      .for("update")
-    if (!purchase) throw new BadRequestError("Pacote não encontrado")
-    if (purchase.paid) throw new BadRequestError("Este pacote já está pago")
+  // Pago pelo Mercado Pago (utils/online-payments.ts), com o valor cobrado.
+  online?: { amount: string }
+}
 
-    await tx
-      .update(customerServicePackages)
-      .set({ paid: true, purchasedAt: new Date() })
-      .where(eq(customerServicePackages.id, purchase.id))
-    await recordPackagePayment(tx, {
-      ...input,
-      customerId: purchase.customerId,
-      packageName: purchase.packageName,
-      amount: purchase.price,
+/** `payPackagePurchase` dentro de uma transação já aberta. */
+export async function payPackagePurchaseIn(
+  tx: DbTransaction,
+  input: PackagePaymentInput
+) {
+  const [purchase] = await tx
+    .select({
+      id: customerServicePackages.id,
+      paid: customerServicePackages.paid,
+      customerId: customerServicePackages.customerId,
+      packageName: packages.name,
+      price: packages.price,
     })
+    .from(customerServicePackages)
+    .innerJoin(
+      packages,
+      eq(customerServicePackages.servicePackageId, packages.id)
+    )
+    .where(
+      and(
+        eq(customerServicePackages.id, input.purchaseId),
+        eq(packages.establishmentId, input.establishmentId)
+      )
+    )
+    .for("update")
+  if (!purchase) throw new BadRequestError("Pacote não encontrado")
+  if (purchase.paid) throw new BadRequestError("Este pacote já está pago")
 
-    const linked = await linkScheduledToPackage(tx, {
-      establishmentId: input.establishmentId,
-      customerId: purchase.customerId,
-      purchaseId: purchase.id,
-    })
-    return { linked }
+  await tx
+    .update(customerServicePackages)
+    .set({ paid: true, purchasedAt: new Date() })
+    .where(eq(customerServicePackages.id, purchase.id))
+  await recordPackagePayment(tx, {
+    ...input,
+    customerId: purchase.customerId,
+    packageName: purchase.packageName,
+    amount: input.online?.amount ?? purchase.price,
+    online: !!input.online,
   })
+
+  const linked = await linkScheduledToPackage(tx, {
+    establishmentId: input.establishmentId,
+    customerId: purchase.customerId,
+    purchaseId: purchase.id,
+  })
+  return { linked }
 }
 
 /**
@@ -154,6 +165,7 @@ export async function recordPackagePayment(
     amount: string
     paymentType: (typeof paymentTypeValues)[number]
     date: string
+    online?: boolean
   }
 ) {
   await tx
@@ -166,6 +178,7 @@ export async function recordPackagePayment(
     planName: `Pacote: ${input.packageName}`,
     amount: input.amount,
     paymentType: input.paymentType,
+    online: input.online ?? false,
     paidAt: input.date,
     periodStart: input.date,
     periodEnd: input.date,

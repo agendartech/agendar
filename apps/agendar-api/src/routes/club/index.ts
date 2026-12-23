@@ -16,9 +16,10 @@ import { paymentTypeValues } from "@/db/schema/payment-type"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
+import { assertNoAutoRenewals, cancelMembership } from "@/utils/online-payments"
 import { centsToReais, reaisToCents } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
-import { getClubCoverage } from "./coverage"
+import { AUTO_RENEW_GRACE_DAYS, getClubCoverage } from "./coverage"
 
 const cents = z.string().regex(/^\d+$/, "Valor em centavos, ex: 9990")
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato YYYY-MM-DD")
@@ -48,6 +49,8 @@ const memberSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(["pending", "active", "canceled"]),
   paidUntil: z.string().nullable(),
+  // Mensalidade automática no cartão.
+  autoRenew: z.boolean(),
   createdAt: z.string(),
   customer: z.object({
     id: z.string().uuid(),
@@ -69,7 +72,7 @@ export function addMonth(dayStr: string) {
   return next.toISOString().slice(0, 10)
 }
 
-function addDays(dayStr: string, days: number) {
+export function addDays(dayStr: string, days: number) {
   const date = new Date(`${dayStr}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
@@ -148,6 +151,7 @@ export async function clubRoutes(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
+        if (!request.body.enabled) await assertNoAutoRenewals(establishmentId)
         await db
           .update(establishments)
           .set({ clubEnabled: request.body.enabled })
@@ -253,6 +257,7 @@ export async function clubRoutes(app: FastifyInstance) {
             id: clubMemberships.id,
             status: clubMemberships.status,
             paidUntil: clubMemberships.paidUntil,
+            autoRenew: clubMemberships.autoRenew,
             createdAt: clubMemberships.createdAt,
             customerId: customers.id,
             customerName: customers.name,
@@ -271,6 +276,7 @@ export async function clubRoutes(app: FastifyInstance) {
             id: row.id,
             status: row.status,
             paidUntil: row.paidUntil,
+            autoRenew: row.autoRenew,
             createdAt: row.createdAt.toISOString(),
             customer: {
               id: row.customerId,
@@ -337,7 +343,7 @@ export async function clubRoutes(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const { paymentType, date } = request.body
-        const paidUntil = await db.transaction(tx =>
+        const { periodEnd } = await db.transaction(tx =>
           registerClubPayment(tx, {
             establishmentId,
             membershipId: request.params.id,
@@ -345,7 +351,7 @@ export async function clubRoutes(app: FastifyInstance) {
             date,
           })
         )
-        return reply.send({ paidUntil })
+        return reply.send({ paidUntil: periodEnd })
       }
     )
 
@@ -363,15 +369,12 @@ export async function clubRoutes(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
-        await db
-          .update(clubMemberships)
-          .set({ status: "canceled" })
-          .where(
-            and(
-              eq(clubMemberships.id, request.params.id),
-              eq(clubMemberships.establishmentId, establishmentId)
-            )
-          )
+        // Para a cobrança no cartão e devolve a parte não usada do que foi
+        // pago online.
+        await cancelMembership(
+          { establishmentId, membershipId: request.params.id },
+          request.log
+        )
         return reply.status(204).send(null)
       }
     )
@@ -561,6 +564,8 @@ export async function registerClubPayment(
       "package" | "loyalty" | "subscription"
     >
     date: string
+    // Pago pelo Mercado Pago (utils/online-payments.ts), com o valor cobrado.
+    online?: { amount: string }
   }
 ) {
   const { establishmentId, paymentType, date } = input
@@ -569,6 +574,7 @@ export async function registerClubPayment(
       id: clubMemberships.id,
       status: clubMemberships.status,
       paidUntil: clubMemberships.paidUntil,
+      autoRenew: clubMemberships.autoRenew,
       customerId: clubMemberships.customerId,
       planName: clubPlans.name,
       price: clubPlans.price,
@@ -586,8 +592,13 @@ export async function registerClubPayment(
   if (membership.status === "canceled") {
     throw new BadRequestError("Assinatura cancelada")
   }
+  // Cobrança automática sai logo depois do vencimento: dentro da tolerância,
+  // o novo mês emenda no anterior.
+  const validFrom = membership.autoRenew
+    ? addDays(date, -AUTO_RENEW_GRACE_DAYS)
+    : date
   const stillValid =
-    membership.paidUntil !== null && membership.paidUntil >= date
+    membership.paidUntil !== null && membership.paidUntil >= validFrom
   const periodStart = stillValid
     ? addDays(membership.paidUntil as string, 1)
     : date
@@ -597,8 +608,9 @@ export async function registerClubPayment(
     membershipId: membership.id,
     customerId: membership.customerId,
     planName: membership.planName,
-    amount: membership.price,
+    amount: input.online?.amount ?? membership.price,
     paymentType,
+    online: !!input.online,
     paidAt: date,
     periodStart,
     periodEnd,
@@ -607,7 +619,7 @@ export async function registerClubPayment(
     .update(clubMemberships)
     .set({ status: "active", paidUntil: periodEnd })
     .where(eq(clubMemberships.id, membership.id))
-  return periodEnd
+  return { periodStart, periodEnd }
 }
 
 /** Assinatura aguardando o primeiro pagamento, com o plano. */

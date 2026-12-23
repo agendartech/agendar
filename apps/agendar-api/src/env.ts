@@ -34,6 +34,14 @@ const envSchema = z.object({
   // preenchidos, a API cria (ou atualiza a senha) desse admin ao subir.
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
+  // Mercado Pago: aplicação do Agendar que conecta a conta de cada loja. Sem
+  // as chaves, o pagamento online não aparece para o dono.
+  MERCADO_PAGO_CLIENT_ID: z.string().optional(),
+  MERCADO_PAGO_CLIENT_SECRET: z.string().optional(),
+  // "true": conecta as lojas em modo de teste (nada é cobrado de verdade).
+  MERCADO_PAGO_TEST_MODE: z.string().optional(),
+  // Só para testes automáticos com um Mercado Pago simulado.
+  MERCADO_PAGO_API_URL: z.string().url().default("https://api.mercadopago.com"),
   ZAPI_INSTANCE_ID: z.string().optional(),
   ZAPI_TOKEN: z.string().optional(),
   ZAPI_CLIENT_TOKEN: z.string().optional(),

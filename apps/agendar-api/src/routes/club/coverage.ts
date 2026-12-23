@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte } from "drizzle-orm"
+import { and, count, desc, eq, gte, lte, or } from "drizzle-orm"
 import type { db } from "@/db"
 import {
   appointments,
@@ -21,6 +21,18 @@ export interface ClubCoverage {
   usedThisMonth: number
   /** Ainda pode usar a assinatura neste dia (dentro do limite do mês). */
   covered: boolean
+}
+
+/**
+ * O cartão é cobrado no dia seguinte ao vencimento e o Mercado Pago tenta de
+ * novo se recusar: por estes dias a assinatura automática continua valendo.
+ */
+export const AUTO_RENEW_GRACE_DAYS = 3
+
+function daysBefore(day: string, days: number) {
+  const date = new Date(`${day}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - days)
+  return date.toISOString().slice(0, 10)
 }
 
 function monthRange(day: string) {
@@ -60,7 +72,16 @@ export async function getClubCoverage(
         eq(clubMemberships.establishmentId, input.establishmentId),
         eq(clubMemberships.customerId, input.customerId),
         eq(clubMemberships.status, "active"),
-        gte(clubMemberships.paidUntil, input.day)
+        or(
+          gte(clubMemberships.paidUntil, input.day),
+          and(
+            eq(clubMemberships.autoRenew, true),
+            gte(
+              clubMemberships.paidUntil,
+              daysBefore(input.day, AUTO_RENEW_GRACE_DAYS)
+            )
+          )
+        )
       )
     )
     .orderBy(desc(clubMemberships.paidUntil))
