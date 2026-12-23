@@ -8,6 +8,7 @@ import type { AuthState } from "./router-context"
 export const EMPLOYEE_AREAS = [
   "minha_agenda",
   "agenda",
+  "excluir_servicos",
   "meus_relatorios",
   "caixa",
   "clientes",
@@ -23,7 +24,7 @@ export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
   {
     minha_agenda: {
       label: "Minha agenda",
-      hint: "Só os próprios atendimentos, com check-in e comanda",
+      hint: "Só os próprios atendimentos, com Pronto e comanda",
     },
     meus_relatorios: {
       label: "Meus relatórios financeiros",
@@ -31,7 +32,11 @@ export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
     },
     agenda: {
       label: "Agenda de todos",
-      hint: "Ver a agenda do salão, fazer check-in e comanda de qualquer profissional",
+      hint: "Ver a agenda do salão, marcar Pronto e fechar comanda de qualquer profissional",
+    },
+    excluir_servicos: {
+      label: "Excluir serviços",
+      hint: "Cancelar na agenda e excluir da comanda, sempre com motivo. Precisa de Minha agenda, Agenda de todos ou Caixa",
     },
     caixa: {
       label: "Caixa",

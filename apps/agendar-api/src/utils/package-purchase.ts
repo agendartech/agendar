@@ -183,9 +183,10 @@ export async function linkScheduledToPackage(
     establishmentId: string
     customerId: string
     purchaseId: string
-    // Dia da comanda que está fechando: os agendamentos dele já vieram com
-    // forma de pagamento e valor, então não mudam de pacote no meio.
-    skipDate?: string
+    // Agendamentos da comanda que está fechando: já vieram com forma de
+    // pagamento e valor, então não mudam de pacote no meio. O que ficou de
+    // fora da comanda, mesmo no mesmo dia, passa a sair do saldo.
+    skipIds?: string[]
   }
 ) {
   const [open] = (await getOpenPackages(tx, input.customerId)).filter(
@@ -213,7 +214,7 @@ export async function linkScheduledToPackage(
   for (const appointment of scheduled) {
     if (free === 0) break
     if (!open.serviceIds.includes(appointment.serviceId)) continue
-    if (appointment.date === input.skipDate) continue
+    if (input.skipIds?.includes(appointment.id)) continue
     const club = await getClubCoverage(tx, {
       establishmentId: input.establishmentId,
       customerId: input.customerId,

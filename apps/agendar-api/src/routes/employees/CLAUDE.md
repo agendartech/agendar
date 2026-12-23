@@ -81,7 +81,7 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
 ## Permissões
 
 - `employees.permissions` (text[]): áreas que o dono libera no cadastro
-  (`utils/employee-permissions.ts`): minha_agenda, agenda, meus_relatorios,
+  (`utils/employee-permissions.ts`): minha_agenda, agenda, excluir_servicos, meus_relatorios,
   caixa, clientes, produtos, servicos, assinaturas, relatorios, loja.
 - "minha_agenda" (agenda e comanda só dos próprios atendimentos) e
   "meus_relatorios" (`/employee/earnings` e `/employee/appointments`) não

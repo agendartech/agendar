@@ -45,7 +45,7 @@ interface Shortcut {
 const PARTNER_SHORTCUTS: Shortcut[] = [
   {
     title: "Agenda",
-    hint: "Agendamentos do dia, check-in e comanda",
+    hint: "Agendamentos do dia, pronto e comanda",
     to: "/app/agenda",
     icon: CalendarDays,
     color: "#E8590C",
@@ -168,7 +168,7 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
           {
             ...item,
             title: "Agenda",
-            hint: "Agenda do salão, check-in e comanda",
+            hint: "Agenda do salão, pronto e comanda",
           },
         ]
       }

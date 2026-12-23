@@ -93,6 +93,26 @@ os do mesmo dia). Cada item passa por `completeOrUpdateAppointment` (a mesma
 conclusão do check-out individual: pacote e fidelidade), tudo numa transação:
 se um item falhar (já concluído, outro cliente, repetido), nada é gravado.
 
+No painel, a comanda lista todos os serviços em aberto do dia, mas só cobra e
+conclui os selecionados. Os marcados como prontos já vêm selecionados; o resto
+vem desmarcado e continua `scheduled`.
+
+### Pronto (`PATCH /partner/appointments/:id/done`)
+
+`{ done: boolean }` grava ou limpa `service_done_at`: o profissional avisa que
+o serviço foi feito. Não cobra, não conclui e não mexe em pacote ou fidelidade.
+Só vale para `scheduled` e até o dia de hoje; employee só marca os próprios,
+a não ser com "agenda" ou "caixa".
+
+### Cancelar (`PATCH /partner/appointments/:id/cancel`)
+
+`reason` é obrigatório. Employee precisa da permissão "excluir_servicos"
+(desligada por padrão). Grava `canceled_at`, `canceled_by` (nome de quem
+cancelou; "Cliente, pelo link" na rota pública) e `cancel_reason`. O "Excluir"
+da comanda usa esta rota: o registro não é apagado. Só o dono recebe esses
+dados em `GET /establishments/appointments` (`cancellation`). A rota
+`/status` não aceita "canceled".
+
 Produtos vendidos no salão entram na mesma comanda (`products:
 [{productId, quantity}]`, pagos com `productPaymentType`). A baixa de estoque
 é um `UPDATE ... WHERE stock >= quantity`: sem estoque, a comanda inteira volta

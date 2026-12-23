@@ -7,6 +7,7 @@ import { appointments } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { operatorName } from "@/utils/operator-name"
 
 export async function cancelAppointment(app: FastifyInstance) {
   await app.register(async app => {
@@ -24,7 +25,7 @@ export async function cancelAppointment(app: FastifyInstance) {
             id: z.string().uuid(),
           }),
           body: z.object({
-            reason: z.string().optional(),
+            reason: z.string().trim().min(1, "Informe o motivo").max(500),
           }),
           response: {
             204: z.null(),
@@ -32,7 +33,7 @@ export async function cancelAppointment(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId } =
+        const { establishmentId, partnerId, employeeId, actorEmployeeId } =
           await request.getCurrentEstablishmentId()
         const { id } = request.params
         const { reason } = request.body
@@ -62,7 +63,9 @@ export async function cancelAppointment(app: FastifyInstance) {
           .update(appointments)
           .set({
             status: "canceled",
-            paymentNote: reason ? `Cancelado: ${reason}` : "Cancelado",
+            canceledAt: new Date(),
+            canceledBy: await operatorName(partnerId, actorEmployeeId),
+            cancelReason: reason,
           })
           .where(
             and(eq(appointments.id, id), eq(appointments.status, "scheduled"))

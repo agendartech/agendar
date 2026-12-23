@@ -2,11 +2,13 @@
  * Acessos que o dono libera para cada profissional no cadastro, como no
  * PedeAí. "minha_agenda" e "meus_relatorios" mostram só os dados do próprio
  * profissional; nada vem marcado. As demais áreas valem para o salão todo.
+ * "excluir_servicos" só acrescenta o cancelamento a quem já tem a agenda.
  * Cadastro de profissionais e permissões continua só do dono.
  */
 export const EMPLOYEE_AREAS = [
   "minha_agenda",
   "agenda",
+  "excluir_servicos",
   "meus_relatorios",
   "caixa",
   "clientes",
@@ -23,7 +25,7 @@ const APPOINTMENT_ROUTES = [
   "GET /establishments/appointments/recent",
   "GET /employees",
   "PATCH /partner/appointments/:id/status",
-  "PATCH /partner/appointments/:id/cancel",
+  "PATCH /partner/appointments/:id/done",
   "POST /partner/appointments/close-tab",
 ]
 
@@ -50,6 +52,8 @@ const AREA_ROUTES: Record<EmployeeArea, string[]> = {
   // Sem agenda/caixa, a API filtra pelo próprio profissional.
   minha_agenda: APPOINTMENT_ROUTES,
   agenda: APPOINTMENT_ROUTES,
+  // Cancelar na agenda e excluir na comanda são a mesma rota.
+  excluir_servicos: ["PATCH /partner/appointments/:id/cancel"],
   meus_relatorios: ["GET /employee/earnings", "GET /employee/appointments"],
   caixa: [...APPOINTMENT_ROUTES, "* /cash-register"],
   clientes: ["* /customers"],
