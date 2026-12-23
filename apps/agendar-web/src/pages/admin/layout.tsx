@@ -5,7 +5,7 @@ import React from "react"
 
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 import { adminApi } from "@/lib/admin-api-client"
-import { clearAdminToken } from "@/lib/admin-auth"
+import { clearAdminToken, getAdminToken } from "@/lib/admin-auth"
 import { setHomeScreenHead } from "@/lib/home-screen"
 import { AdminSettingsMenu } from "./-components/admin-settings-menu"
 
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   const queryClient = useQueryClient()
   const { admin, isAuthenticated } = useAdminAuth()
+  const isSuperadmin = admin?.role === "superadmin"
 
   React.useLayoutEffect(() => {
     const interceptorId = adminApi.interceptors.response.use(
@@ -24,7 +25,8 @@ function AdminLayout() {
         if (error instanceof AxiosError) {
           const status = error.response?.status
 
-          if (status === 401) {
+          // Sem token é senha errada no login: a tela mostra o erro.
+          if (status === 401 && getAdminToken()) {
             queryClient.clear()
             clearAdminToken()
             window.location.href = "/admin/login"
@@ -65,6 +67,9 @@ function AdminLayout() {
               [
                 ["/admin", "Visão geral"],
                 ["/admin/partners", "Parceiros"],
+                ...(isSuperadmin
+                  ? ([["/admin/managers", "Gestores"]] as const)
+                  : []),
               ] as const
             ).map(([to, label]) => (
               <Link
@@ -81,7 +86,9 @@ function AdminLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-4">
-            <span className="text-muted-foreground text-sm">{admin?.role}</span>
+            <span className="text-muted-foreground text-sm">
+              {isSuperadmin ? "Administrador" : "Gestor"}
+            </span>
             <AdminSettingsMenu />
           </div>
         </div>
