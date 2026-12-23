@@ -24,7 +24,11 @@ export function DailyRevenueChart({ params }: DailyRevenueChartProps) {
   const { data, isLoading, isError } = useDailyRevenue(params)
 
   const chartData = useMemo(() => {
-    const items = data?.items ?? []
+    const allItems = data?.items ?? []
+    // Começa no primeiro dia com receita: a loja nova que abre no fim do mês
+    // vê logo a sua barra, sem rolar por dias vazios.
+    const firstDay = allItems.findIndex(item => item.value > 0)
+    const items = firstDay >= 0 ? allItems.slice(firstDay) : []
     const manyMonths =
       items.length > 0 &&
       items[0].date.slice(0, 7) !== items[items.length - 1].date.slice(0, 7)
