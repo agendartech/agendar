@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import {
   addDays,
   differenceInCalendarDays,
@@ -28,7 +28,6 @@ import { AreaGate } from "@/components/area-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/hooks/use-auth"
-import { useEstablishment } from "@/hooks/use-establishment"
 import {
   type Appointment,
   getAppointments,
@@ -115,7 +114,6 @@ export const Route = createFileRoute("/app/agenda/")({
 function RouteComponent() {
   const queryClient = useQueryClient()
   const { role, employee } = useAuth()
-  const { establishment } = useEstablishment()
   // Profissional sem "Agenda de todos" nem "Caixa" vê só a própria agenda.
   const isEmployee =
     role === "employee" &&
@@ -197,7 +195,7 @@ function RouteComponent() {
   const nowIndex = isToday ? list.findIndex(a => new Date(a.endTime) > now) : -1
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden pb-28">
+    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden pb-8">
       <div className="space-y-3 border-b bg-card px-4 pb-3 pt-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -233,6 +231,12 @@ function RouteComponent() {
             </Button>
           </div>
         </div>
+
+        <Button className="w-full" asChild>
+          <Link to="/app/agenda/new" search={{ serviceId: undefined }}>
+            <Plus className="size-5" /> Incluir na agenda
+          </Link>
+        </Button>
 
         {searching && (
           <Input
@@ -398,18 +402,6 @@ function RouteComponent() {
           onSuccess={refresh}
           onClose={() => setTabFor(null)}
         />
-      )}
-
-      {establishment?.slug && (
-        <Button
-          size="lg"
-          className="fixed bottom-5 left-4 z-30 h-12 rounded-full px-5 shadow-lg"
-          onClick={() =>
-            window.open(`/${establishment.slug}`, "_blank", "noopener")
-          }
-        >
-          <Plus className="size-5" /> Novo agendamento
-        </Button>
       )}
     </div>
   )
