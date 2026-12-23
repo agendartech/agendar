@@ -21,7 +21,7 @@ export async function getCustomers(app: FastifyInstance) {
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
           response: {
-            200: z.array(
+            201: z.array(
               customerSchema.extend({
                 // Resumo como no PedeA: atendimentos concluídos, quanto já
                 // gastou (serviços + produtos, em centavos) e as datas.

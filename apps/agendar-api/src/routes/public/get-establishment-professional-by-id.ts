@@ -14,6 +14,7 @@ export async function getEstablishmentProfessionalById(app: FastifyInstance) {
         summary: "Buscar profissional da loja pelo ID",
         params: z.object({ slug: z.string(), id: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),
@@ -42,6 +43,8 @@ export async function getEstablishmentProfessionalById(app: FastifyInstance) {
           biography: true,
         },
       })
+
+      if (!result) return reply.status(404).send()
 
       return reply.send(result)
     }

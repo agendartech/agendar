@@ -53,7 +53,7 @@ export async function deleteAvailability(app: FastifyInstance) {
           .delete(establishmentAvailability)
           .where(eq(establishmentAvailability.id, id))
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

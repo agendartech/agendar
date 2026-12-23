@@ -15,6 +15,7 @@ export async function getEstablishmentPackageById(app: FastifyInstance) {
         summary: "Obter pacote de serviços pelo ID",
         params: z.object({ id: z.string(), slug: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),

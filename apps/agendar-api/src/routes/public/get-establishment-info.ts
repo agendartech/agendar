@@ -15,6 +15,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
         summary: "Exibir informações públicas da loja",
         params: z.object({ slug: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),

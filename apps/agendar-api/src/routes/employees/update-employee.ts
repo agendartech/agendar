@@ -121,7 +121,7 @@ export async function updateEmployee(app: FastifyInstance) {
           await syncEmployeeSalary(tx, employeeId)
         })
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

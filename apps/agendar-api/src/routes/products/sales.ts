@@ -151,7 +151,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
             saleDate: date,
           })
         )
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -234,7 +234,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
               .where(eq(products.id, sale.productId))
           }
         })
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -269,7 +269,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
         if (paidCount === 0) {
           throw new BadRequestError("Nada em aberto na comanda deste cliente")
         }
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

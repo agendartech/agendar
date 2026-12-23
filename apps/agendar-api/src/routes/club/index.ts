@@ -152,7 +152,7 @@ export async function clubRoutes(app: FastifyInstance) {
           .update(establishments)
           .set({ clubEnabled: request.body.enabled })
           .where(eq(establishments.id, establishmentId))
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -231,7 +231,7 @@ export async function clubRoutes(app: FastifyInstance) {
             )
           }
         })
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -372,7 +372,7 @@ export async function clubRoutes(app: FastifyInstance) {
               eq(clubMemberships.establishmentId, establishmentId)
             )
           )
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 

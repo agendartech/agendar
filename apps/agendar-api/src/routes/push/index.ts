@@ -100,7 +100,7 @@ export async function pushRoutes(app: FastifyInstance) {
         type: "customer",
         id: customer.id,
       })
-      reply.status(204).send()
+      reply.status(204).send(null)
 
       const url = `${env.FRONTEND_URL}/${establishment.slug}`
       const { appointmentId } = request.body
@@ -169,7 +169,7 @@ export async function pushRoutes(app: FastifyInstance) {
             ? { type: "employee" as const, id: token.sub }
             : { type: "partner" as const, id: partnerId }
         await saveSubscription(request.body.subscription, owner)
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

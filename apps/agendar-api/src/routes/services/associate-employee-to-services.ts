@@ -92,7 +92,7 @@ export async function associateEmployeesToService(app: FastifyInstance) {
           )
         }
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

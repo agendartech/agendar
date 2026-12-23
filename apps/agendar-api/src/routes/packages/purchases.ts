@@ -211,7 +211,7 @@ export async function packagePurchasesRoutes(app: FastifyInstance) {
           throw new BadRequestError("Pacote já pago não pode ser cancelado")
         }
         await cancelPendingPackagePurchase(purchase.id)
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

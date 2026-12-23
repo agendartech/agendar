@@ -30,6 +30,8 @@ export async function createEmployeeRecurringBlock(app: FastifyInstance) {
             reason: z.string().optional(),
           }),
           response: {
+            400: z.object({ message: z.string() }),
+            403: z.object({ message: z.string() }),
             201: z.object({ id: z.string().uuid() }),
             409: z.object({ message: z.string() }),
           },

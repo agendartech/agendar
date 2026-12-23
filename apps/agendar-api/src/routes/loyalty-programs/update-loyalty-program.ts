@@ -35,7 +35,7 @@ export async function updateLoyaltyProgram(app: FastifyInstance) {
           headers: establishmentHeaderSchema,
           body: createLoyaltySchema,
           params: z.object({ id: z.string().uuid() }),
-          response: { 204: z.null() },
+          response: { 204: z.null(), 404: z.undefined() },
         },
       },
       async (request, reply) => {
@@ -69,7 +69,7 @@ export async function updateLoyaltyProgram(app: FastifyInstance) {
           }))
         )
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

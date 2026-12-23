@@ -202,7 +202,7 @@ export async function productsRoutes(app: FastifyInstance) {
         if (updated.length === 0) {
           throw new BadRequestError("Produto não encontrado")
         }
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -229,7 +229,7 @@ export async function productsRoutes(app: FastifyInstance) {
               eq(products.establishmentId, establishmentId)
             )
           )
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

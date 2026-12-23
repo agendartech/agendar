@@ -96,7 +96,7 @@ export async function cancelAppointmentPublic(app: FastifyInstance) {
           throw new BadRequestError("Este agendamento não pode ser cancelado")
         }
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

@@ -7,6 +7,7 @@ import { establishments } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { isUniqueViolation } from "@/utils/unique-violation"
 
 export async function updateEstablishment(app: FastifyInstance) {
   await app.register(async app => {
@@ -55,12 +56,7 @@ export async function updateEstablishment(app: FastifyInstance) {
             .set({ ...data })
             .where(eq(establishments.id, establishmentId))
         } catch (error) {
-          if (
-            error &&
-            typeof error === "object" &&
-            "code" in error &&
-            error.code === "23505"
-          ) {
+          if (isUniqueViolation(error)) {
             throw new BadRequestError(
               "Já existe um estabelecimento com este slug. Por favor, escolha outro."
             )
@@ -68,7 +64,7 @@ export async function updateEstablishment(app: FastifyInstance) {
           throw error
         }
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

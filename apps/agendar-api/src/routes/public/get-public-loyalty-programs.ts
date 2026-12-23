@@ -29,6 +29,7 @@ export async function getPublicLoyaltyPrograms(app: FastifyInstance) {
             .optional(),
         }),
         response: {
+          404: z.undefined(),
           200: z.array(
             z.object({
               id: z.string().uuid(),
