@@ -1,9 +1,9 @@
-const WHATSAPP_URL = "https://wa.me/5527992024223"
+export const SUPPORT_WHATSAPP_URL = "https://wa.me/5527992024223"
 
 export function WhatsAppButton() {
   return (
     <a
-      href={WHATSAPP_URL}
+      href={SUPPORT_WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Fale conosco no WhatsApp"

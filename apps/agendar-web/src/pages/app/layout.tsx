@@ -4,7 +4,6 @@ import { AxiosError } from "axios"
 import React from "react"
 import { AppointmentAlerts } from "@/components/appointment-alerts"
 
-import { WhatsAppButton } from "@/components/whatsapp-button"
 import { useAuth } from "@/hooks/use-auth"
 import { useSubscription } from "@/hooks/use-subscription"
 import { api } from "@/lib/api-client"
@@ -72,7 +71,6 @@ function RouteComponent() {
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
-      <WhatsAppButton />
       <AppointmentAlerts />
     </div>
   )
