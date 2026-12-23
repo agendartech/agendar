@@ -7,11 +7,11 @@ import { DailyRevenueChart } from "@/components/daily-revenue-chart"
 import { EmployeeCommissionChart } from "@/components/employee-commission-chart"
 import { EmployeeRevenueChart } from "@/components/employee-revenue-chart"
 import { ExpensesReport } from "@/components/expenses-report"
+import { FinancialReportCard } from "@/components/financial-report-card"
 import { MonthlyServicesChart } from "@/components/monthly-services-chart"
 import { MostBookedServicesChart } from "@/components/most-booked-services-chart"
 import { NetRevenueCard } from "@/components/net-revenue-card"
 import { ProductSalesReport } from "@/components/product-sales-report"
-import { ProfitCard } from "@/components/profit-card"
 import { ServicesByEmployeeChart } from "@/components/services-by-employee-chart"
 import { TopPaymentMethodsChart } from "@/components/top-payment-methods-chart"
 import { TopServicesChart } from "@/components/top-services-chart"
@@ -122,7 +122,7 @@ function Dashboard() {
           </div>
 
           {isOwner && (
-            <ProfitCard
+            <FinancialReportCard
               params={{
                 startDate: format(startDate, "yyyy-MM-dd"),
                 endDate: format(endDate, "yyyy-MM-dd"),

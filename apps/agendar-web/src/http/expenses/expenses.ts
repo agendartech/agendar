@@ -17,6 +17,13 @@ export interface Expense extends NamedAmount {
 
 export interface ExpensesReport {
   revenue: number
+  /** As partes somam `revenue`. */
+  revenueBySource: {
+    services: number
+    products: number
+    subscriptions: number
+    packages: number
+  }
   productCost: number
   fixed: Expense[]
   variable: Expense[]

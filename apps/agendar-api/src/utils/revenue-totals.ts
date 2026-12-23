@@ -67,8 +67,14 @@ export async function getRevenueTotals(
       )
     )
 
+  // Pacotes pagos ficam na mesma tabela das mensalidades, sem assinatura e
+  // com o nome "Pacote: ..." (utils/package-purchase.ts).
+  const isPackage = sql`${clubPayments.membershipId} IS NULL AND ${clubPayments.planName} LIKE 'Pacote: %'`
   const [club] = await db
-    .select({ total: sql<string>`COALESCE(SUM(${clubPayments.amount}), 0)` })
+    .select({
+      total: sql<string>`COALESCE(SUM(${clubPayments.amount}), 0)`,
+      packages: sql<string>`COALESCE(SUM(${clubPayments.amount}) FILTER (WHERE ${isPackage}), 0)`,
+    })
     .from(clubPayments)
     .where(
       and(
@@ -83,13 +89,24 @@ export async function getRevenueTotals(
     .filter(row => row.amount > 0)
     .sort((a, b) => b.amount - a.amount)
 
+  const packageRevenue = toCents(club?.packages)
+  const revenueBySource = {
+    services: toCents(services?.total),
+    products: toCents(products?.revenue),
+    subscriptions: toCents(club?.total) - packageRevenue,
+    packages: packageRevenue,
+  }
   const revenue =
-    toCents(services?.total) + toCents(products?.revenue) + toCents(club?.total)
+    revenueBySource.services +
+    revenueBySource.products +
+    revenueBySource.subscriptions +
+    revenueBySource.packages
   const productCost = toCents(products?.cost)
   const commissionTotal = commissions.reduce((sum, row) => sum + row.amount, 0)
 
   return {
     revenue,
+    revenueBySource,
     productCost,
     commissions,
     commissionTotal,

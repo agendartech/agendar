@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ExpenseGroup } from "@/components/expense-group"
-import { ProfitCard } from "@/components/profit-card"
+import { FinancialReportCard } from "@/components/financial-report-card"
 import { Button } from "@/components/ui/button"
 import { useExpenses } from "@/hooks/use-expenses"
 import type { ExpensesParams } from "@/http/expenses/expenses"
@@ -12,7 +12,7 @@ export function ExpensesReport({ params }: { params: ExpensesParams }) {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <ProfitCard params={params} />
+      <FinancialReportCard params={params} />
       {data && (
         <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6">
           <ExpenseGroup

@@ -137,6 +137,7 @@ export async function getExpensesReport(
 
   return {
     revenue: totals.revenue,
+    revenueBySource: totals.revenueBySource,
     productCost: totals.productCost,
     fixed,
     variable,
