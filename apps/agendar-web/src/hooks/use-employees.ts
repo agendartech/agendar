@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { createEmployee } from "@/http/employees/create-employee"
 import { createEmployeeBlock } from "@/http/employees/create-employee-block"
 import { createEmployeeRecurringBlock } from "@/http/employees/create-employee-recurring-block"
@@ -11,14 +12,15 @@ import { getEmployeeRecurringBlocks } from "@/http/employees/get-employee-recurr
 import { getEmployees } from "@/http/employees/get-employees"
 import { updateEmployee } from "@/http/employees/update-employee"
 import { updateEmployeeServices } from "@/http/employees/update-employee-services"
+import { getErrorMessage } from "@/lib/error-message"
 import { queryKeys } from "@/lib/query-keys"
 import type {
   CreateEmployeeBlockRequest,
   CreateEmployeeRecurringBlockRequest,
 } from "@/lib/validations/blocks"
 import type {
+  Employee,
   UpdateEmployeeRequest,
-  UpdateEmployeeServicesForm,
 } from "@/lib/validations/employees"
 
 // ========== QUERIES ==========
@@ -93,18 +95,48 @@ export function useDeleteEmployee() {
   })
 }
 
-export function useUpdateEmployeeServices() {
+/**
+ * Grava a lista de serviços do profissional a cada alteração.
+ *
+ * A API recebe sempre a lista inteira, então a tela muda na hora (cache) e os
+ * envios vão um de cada vez, na ordem. Devolve `true` quando gravou.
+ */
+export function useSaveEmployeeServices(employeeId: string) {
   const queryClient = useQueryClient()
+  const queryKey = queryKeys.employee(employeeId)
+  const mutationKey = ["employee-services", employeeId]
 
-  return useMutation({
-    mutationFn: (data: UpdateEmployeeServicesForm) =>
-      updateEmployeeServices(data),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.employee(variables.employeeId),
-      })
+  const { mutateAsync } = useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join("-") },
+    mutationFn: updateEmployeeServices,
+    onError: error => {
+      toast.error(getErrorMessage(error))
+      // Se há outro envio na fila, ele já leva a lista completa.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        queryClient.invalidateQueries({ queryKey, exact: true })
+      }
     },
   })
+
+  return async (
+    update: (services: Employee["services"]) => Employee["services"]
+  ) => {
+    await queryClient.cancelQueries({ queryKey, exact: true })
+
+    const employee = queryClient.getQueryData<Employee>(queryKey)
+    if (!employee) return false
+
+    const services = update(employee.services)
+    queryClient.setQueryData<Employee>(queryKey, { ...employee, services })
+
+    try {
+      await mutateAsync({ employeeId, services })
+      return true
+    } catch {
+      return false
+    }
+  }
 }
 
 export function useCreateEmployeeBlock() {

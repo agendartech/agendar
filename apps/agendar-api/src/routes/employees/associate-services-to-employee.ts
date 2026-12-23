@@ -62,20 +62,30 @@ export async function associateServicesToEmployee(app: FastifyInstance) {
           return reply.status(404).send({ message: "Employee not found" })
         }
 
-        await db
-          .delete(employeeServices)
-          .where(eq(employeeServices.employeeId, employeeId))
+        // A tela grava a cada alteração: troca a lista de uma vez só, com o
+        // profissional travado para dois envios não se misturarem.
+        await db.transaction(async tx => {
+          await tx
+            .select({ id: employees.id })
+            .from(employees)
+            .where(eq(employees.id, employeeId))
+            .for("update")
 
-        if (services.length > 0) {
-          await db.insert(employeeServices).values(
-            services.map(service => ({
-              employeeId,
-              serviceId: service.serviceId,
-              commission: commissionToDb(service.commission),
-              active: service.active,
-            }))
-          )
-        }
+          await tx
+            .delete(employeeServices)
+            .where(eq(employeeServices.employeeId, employeeId))
+
+          if (services.length > 0) {
+            await tx.insert(employeeServices).values(
+              services.map(service => ({
+                employeeId,
+                serviceId: service.serviceId,
+                commission: commissionToDb(service.commission),
+                active: service.active,
+              }))
+            )
+          }
+        })
 
         return reply.status(204).send()
       }
