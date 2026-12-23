@@ -109,6 +109,8 @@ export const onlinePayments = pgTable(
     status: text("status", { enum: ["pending", "approved", "expired"] })
       .notNull()
       .default("pending"),
+    // Última tentativa ainda sem aprovação. Null: nem tentou pagar.
+    attempt: text("attempt", { enum: ["waiting", "review", "refused"] }),
     // Virou pacote ou mensalidade. Pago e não ativado é devolvido inteiro.
     activated: boolean("activated").notNull().default(false),
     amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),

@@ -55,6 +55,30 @@ const STATUS: Record<
   returned: { label: "Devolvido", className: "bg-red-100 text-red-700" },
 }
 
+/** Situação de quem ainda não teve o pagamento aprovado. */
+const ATTEMPT = {
+  waiting: {
+    label: "Aguardando pagamento",
+    text: "Se escolheu Pix, pague pelo app do seu banco. A confirmação chega em instantes.",
+    pay: "Continuar pagamento",
+  },
+  review: {
+    label: "Em análise",
+    text: "O Mercado Pago está analisando o pagamento. Não pague de novo: se for aprovado, a compra fica ativa sozinha.",
+    pay: null,
+  },
+  refused: {
+    label: "Não aprovado",
+    text: "O Mercado Pago não aprovou o pagamento e nada foi cobrado. Tente outro cartão ou pague com Pix.",
+    pay: "Tentar de novo",
+  },
+  none: {
+    label: "Falta pagar",
+    text: "O pagamento não foi concluído. Se acabou de pagar, a confirmação chega em instantes.",
+    pay: "Pagar agora",
+  },
+} as const
+
 function detail(purchase: OnlinePurchase) {
   const { status, refund } = purchase
   if (refund && status !== "active") {
@@ -66,7 +90,7 @@ function detail(purchase: OnlinePurchase) {
       : `${reason}A devolução de ${amount} está em andamento. A loja já foi avisada.`
   }
   if (status === "pending") {
-    return "Se você já pagou, a confirmação chega em instantes."
+    return ATTEMPT[purchase.attempt ?? "none"].text
   }
   if (status === "processing") {
     return "Cartão autorizado. O Mercado Pago faz a primeira cobrança em até algumas horas e a assinatura fica ativa."
@@ -166,7 +190,15 @@ function PurchaseCard({
     onError: error => toast.error(getErrorMessage(error)),
   })
 
-  const status = STATUS[purchase.status]
+  const attempt =
+    purchase.status === "pending" ? ATTEMPT[purchase.attempt ?? "none"] : null
+  const status = {
+    ...STATUS[purchase.status],
+    ...(attempt && { label: attempt.label }),
+    ...(purchase.attempt === "refused" && {
+      className: "bg-red-100 text-red-700",
+    }),
+  }
   const open = ["active", "processing"].includes(purchase.status)
   const over = ["canceled", "finished", "returned"].includes(purchase.status)
   const refundCents = Number(purchase.cancelRefund)
@@ -195,9 +227,9 @@ function PurchaseCard({
       </p>
       {text && <p className="mt-1">{text}</p>}
       <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
-        {purchase.checkoutUrl && (
+        {purchase.checkoutUrl && attempt?.pay && (
           <Button size="sm" asChild>
-            <a href={purchase.checkoutUrl}>Continuar pagamento</a>
+            <a href={purchase.checkoutUrl}>{attempt.pay}</a>
           </Button>
         )}
         {purchase.autoRenew && (
