@@ -34,6 +34,12 @@ export async function adminLogin(app: FastifyInstance) {
       const valid = await bcrypt.compare(password, admin.password)
       if (!valid) throw new UnauthorizedError("Credências inválidas")
 
+      if (!admin.active) {
+        throw new UnauthorizedError(
+          "Seu acesso foi desativado. Fale com o administrador."
+        )
+      }
+
       const token = await reply.jwtSign(
         { sub: admin.id, role: admin.role },
         {

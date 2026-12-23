@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt"
-import { eq } from "drizzle-orm"
+import { and, eq, ne } from "drizzle-orm"
 import { db } from "@/db"
 import { admins, appSettings } from "@/db/schema"
 import { env } from "@/env"
@@ -12,11 +12,21 @@ interface AppliedCredentials {
   password: string
 }
 
+function demoteOthers(executor: Pick<typeof db, "update">, email: string) {
+  return executor
+    .update(admins)
+    .set({ role: "admin" })
+    .where(and(eq(admins.role, "superadmin"), ne(admins.email, email)))
+}
+
 /**
  * Cria o administrador do Agendar a partir de ADMIN_EMAIL e ADMIN_PASSWORD
  * (variáveis do serviço da API). Se ele já existe, a senha só é atualizada
  * quando a variável muda: assim, reiniciar a API não desfaz uma senha
  * redefinida pelo "Esqueceu a senha?".
+ *
+ * O administrador é único: só ele cadastra gestores. Se ADMIN_EMAIL mudar, o
+ * anterior vira gestor e pode ser desativado ou removido pelo novo.
  */
 export async function ensureAdminFromEnv() {
   const email = env.ADMIN_EMAIL?.trim().toLowerCase()
@@ -34,10 +44,12 @@ export async function ensureAdminFromEnv() {
     : null
 
   if (
-    existing &&
+    existing?.role === "superadmin" &&
+    existing.active &&
     applied?.email === email &&
     (await bcrypt.compare(password, applied.password))
   ) {
+    await demoteOthers(db, email)
     return
   }
 
@@ -50,8 +62,9 @@ export async function ensureAdminFromEnv() {
       .values({ email, password: hashed, role: "superadmin" })
       .onConflictDoUpdate({
         target: admins.email,
-        set: { password: hashed, role: "superadmin" },
+        set: { password: hashed, role: "superadmin", active: true },
       })
+    await demoteOthers(tx, email)
     await tx
       .insert(appSettings)
       .values({ key: SETTING_KEY, value })

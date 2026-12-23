@@ -22,6 +22,7 @@ import { Route as SlugIndexRouteImport } from './pages/$slug/index'
 import { Route as CheckoutSuccessRouteImport } from './pages/checkout/success'
 import { Route as CheckoutCancelRouteImport } from './pages/checkout/cancel'
 import { Route as AdminPartnersRouteImport } from './pages/admin/partners'
+import { Route as AdminManagersRouteImport } from './pages/admin/managers'
 import { Route as MarketingPrivacidadeRouteImport } from './pages/_marketing/privacidade'
 import { Route as AuthResetPasswordRouteImport } from './pages/_auth/reset-password'
 import { Route as AuthRegisterRouteImport } from './pages/_auth/register'
@@ -123,6 +124,11 @@ const CheckoutCancelRoute = CheckoutCancelRouteImport.update({
 const AdminPartnersRoute = AdminPartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
+  getParentRoute: () => AdminLayoutRoute,
+} as any)
+const AdminManagersRoute = AdminManagersRouteImport.update({
+  id: '/managers',
+  path: '/managers',
   getParentRoute: () => AdminLayoutRoute,
 } as any)
 const MarketingPrivacidadeRoute = MarketingPrivacidadeRouteImport.update({
@@ -338,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -386,6 +393,7 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -439,6 +447,7 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_marketing/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/managers'
     | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
@@ -542,6 +552,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/managers'
     | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
@@ -594,6 +605,7 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_marketing/privacidade'
+    | '/admin/managers'
     | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
@@ -736,6 +748,13 @@ declare module '@tanstack/react-router' {
       path: '/partners'
       fullPath: '/admin/partners'
       preLoaderRoute: typeof AdminPartnersRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
+    '/admin/managers': {
+      id: '/admin/managers'
+      path: '/managers'
+      fullPath: '/admin/managers'
+      preLoaderRoute: typeof AdminManagersRouteImport
       parentRoute: typeof AdminLayoutRoute
     }
     '/_marketing/privacidade': {
@@ -1044,6 +1063,7 @@ const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
 )
 
 interface AdminLayoutRouteChildren {
+  AdminManagersRoute: typeof AdminManagersRoute
   AdminPartnersRoute: typeof AdminPartnersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPublicForgotPasswordRoute: typeof AdminPublicForgotPasswordRoute
@@ -1052,6 +1072,7 @@ interface AdminLayoutRouteChildren {
 }
 
 const AdminLayoutRouteChildren: AdminLayoutRouteChildren = {
+  AdminManagersRoute: AdminManagersRoute,
   AdminPartnersRoute: AdminPartnersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPublicForgotPasswordRoute: AdminPublicForgotPasswordRoute,

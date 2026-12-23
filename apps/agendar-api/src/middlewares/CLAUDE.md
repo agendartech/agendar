@@ -62,7 +62,12 @@ request.getCurrentCustomerEstablishmentId(): Promise<{ customerId: string, estab
 
 ## admin-auth.ts (Admin Auth)
 
-Autenticação de administradores do sistema.
+Autenticação do painel `/admin` (tabela `admins`).
+
+- `adminAuth`: a cada request busca o admin no banco e usa o `role` de lá, não o do token. Removido ou com `active = false` recebe 401 na hora, mesmo com token válido
+- `requireSuperadmin`: 403 para gestores. Usar depois de `adminAuth`, no grupo de rotas só do administrador
+
+Papéis: `superadmin` é o administrador (único, vem de `ADMIN_EMAIL`); `admin` é gestor, cadastrado por ele, e só consulta o painel.
 
 ## require-active-subscription.ts
 
