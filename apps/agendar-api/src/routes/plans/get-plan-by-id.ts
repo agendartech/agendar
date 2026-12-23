@@ -34,7 +34,6 @@ export async function getPlanById(app: FastifyInstance) {
     async (request, reply) => {
       const { id } = request.params
 
-      console.log({ id })
       const plan = await db
         .select()
         .from(plans)

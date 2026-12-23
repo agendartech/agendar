@@ -11,3 +11,8 @@ export const moneySchema = z
 
 /** Ausente = não muda; null ou "0" = sem valor. */
 export const optionalMoneySchema = moneySchema.nullish()
+
+/** Pagamento de um atendimento, em reais ("30.00"): zero ou mais. */
+export const paymentAmountSchema = z
+  .string()
+  .regex(/^\d+(\.\d+)?$/, "O valor do pagamento não pode ser negativo")

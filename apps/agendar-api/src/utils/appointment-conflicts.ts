@@ -5,7 +5,12 @@ import {
   employeeRecurringBlocks,
   employeeTimeBlocks,
 } from "@/db/schema"
-import { DateUtils } from "@/utils/get-date"
+import {
+  localDayOf,
+  utcRangeOnLocalDay,
+  utcTimeOnLocalDay,
+  weekdayOf,
+} from "@/utils/business-hours"
 
 export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -35,7 +40,7 @@ export async function lockEmployeeSchedule(
  * bloqueios pontuais ou bloqueios recorrentes do profissional.
  * Retorna a mensagem de erro ou null se o horário estiver livre.
  *
- * Os horários seguem a convenção da API: hora local gravada como UTC.
+ * `start` e `end` são instantes UTC; o dia da semana é o do salão.
  */
 export async function findScheduleConflict(
   tx: DbTransaction,
@@ -69,22 +74,23 @@ export async function findScheduleConflict(
     .limit(1)
   if (block) return "Horário bloqueado pelo funcionário"
 
+  const day = localDayOf(start)
   const recurringBlocks = await tx
     .select()
     .from(employeeRecurringBlocks)
     .where(
       and(
         eq(employeeRecurringBlocks.employeeId, employeeId),
-        eq(employeeRecurringBlocks.weekday, start.getUTCDay())
+        eq(employeeRecurringBlocks.weekday, weekdayOf(day))
       )
     )
   const hasRecurringConflict = recurringBlocks.some(recurring => {
-    const blockStart = DateUtils.combineDateAndTimeUTC(
-      start,
-      recurring.startTime
+    const block = utcRangeOnLocalDay(
+      day,
+      recurring.startTime,
+      recurring.endTime
     )
-    const blockEnd = DateUtils.combineDateAndTimeUTC(start, recurring.endTime)
-    return start < blockEnd && end > blockStart
+    return start < block.end && end > block.start
   })
   if (hasRecurringConflict) {
     return "Horário bloqueado recorrentemente pelo funcionário"
@@ -107,7 +113,7 @@ const displayTimeFormat = new Intl.DateTimeFormat("pt-BR", {
 export function formatAppointmentDateTime(date: Date, startTime: string) {
   const [year, month, day] = date.toISOString().slice(0, 10).split("-")
   const time = displayTimeFormat.format(
-    DateUtils.combineDateAndTimeUTC(date, startTime)
+    utcTimeOnLocalDay(date.toISOString().slice(0, 10), startTime)
   )
   return {
     short: `${day}/${month} às ${time}`,

@@ -22,6 +22,7 @@ import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { getClubCoverage } from "@/routes/club/coverage"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
 import { linkScheduledToPackage } from "@/utils/package-purchase"
+import { paymentAmountSchema } from "@/utils/schemas/money"
 
 export async function updateAppointmentStatus(app: FastifyInstance) {
   await app.register(async app => {
@@ -42,7 +43,7 @@ export async function updateAppointmentStatus(app: FastifyInstance) {
             status: z.enum(appointmentStatusValues),
             paymentType: z.enum(paymentTypeValues),
             paymentNote: z.string().optional(),
-            paymentAmount: z.string(),
+            paymentAmount: paymentAmountSchema,
           }),
           response: {
             204: z.null(),

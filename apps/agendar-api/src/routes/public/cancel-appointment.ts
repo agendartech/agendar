@@ -4,7 +4,6 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { appointments, customers, establishments } from "@/db/schema"
-import { customerServicePackageUsages } from "@/db/schema/customer-service-packages-usages"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 
 export async function cancelAppointmentPublic(app: FastifyInstance) {
@@ -67,44 +66,35 @@ export async function cancelAppointmentPublic(app: FastifyInstance) {
           throw new BadRequestError("Agendamento já foi cancelado")
         }
 
-        const appointmentStartTime = new Date(
-          `${appointment.appointment.date}T${appointment.appointment.startTime}`
-        )
-        const appointmentEndTime = new Date(
-          `${appointment.appointment.date}T${appointment.appointment.endTime}`
-        )
+        const { status, startTime, endTime } = appointment.appointment
         const now = new Date()
 
-        if (appointmentEndTime < now) {
+        if (status === "completed" || endTime < now) {
           throw new BadRequestError(
             "Não é possível cancelar um agendamento que já passou"
           )
         }
 
-        if (appointmentStartTime <= now && now <= appointmentEndTime) {
+        if (startTime <= now) {
           throw new BadRequestError(
             "Não é possível cancelar um agendamento que já está acontecendo"
           )
         }
 
-        if (appointment.appointment.customerServicePackageId) {
-          await db
-            .delete(customerServicePackageUsages)
-            .where(
-              eq(
-                customerServicePackageUsages.appointmentId,
-                appointment.appointment.id
-              )
-            )
-        }
-
-        await db
+        // O status entra na condição: a comanda pode fechar ao mesmo tempo.
+        const canceled = await db
           .update(appointments)
           .set({
             status: "canceled",
             paymentNote: "Cancelado pelo cliente",
           })
-          .where(eq(appointments.id, id))
+          .where(
+            and(eq(appointments.id, id), eq(appointments.status, "scheduled"))
+          )
+          .returning({ id: appointments.id })
+        if (canceled.length === 0) {
+          throw new BadRequestError("Este agendamento não pode ser cancelado")
+        }
 
         return reply.status(204).send()
       }

@@ -12,6 +12,34 @@ import { env } from "@/env"
  * na primeira vez e guardadas em app_settings.
  */
 
+/** Serviços de push dos navegadores (Chrome, Firefox, Safari e Edge). */
+const PUSH_HOSTS = [
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "push.services.mozilla.com",
+  "push.apple.com",
+  "notify.windows.com",
+]
+
+/**
+ * A inscrição vem do navegador e a do cliente não tem login: sem conferir o
+ * endereço, a API faria requisições para onde qualquer um mandasse.
+ */
+export function isPushServiceUrl(endpoint: string) {
+  try {
+    const { protocol, hostname, port } = new URL(endpoint)
+    return (
+      protocol === "https:" &&
+      port === "" &&
+      PUSH_HOSTS.some(
+        host => hostname === host || hostname.endsWith(`.${host}`)
+      )
+    )
+  } catch {
+    return false
+  }
+}
+
 const b64url = (buf: Buffer) => buf.toString("base64url")
 const fromB64url = (value: string) => Buffer.from(value, "base64url")
 
@@ -163,6 +191,8 @@ type Subscription = typeof webPushSubscriptions.$inferSelect
 
 /** Envia uma notificação; devolve o status HTTP do serviço de push. */
 async function sendOne(subscription: Subscription, message: PushMessage) {
+  // Inscrição antiga, gravada antes da conferência: apagada como vencida.
+  if (!isPushServiceUrl(subscription.endpoint)) return 410
   const keys = await getVapidKeys()
   const body = encryptPayload(
     Buffer.from(JSON.stringify(message)),
@@ -170,6 +200,7 @@ async function sendOne(subscription: Subscription, message: PushMessage) {
   )
   const response = await fetch(subscription.endpoint, {
     method: "POST",
+    redirect: "error",
     headers: {
       Authorization: vapidAuthorization(subscription.endpoint, keys),
       "Content-Encoding": "aes128gcm",

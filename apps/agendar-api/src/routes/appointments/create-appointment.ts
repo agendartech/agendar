@@ -1,4 +1,4 @@
-import { addMinutes, format } from "date-fns"
+import { addMinutes } from "date-fns"
 import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
@@ -19,7 +19,7 @@ import {
   formatAppointmentDateTime,
   lockEmployeeSchedule,
 } from "@/utils/appointment-conflicts"
-import { DateUtils } from "@/utils/get-date"
+import { findBookingProblem, utcTimeOnLocalDay } from "@/utils/business-hours"
 import { notifyNewAppointment } from "@/utils/notify-new-appointment"
 import { findCoveringPackage } from "@/utils/package-coverage"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
@@ -84,21 +84,36 @@ export async function createAppointment(app: FastifyInstance) {
 
         const service = await db.query.services.findFirst({
           where: eq(services.id, serviceId),
-          columns: { durationInMinutes: true, name: true },
+          columns: {
+            durationInMinutes: true,
+            name: true,
+            establishmentId: true,
+          },
         })
-        if (!service) {
+        if (!service || service.establishmentId !== establishmentId) {
           return reply.status(400).send({ message: "Serviço inválido" })
         }
 
         const employee = await db.query.employees.findFirst({
           where: eq(employees.id, employeeId),
-          columns: { name: true },
+          columns: { name: true, establishmentId: true },
         })
+        if (employee?.establishmentId !== establishmentId) {
+          return reply.status(400).send({ message: "Profissional inválido" })
+        }
 
-        const formattedDate = format(date, "yyyy-MM-dd")
+        const formattedDate = date.toISOString().slice(0, 10)
         const duration = service.durationInMinutes
-        const startDatetime = DateUtils.combineDateAndTimeUTC(date, startTime)
+        const startDatetime = utcTimeOnLocalDay(formattedDate, startTime)
         const endTime = addMinutes(startDatetime, duration)
+
+        const problem = await findBookingProblem(db, {
+          establishmentId,
+          day: formattedDate,
+          start: startDatetime,
+          end: endTime,
+        })
+        if (problem) return reply.status(400).send({ message: problem })
 
         const result = await db.transaction(async tx => {
           await lockEmployeeSchedule(tx, employeeId)

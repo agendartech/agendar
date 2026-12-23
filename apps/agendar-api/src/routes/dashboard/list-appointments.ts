@@ -95,21 +95,18 @@ export async function listAppointments(app: FastifyInstance) {
 
         const offset = (page - 1) * perPage
 
+        // Pelo dia do salão: das 21h em diante o `start_time` já é o dia
+        // seguinte em UTC.
         const filters = [
           eq(appointments.establishmentId, establishmentId),
-          startDate && gte(appointments.startTime, new Date(startDate)),
+          startDate && gte(appointments.date, startDate.slice(0, 10)),
           (endDate || startDate) &&
-            lte(
-              appointments.startTime,
-              new Date(`${endDate || startDate}T23:59:59`)
-            ),
+            lte(appointments.date, (endDate || startDate || "").slice(0, 10)),
           status && eq(appointments.status, status),
           employeeId && eq(appointments.employeeId, employeeId),
           serviceId && eq(appointments.serviceId, serviceId),
           customerId && eq(appointments.customerId, customerId),
         ].filter(Boolean) as Parameters<typeof and>[0][]
-
-        console.log({ startDate, endDate })
 
         const [data, [{ count }]] = await Promise.all([
           db

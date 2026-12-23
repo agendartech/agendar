@@ -14,9 +14,7 @@ import { reaisToCents } from "@/utils/price"
 
 const appointmentStatusSchema = z.enum(appointmentStatusValues)
 
-export async function getMyAppointments(
-  app: FastifyInstance
-) {
+export async function getMyAppointments(app: FastifyInstance) {
   app
     .withTypeProvider<ZodTypeProvider>()
     .register(employeeAuth)
@@ -29,11 +27,7 @@ export async function getMyAppointments(
           security: [{ bearerAuth: [] }],
           querystring: z.object({
             page: z.coerce.number().min(1).default(1),
-            perPage: z.coerce
-              .number()
-              .min(1)
-              .max(100)
-              .default(10),
+            perPage: z.coerce.number().min(1).max(100).default(10),
             startDate: z.string().optional(),
             endDate: z.string().optional(),
             status: appointmentStatusSchema.optional(),
@@ -66,26 +60,18 @@ export async function getMyAppointments(
       async (request, reply) => {
         const { employeeId, establishmentId } =
           await request.getCurrentEmployeeEstablishmentId()
-        const { page, perPage, startDate, endDate, status } =
-          request.query
+        const { page, perPage, startDate, endDate, status } = request.query
 
         const offset = (page - 1) * perPage
 
+        // Pelo dia do salão: das 21h em diante o `start_time` já é o dia
+        // seguinte em UTC.
         const filters = [
           eq(appointments.establishmentId, establishmentId),
           eq(appointments.employeeId, employeeId),
-          startDate &&
-            gte(
-              appointments.startTime,
-              new Date(startDate)
-            ),
+          startDate && gte(appointments.date, startDate.slice(0, 10)),
           (endDate || startDate) &&
-            lte(
-              appointments.startTime,
-              new Date(
-                `${endDate || startDate}T23:59:59`
-              )
-            ),
+            lte(appointments.date, (endDate || startDate || "").slice(0, 10)),
           status && eq(appointments.status, status),
         ].filter(Boolean) as Parameters<typeof and>[0][]
 
@@ -108,22 +94,15 @@ export async function getMyAppointments(
               },
             })
             .from(appointments)
-            .innerJoin(
-              services,
-              eq(appointments.serviceId, services.id)
-            )
-            .innerJoin(
-              customers,
-              eq(appointments.customerId, customers.id)
-            )
+            .innerJoin(services, eq(appointments.serviceId, services.id))
+            .innerJoin(customers, eq(appointments.customerId, customers.id))
             .where(and(...filters))
             .orderBy(asc(appointments.startTime))
             .limit(perPage)
             .offset(offset),
           db
             .select({
-              count:
-                sql<number>`COUNT(*)`.mapWith(Number),
+              count: sql<number>`COUNT(*)`.mapWith(Number),
             })
             .from(appointments)
             .where(and(...filters)),

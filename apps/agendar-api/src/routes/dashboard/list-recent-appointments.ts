@@ -74,7 +74,16 @@ export async function listRecentAppointments(app: FastifyInstance) {
         return reply.send({
           appointments: rows.map(({ startTime, ...row }) => ({
             ...row,
-            when: format(startTime, "EEE dd/MM 'às' HH:mm", { locale: ptBR }),
+            when: format(
+              // Hora de Brasília, sem depender do fuso do servidor.
+              new Date(
+                startTime.toLocaleString("en-US", {
+                  timeZone: "America/Sao_Paulo",
+                })
+              ),
+              "EEE dd/MM 'às' HH:mm",
+              { locale: ptBR }
+            ),
           })),
         })
       }
