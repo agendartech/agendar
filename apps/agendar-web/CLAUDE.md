@@ -17,7 +17,7 @@ bun run preview  # Preview do build
 - **State/Data**: TanStack Query
 - **Forms**: React Hook Form + Zod
 - **Styling**: Tailwind CSS 4 + shadcn/ui
-- **Charts**: Recharts
+- **Charts**: Relatórios no mesmo modelo do app mobile (`chart-card`, `pie-chart-card`, `horizontal-bar-chart`, `column-chart`); Recharts nas roscas e no admin
 - **Pagamentos**: Stripe React
 
 ## Rotas (TanStack Router)
