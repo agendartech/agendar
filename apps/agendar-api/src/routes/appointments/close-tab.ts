@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, productSales } from "@/db/schema"
+import { appointments } from "@/db/schema"
 import { paymentTypeValues } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
@@ -11,14 +11,15 @@ import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { completeOrUpdateAppointment } from "@/routes/appointments/update-appointment-status"
 import { findPendingMembership, registerClubPayment } from "@/routes/club"
 import { getClubCoverage } from "@/routes/club/coverage"
-import { sellProducts } from "@/routes/products/sell-products"
+import { payOpenSales, sellProducts } from "@/routes/products/sell-products"
 
 /**
  * Comanda: conclui de uma vez todos os agendamentos de um cliente no dia.
  * Cada item passa pela mesma conclusão do check-out individual (pacote e
  * fidelidade), tudo numa transação só: ou fecha a comanda inteira, ou nada.
  * Produtos vendidos no salão entram na mesma transação e baixam o estoque;
- * os que já estavam lançados na comanda (venda no balcão) são pagos junto.
+ * os que já estavam lançados na comanda (venda no balcão ou
+ * pelo próprio cliente no link) são pagos junto.
  */
 export async function closeTab(app: FastifyInstance) {
   await app.register(async app => {
@@ -152,25 +153,16 @@ export async function closeTab(app: FastifyInstance) {
             saleDate,
           })
 
-          // Produtos lançados antes na comanda (venda no balcão) são pagos
+          // Produtos lançados antes na comanda (balcão ou link) são pagos
           // agora, com a mesma forma de pagamento.
           if (customerId) {
-            await tx
-              .update(productSales)
-              .set({
-                paid: true,
-                paidAt: new Date(),
-                paymentType: productPaymentType,
-                appointmentId: items[0].appointmentId,
-                ...(saleDate && { saleDate }),
-              })
-              .where(
-                and(
-                  eq(productSales.establishmentId, establishmentId),
-                  eq(productSales.customerId, customerId),
-                  eq(productSales.paid, false)
-                )
-              )
+            await payOpenSales(tx, {
+              establishmentId,
+              customerId,
+              paymentType: productPaymentType,
+              appointmentId: items[0].appointmentId,
+              saleDate,
+            })
           }
         })
 

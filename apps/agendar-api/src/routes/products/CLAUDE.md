@@ -16,7 +16,7 @@ do cliente.
 | `GET /products/sales/customers?search=` | dono e profissional | Busca enxuta de cliente (nome, celular) |
 | `POST /products/sales` | dono e profissional | Venda no balcão: `paid:false` lança na comanda, `paid:true` recebe na hora |
 | `GET /products/sales/open?customerId=` | dono e profissional | Itens lançados na comanda e ainda não pagos |
-| `DELETE /products/sales/:id` | dono e profissional | Tira item não pago da comanda e devolve ao estoque |
+| `DELETE /products/sales/:id` | dono e profissional | Tira item não pago da comanda e devolve o que saiu do estoque |
 | `POST /products/sales/pay` | dono e profissional | Recebe no balcão tudo que está em aberto do cliente |
 | `GET /public/:slug/products` | link público | Produtos ativos com estoque, para o cliente |
 | `GET /public/:slug/products/tab?phone=` | link público | Itens em aberto na comanda do cliente |
@@ -32,7 +32,7 @@ em `services`.
   (`POST /products/sales`). As duas usam `sellProducts` (`sell-products.ts`),
   que baixa o estoque na mesma transação e recusa se não houver unidades.
 - `product_sales.paid = false` é item lançado na comanda e ainda não pago: o
-  estoque já baixou, mas não conta em relatórios nem no gasto do cliente.
+  estoque já baixou (menos no que veio do link público), mas não conta em relatórios nem no gasto do cliente.
   Fechar a comanda na agenda paga esses itens junto, com a forma de pagamento
   dos produtos; cliente sem agendamento paga em `POST /products/sales/pay`.
 - `product_sales` guarda nome, preço e custo do momento da venda, então editar
@@ -43,3 +43,6 @@ em `services`.
 - Foto opcional em `products.image` (URL do Firebase Storage, enviada pelo painel), devolvida também em `for-sale` para a comanda.
 - No link público (`public.ts`) o cliente lança os produtos como `paid=false`,
   sem profissional (`employee_id` null); o salão recebe na comanda ou no caixa.
+  A rota não tem login, então o lançamento só confere o estoque
+  (`stock_taken = false`): a baixa acontece em `payOpenSales`, quando o salão
+  recebe. Limite de 30 itens em aberto por cliente.

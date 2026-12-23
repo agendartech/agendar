@@ -10,7 +10,7 @@ import { requireActiveSubscription } from "@/middlewares/require-active-subscrip
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { reaisToCents } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
-import { sellProducts } from "./sell-products"
+import { payOpenSales, sellProducts } from "./sell-products"
 
 const counterPaymentType = z
   .enum(paymentTypeValues)
@@ -35,7 +35,8 @@ const openItemSchema = z.object({
 /**
  * Venda de produto no balcão: o atendente escolhe o cliente e os produtos e
  * lança na comanda (fica em aberto até a comanda fechar) ou recebe na hora.
- * O estoque baixa já no lançamento.
+ * O estoque baixa já no lançamento (menos no que o próprio cliente lançou
+ * pelo link, que baixa ao receber).
  */
 export async function productSalesRoutes(app: FastifyInstance) {
   await app.register(async app => {
@@ -197,7 +198,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
       }
     )
 
-    // Tira da comanda um item ainda não pago e devolve ao estoque.
+    // Tira da comanda um item ainda não pago e devolve o que saiu do estoque.
     typedApp.delete(
       "/products/sales/:id",
       {
@@ -226,7 +227,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
           if (!sale) {
             throw new BadRequestError("Item não está em aberto na comanda")
           }
-          if (sale.productId) {
+          if (sale.productId && sale.stockTaken) {
             await tx
               .update(products)
               .set({ stock: sql`${products.stock} + ${sale.quantity}` })
@@ -257,23 +258,15 @@ export async function productSalesRoutes(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const { customerId, paymentType, date } = request.body
-        const updated = await db
-          .update(productSales)
-          .set({
-            paid: true,
-            paidAt: new Date(),
+        const paidCount = await db.transaction(tx =>
+          payOpenSales(tx, {
+            establishmentId,
+            customerId,
             paymentType,
-            ...(date && { saleDate: date }),
+            saleDate: date,
           })
-          .where(
-            and(
-              eq(productSales.establishmentId, establishmentId),
-              eq(productSales.customerId, customerId),
-              eq(productSales.paid, false)
-            )
-          )
-          .returning({ id: productSales.id })
-        if (updated.length === 0) {
+        )
+        if (paidCount === 0) {
           throw new BadRequestError("Nada em aberto na comanda deste cliente")
         }
         return reply.status(204).send()

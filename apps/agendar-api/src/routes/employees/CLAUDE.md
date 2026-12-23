@@ -84,6 +84,8 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
   vêm marcadas: o dono escolhe; sem elas o profissional não vê esses dados.
   `middlewares/employee-auth.ts` checa as rotas `/employee/*`, menos
   `GET /employee/me`.
+- A migration 0022 deu essas duas áreas a quem já estava cadastrado sem
+  nenhuma, para não perder o acesso que tinha antes das permissões.
 - `middlewares/auth.ts` libera ao profissional as rotas fixas
   (`EMPLOYEE_ALLOWED_ROUTES`) mais as rotas das áreas dele.
 - Com "agenda" ou "caixa", `getCurrentEstablishmentId` não devolve

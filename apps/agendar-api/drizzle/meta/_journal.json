@@ -148,6 +148,20 @@
       "when": 1797956936171,
       "tag": "0020_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797994707490,
+      "tag": "0021_customer_tab_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797994708054,
+      "tag": "0022_restore_own_areas_for_existing_employees",
+      "breakpoints": true
     }
   ]
 }
