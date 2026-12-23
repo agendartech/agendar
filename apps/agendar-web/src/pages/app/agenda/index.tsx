@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import {
   addDays,
@@ -13,8 +13,10 @@ import { ptBR } from "date-fns/locale"
 import {
   CalendarDays,
   CalendarRange,
+  Check,
   MessageCircle,
   Plus,
+  Receipt,
   RefreshCw,
   Search,
   X,
@@ -31,6 +33,7 @@ import {
   type Appointment,
   getAppointments,
 } from "@/http/appointments/get-appointments"
+import { setServiceDone } from "@/http/appointments/set-service-done"
 import { getEmployees } from "@/http/employees/get-employees"
 import { canAccess } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
@@ -129,6 +132,7 @@ function RouteComponent() {
     q: parseAsString,
   })
   const [searching, setSearching] = React.useState(!!filters.q)
+  const [tabFor, setTabFor] = React.useState<Appointment | null>(null)
   const status = filters.status as StatusFilter
   const employeeId = isEmployee ? employee?.id : filters.employeeId
   const isRange = !!filters.to
@@ -377,12 +381,24 @@ function RouteComponent() {
                 appointment={appointment}
                 past={isToday && new Date(appointment.endTime) <= now}
                 onChange={refresh}
+                onOpenTab={() => setTabFor(appointment)}
               />
             </React.Fragment>
           ))
         )}
         {isToday && list.length > 0 && nowIndex === -1 && <NowLine />}
       </div>
+
+      {/* Fora dos cartões: excluir um serviço pela comanda tira o cartão da
+          lista, e a comanda precisa continuar aberta com os outros. */}
+      {tabFor && (
+        <TabDialog
+          key={tabFor.id}
+          data={tabFor}
+          onSuccess={refresh}
+          onClose={() => setTabFor(null)}
+        />
+      )}
 
       {establishment?.slug && (
         <Button
@@ -535,10 +551,12 @@ function AppointmentCard({
   appointment,
   past,
   onChange,
+  onOpenTab,
 }: {
   appointment: Appointment
   past: boolean
   onChange: () => void
+  onOpenTab: () => void
 }) {
   const style = STATUS_STYLE[appointment.status] ?? STATUS_STYLE.scheduled
   const start = new Date(appointment.startTime)
@@ -551,7 +569,10 @@ function AppointmentCard({
     <div
       className={cn(
         "flex overflow-hidden rounded-2xl border bg-card",
-        past && appointment.status !== "scheduled" && "opacity-60"
+        past &&
+          appointment.status !== "scheduled" &&
+          !appointment.cancellation &&
+          "opacity-60"
       )}
     >
       <span className={cn("w-1.5 shrink-0", style.bar)} />
@@ -593,9 +614,31 @@ function AppointmentCard({
             </div>
           </div>
         </div>
+        {appointment.cancellation && (
+          <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950/40 dark:text-red-200">
+            <p>
+              Cancelado por <strong>{appointment.cancellation.by}</strong> em{" "}
+              {format(
+                new Date(appointment.cancellation.at),
+                "dd/MM 'às' HH:mm"
+              )}
+            </p>
+            {appointment.cancellation.reason && (
+              <p className="break-words">
+                Motivo: {appointment.cancellation.reason}
+              </p>
+            )}
+          </div>
+        )}
+        {appointment.status === "scheduled" &&
+          ymd(start) <= ymd(new Date()) && (
+            <DoneButton appointment={appointment} onChange={onChange} />
+          )}
         {appointment.status === "scheduled" && (
-          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5 [&>*]:w-full [&>*]:px-2">
-            <TabDialog data={appointment} onSuccess={onChange} />
+          <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5 [&>*]:w-full [&>*]:px-2">
+            <Button variant="outline" size="sm" onClick={onOpenTab}>
+              <Receipt className="size-4" /> Comanda
+            </Button>
             {phone && (
               <Button variant="outline" size="sm" asChild>
                 <a
@@ -618,5 +661,47 @@ function AppointmentCard({
         )}
       </div>
     </div>
+  )
+}
+
+/** "Pronto": marca que o serviço foi feito; a cobrança fica na comanda. */
+function DoneButton({
+  appointment,
+  onChange,
+}: {
+  appointment: Appointment
+  onChange: () => void
+}) {
+  const doneAt = appointment.serviceDoneAt
+  const { mutate, isPending } = useMutation({
+    mutationFn: setServiceDone,
+    onSuccess: (_data, { done }) => {
+      toast.success(
+        done
+          ? "Serviço pronto! Já está selecionado na comanda."
+          : "Marcação de pronto desfeita."
+      )
+      onChange()
+    },
+  })
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-pressed={!!doneAt}
+      disabled={isPending}
+      className={cn(
+        "mt-3 w-full",
+        doneAt
+          ? "border-green-600/40 bg-green-600/10 text-green-700 hover:bg-green-600/15 hover:text-green-700 dark:text-green-500"
+          : "border-green-600 text-green-700 hover:text-green-700 dark:text-green-500"
+      )}
+      onClick={() => mutate({ appointmentId: appointment.id, done: !doneAt })}
+    >
+      <Check className="size-4" />
+      {doneAt
+        ? `Pronto às ${format(new Date(doneAt), "HH:mm")} · Desfazer`
+        : "Marcar como pronto"}
+    </Button>
   )
 }

@@ -46,6 +46,15 @@ export async function listAppointments(app: FastifyInstance) {
                   startTime: z.string(),
                   endTime: z.string(),
                   status: z.string(),
+                  serviceDoneAt: z.string().nullable(),
+                  // Só o dono recebe quem cancelou e o motivo.
+                  cancellation: z
+                    .object({
+                      at: z.string(),
+                      by: z.string(),
+                      reason: z.string().nullable(),
+                    })
+                    .nullable(),
                   service: z.object({
                     id: z.string(),
                     name: z.string(),
@@ -80,8 +89,11 @@ export async function listAppointments(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId: currentEmployeeId } =
-          await request.getCurrentEstablishmentId()
+        const {
+          establishmentId,
+          employeeId: currentEmployeeId,
+          actorEmployeeId,
+        } = await request.getCurrentEstablishmentId()
         const {
           page,
           perPage,
@@ -115,6 +127,10 @@ export async function listAppointments(app: FastifyInstance) {
               startTime: appointments.startTime,
               endTime: appointments.endTime,
               status: appointments.status,
+              serviceDoneAt: appointments.serviceDoneAt,
+              canceledAt: appointments.canceledAt,
+              canceledBy: appointments.canceledBy,
+              cancelReason: appointments.cancelReason,
               service: {
                 id: services.id,
                 name: services.name,
@@ -178,6 +194,15 @@ export async function listAppointments(app: FastifyInstance) {
             startTime: app.startTime.toISOString(),
             endTime: app.endTime.toISOString(),
             status: app.status,
+            serviceDoneAt: app.serviceDoneAt?.toISOString() ?? null,
+            cancellation:
+              !actorEmployeeId && app.canceledAt && app.canceledBy
+                ? {
+                    at: app.canceledAt.toISOString(),
+                    by: app.canceledBy,
+                    reason: app.cancelReason,
+                  }
+                : null,
             service: app.service,
             professional: app.professional,
             customer: app.customer,

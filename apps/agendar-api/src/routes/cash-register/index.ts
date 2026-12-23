@@ -22,12 +22,12 @@ import {
   clubPayments,
   customers,
   employees,
-  partners,
   productSales,
   services,
 } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { operatorName } from "@/utils/operator-name"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 
 /** Formas que passam pelo caixa (pacote, fidelidade e assinatura não). */
@@ -176,22 +176,6 @@ function difference(
     totalCents += diff ?? 0
   }
   return { byMethod, totalCents }
-}
-
-/** Nome de quem está usando o sistema (dono ou profissional). */
-async function operatorName(partnerId: string, employeeId?: string) {
-  if (employeeId) {
-    const employee = await db.query.employees.findFirst({
-      where: eq(employees.id, employeeId),
-      columns: { name: true },
-    })
-    if (employee) return employee.name
-  }
-  const partner = await db.query.partners.findFirst({
-    where: eq(partners.id, partnerId),
-    columns: { name: true },
-  })
-  return partner?.name ?? "Dono"
 }
 
 type Register = typeof cashRegisters.$inferSelect

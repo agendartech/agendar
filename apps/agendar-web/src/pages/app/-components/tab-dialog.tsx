@@ -10,6 +10,7 @@ import { Loader2, Minus, Package, Plus, Receipt, X } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -44,7 +45,8 @@ import { getClubCoverage } from "@/http/club/club"
 import { checkBonus } from "@/http/loyalty/check-bonus"
 import { getProductsForSale } from "@/http/products/products"
 import { getOpenSales, removeOpenSale } from "@/http/products/sales"
-import { convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
+import { cn, convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
+import { CancelDialog } from "./cancel-dialog"
 
 function reaisToCents(reais: string) {
   const value = Number.parseFloat(reais)
@@ -66,22 +68,31 @@ function itemAmount(appointment: Appointment, chargesPackage: boolean) {
 
 /**
  * Comanda do cliente: junta todos os agendamentos ainda abertos dele no dia,
- * mais os produtos vendidos no salão, e fecha tudo de uma vez, com uma forma
- * de pagamento. Os produtos baixam do estoque ao fechar.
+ * mais os produtos vendidos no salão, e fecha de uma vez, com uma forma de
+ * pagamento. Os serviços marcados como prontos já vêm selecionados; os que
+ * ficarem de fora continuam em aberto. Os produtos baixam do estoque ao fechar.
  */
 export function TabDialog({
   data,
   onSuccess,
+  onClose,
 }: {
   data: Appointment
   onSuccess: () => void
+  /**
+   * Com `onClose` a comanda já nasce aberta e sem botão: quem chama controla
+   * quando mostrar (na agenda o cartão some da lista se o serviço é excluído).
+   */
+  onClose?: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!onClose)
   const [paymentType, setPaymentType] = useState<PaymentType>("pix")
   // Dinheiro: quanto o cliente entregou, para mostrar o troco.
   const [received, setReceived] = useState("")
   const [notes, setNotes] = useState("")
   const [cart, setCart] = useState<CloseTabProduct[]>([])
+  // Escolha de quem fecha, por agendamento; sem escolha vale o "Pronto".
+  const [picked, setPicked] = useState<Record<string, boolean>>({})
 
   const day = format(new Date(data.startTime), "yyyy-MM-dd")
 
@@ -96,6 +107,8 @@ export function TabDialog({
         perPage: 100,
       }),
     enabled: open,
+    // O "Pronto" pode ter sido marcado agora, em outro celular.
+    staleTime: 0,
   })
 
   const queryClient = useQueryClient()
@@ -144,7 +157,11 @@ export function TabDialog({
     })
   const [useClub, setUseClub] = useState(true)
 
-  const items = tab?.appointments ?? []
+  const allItems = tab?.appointments ?? []
+  const isPicked = (item: Appointment) =>
+    picked[item.id] ?? item.serviceDoneAt !== null
+  // Só os selecionados são cobrados e concluídos.
+  const items = allItems.filter(isPicked)
   // Pacote escolhido e ainda não pago: cobra o pacote só no primeiro item
   // dele; os outros itens do mesmo pacote saem do saldo.
   const packageChargeIds = new Set<string>()
@@ -254,7 +271,10 @@ export function TabDialog({
     onSuccess: () => {
       toast.success("Comanda fechada!")
       setCart([])
-      setOpen(false)
+      changeOpen(false)
+      // A comanda pode ser reaberta no mesmo dia com o que ficou de fora.
+      queryClient.invalidateQueries({ queryKey: ["club-coverage"] })
+      queryClient.invalidateQueries({ queryKey: ["check-bonus"] })
       queryClient.invalidateQueries({ queryKey: ["open-sales"] })
       queryClient.invalidateQueries({ queryKey: ["products"] })
       onSuccess()
@@ -263,6 +283,13 @@ export function TabDialog({
       toast.error(error?.response?.data?.message ?? "Falha ao fechar a comanda")
     },
   })
+
+  function changeOpen(next: boolean) {
+    setOpen(next)
+    if (next) return
+    setPicked({})
+    onClose?.()
+  }
 
   function handleClose() {
     const payload: CloseTabItem[] = items.map(item => ({
@@ -287,13 +314,15 @@ export function TabDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Receipt className="size-4" />
-          Comanda
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={changeOpen}>
+      {!onClose && (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm">
+            <Receipt className="size-4" />
+            Comanda
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="overflow-x-hidden sm:max-w-[520px]">
         <DialogHeader className="min-w-0 pr-6">
           <DialogTitle className="break-words">
@@ -302,8 +331,8 @@ export function TabDialog({
           <DialogDescription>
             Serviços em aberto em{" "}
             {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
-            produtos vendidos no salão. Fechar a comanda conclui tudo de uma vez
-            e baixa o estoque.
+            produtos vendidos no salão. Só os serviços selecionados são cobrados
+            e concluídos; os outros continuam em aberto.
           </DialogDescription>
         </DialogHeader>
 
@@ -314,12 +343,29 @@ export function TabDialog({
         ) : (
           <div className="min-w-0 space-y-4">
             <ul className="divide-y rounded-md border">
-              {items.map(item => (
+              {allItems.map(item => (
                 <li
                   key={item.id}
                   className="flex items-center justify-between gap-3 p-3 text-sm"
                 >
-                  <div className="min-w-0 flex-1">
+                  <Checkbox
+                    id={`tab-item-${item.id}`}
+                    className="size-5"
+                    checked={isPicked(item)}
+                    onCheckedChange={checked =>
+                      setPicked(current => ({
+                        ...current,
+                        [item.id]: checked === true,
+                      }))
+                    }
+                  />
+                  <label
+                    htmlFor={`tab-item-${item.id}`}
+                    className={cn(
+                      "min-w-0 flex-1 cursor-pointer",
+                      !isPicked(item) && "opacity-60"
+                    )}
+                  >
                     <p className="break-words font-medium">
                       {item.service.name}
                     </p>
@@ -328,20 +374,53 @@ export function TabDialog({
                       {item.professional.name}
                       {item.package && ` · 📦 ${item.package.name}`}
                     </p>
+                    <p
+                      className={cn(
+                        "text-xs",
+                        item.serviceDoneAt
+                          ? "font-medium text-green-700 dark:text-green-500"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {item.serviceDoneAt
+                        ? "✓ Pronto"
+                        : "Não marcado como pronto"}
+                    </p>
+                  </label>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span
+                      className={cn(
+                        "whitespace-nowrap font-medium",
+                        !isPicked(item) && "font-normal text-muted-foreground"
+                      )}
+                    >
+                      {!isPicked(item)
+                        ? "Fica em aberto"
+                        : fromPackageBalance(item)
+                          ? "Pacote"
+                          : item.id === firstClubItemId && clubFirst
+                            ? `1ª mensalidade ${formatPriceFromCents(clubFirst.price)}`
+                            : clubItemIds.has(item.id)
+                              ? "Assinatura"
+                              : loyaltyItemIds.has(item.id)
+                                ? "🎁 Brinde"
+                                : formatPriceFromCents(
+                                    String(reaisToCents(amountOf(item)))
+                                  )}
+                    </span>
+                    {!isPicked(item) && (
+                      <CancelDialog
+                        data={item}
+                        fromTab
+                        onSuccess={() => {
+                          toast.success("Serviço excluído da comanda.")
+                          queryClient.invalidateQueries({ queryKey: ["tab"] })
+                          if (allItems.length === 1) changeOpen(false)
+                          onSuccess()
+                        }}
+                      />
+                    )}
                   </div>
-                  <span className="whitespace-nowrap font-medium">
-                    {fromPackageBalance(item)
-                      ? "Pacote"
-                      : item.id === firstClubItemId && clubFirst
-                        ? `1ª mensalidade ${formatPriceFromCents(clubFirst.price)}`
-                        : clubItemIds.has(item.id)
-                          ? "Assinatura"
-                          : loyaltyItemIds.has(item.id)
-                            ? "🎁 Brinde"
-                            : formatPriceFromCents(
-                                String(reaisToCents(amountOf(item)))
-                              )}
-                  </span>
                 </li>
               ))}
               {openSales.map(sale => (
@@ -609,11 +688,17 @@ export function TabDialog({
           </div>
         )}
 
+        {!isLoading && allItems.length > 0 && items.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Selecione os serviços que foram feitos para fechar a comanda.
+          </p>
+        )}
+
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
-            onClick={() => setOpen(false)}
+            onClick={() => changeOpen(false)}
           >
             Voltar
           </Button>

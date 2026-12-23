@@ -5,6 +5,10 @@ export type Appointment = {
   startTime: string
   endTime: string
   status: string
+  /** "Pronto": o profissional marcou que o serviço foi feito. */
+  serviceDoneAt: string | null
+  /** Quem cancelou, quando e por quê (só o dono recebe). */
+  cancellation: { at: string; by: string; reason: string | null } | null
   service: {
     id: string
     name: string

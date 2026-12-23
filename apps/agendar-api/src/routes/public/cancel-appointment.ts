@@ -86,7 +86,8 @@ export async function cancelAppointmentPublic(app: FastifyInstance) {
           .update(appointments)
           .set({
             status: "canceled",
-            paymentNote: "Cancelado pelo cliente",
+            canceledAt: now,
+            canceledBy: "Cliente, pelo link",
           })
           .where(
             and(eq(appointments.id, id), eq(appointments.status, "scheduled"))

@@ -50,6 +50,9 @@ export const appointments = pgTable("appointments", {
   status: appointmentStatusEnum("status").notNull().default("scheduled"),
   checkin: boolean("checkin").notNull().default(false),
   checkinAt: timestamp("checkin_at"),
+  // "Pronto": quando o profissional marcou que o serviço foi feito. Não cobra;
+  // na comanda o serviço já vem selecionado.
+  serviceDoneAt: timestamp("service_done_at"),
   paymentType: paymentTypeEnum("payment_type"),
   paymentAmount: decimal("payment_amount", { precision: 10, scale: 2 }),
   paymentNote: text("payment_note"),
@@ -61,6 +64,11 @@ export const appointments = pgTable("appointments", {
   commissionRate: decimal("commission_rate", { precision: 5, scale: 4 }),
   // Momento em que foi concluído (pagamento recebido): é o que o caixa soma.
   completedAt: timestamp("completed_at"),
+  // Cancelado (ou excluído da comanda): quem, quando e por quê, para o dono
+  // consultar. O nome fica gravado: continua certo se a pessoa sair.
+  canceledAt: timestamp("canceled_at"),
+  canceledBy: text("canceled_by"),
+  cancelReason: text("cancel_reason"),
   // Lembrete de 1 hora antes já enviado (evita mandar de novo).
   reminderSentAt: timestamp("reminder_sent_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

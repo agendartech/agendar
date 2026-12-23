@@ -105,10 +105,10 @@ export async function archiveCustomer(tx: DbTransaction, id: string) {
     .where(
       and(eq(appointments.customerId, id), eq(appointments.status, "scheduled"))
     )
-  // A observação é texto livre e pode citar o cliente.
+  // A observação e o motivo são texto livre e podem citar o cliente.
   await tx
     .update(appointments)
-    .set({ paymentNote: null })
+    .set({ paymentNote: null, cancelReason: null })
     .where(eq(appointments.customerId, id))
 
   // Produto ainda não pago sai da comanda e volta para o estoque.

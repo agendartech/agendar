@@ -45,7 +45,8 @@ export async function updateAppointmentStatus(app: FastifyInstance) {
             id: z.string().uuid(),
           }),
           body: z.object({
-            status: z.enum(appointmentStatusValues),
+            // Cancelar exige motivo e grava quem cancelou: rota /cancel.
+            status: z.enum(appointmentStatusValues).exclude(["canceled"]),
             paymentType: z.enum(paymentTypeValues),
             paymentNote: z.string().optional(),
             paymentAmount: paymentAmountSchema,
