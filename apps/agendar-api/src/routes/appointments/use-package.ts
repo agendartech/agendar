@@ -270,7 +270,6 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
               customer,
               serviceName: employeeService.service.name,
               when: formatAppointmentDateTime(date, startTime).full,
-              usingPackage: true,
             },
             request.log
           )

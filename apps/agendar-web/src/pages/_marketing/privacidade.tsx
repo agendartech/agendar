@@ -99,7 +99,8 @@ function PrivacyPolicy() {
             </li>
             <li>
               Enviar notificações de novos agendamentos e mensagens de
-              confirmação por WhatsApp e e-mail;
+              confirmação, lembrete, cancelamento e aniversário por WhatsApp e
+              e-mail;
             </li>
             <li>Processar a assinatura do plano contratado;</li>
             <li>Prestar suporte e cumprir obrigações legais.</li>

@@ -9,6 +9,7 @@ import { useEstablishment } from "@/hooks/use-establishment"
 import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
 import { requireArea } from "@/lib/route-guards"
 import { cn } from "@/lib/utils"
+import { CustomerMessages } from "./-components/customer-messages"
 import { ImportContacts } from "./-components/import-contacts"
 import { OnlinePayments } from "./-components/online-payments"
 import { UpdateAvailabilityForm } from "./-components/update-availability-form"
@@ -53,7 +54,7 @@ function Store() {
             className={cn(
               "h-auto w-full md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm",
               isPartner
-                ? "grid grid-cols-[auto_auto_auto_auto] [&>button]:px-1.5 sm:[&>button]:px-3"
+                ? "grid grid-cols-3 sm:grid-cols-[repeat(5,auto)]"
                 : "grid grid-cols-3"
             )}
           >
@@ -61,6 +62,9 @@ function Store() {
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
             {isPartner && (
               <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
+            )}
+            {isPartner && (
+              <TabsTrigger value="mensagens">Mensagens</TabsTrigger>
             )}
             <TabsTrigger value="contatos">Importar contatos</TabsTrigger>
           </TabsList>
@@ -112,6 +116,16 @@ function Store() {
               <h1 className="text-2xl font-bold text-foreground">Pagamentos</h1>
             </div>
             <OnlinePayments />
+          </TabsContent>
+        )}
+        {isPartner && (
+          <TabsContent value="mensagens">
+            <div className="my-4">
+              <h1 className="text-2xl font-bold text-foreground">
+                Mensagens ao cliente
+              </h1>
+            </div>
+            {establishment && <CustomerMessages shop={establishment} />}
           </TabsContent>
         )}
         <TabsContent value="contatos">

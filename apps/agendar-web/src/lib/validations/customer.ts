@@ -47,9 +47,13 @@ export function customerSchemaFor(mode: CustomerSignupMode | undefined) {
   return mode === "full" ? createCustomerSchema : simpleCustomerSchema
 }
 export const updateCustomerSchema = customerSchema.partial().extend({
+  // O que o cliente deixou de receber no WhatsApp. Null = recebe tudo.
+  whatsappOptOut: z.enum(["birthday", "all"]).nullable().optional(),
   id: z.string().min(1, "ID obrigatório"),
 })
 
-export type Customer = z.infer<typeof customerSchema>
+export type Customer = z.infer<typeof customerSchema> & {
+  whatsappOptOut?: "birthday" | "all" | null
+}
 export type CreateCustomerRequest = z.infer<typeof createCustomerSchema>
 export type UpdateCustomerRequest = z.infer<typeof updateCustomerSchema>

@@ -5,7 +5,7 @@ import z from "zod"
 import { db } from "@/db"
 import { customers } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
-import { customerSchema } from "@/utils/schemas/customers"
+import { customerSchema, whatsappOptOutSchema } from "@/utils/schemas/customers"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -25,7 +25,9 @@ export async function getCustomer(app: FastifyInstance) {
             id: z.string().uuid(),
           }),
           response: {
-            201: customerSchema,
+            201: customerSchema.extend({
+              whatsappOptOut: whatsappOptOutSchema,
+            }),
           },
         },
       },

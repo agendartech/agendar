@@ -1,10 +1,10 @@
 import { inArray } from "drizzle-orm"
 import type { FastifyBaseLogger } from "fastify"
 import { messaging } from "@/clients/firebase"
-import { sendWhatsAppMessage } from "@/clients/zapi"
 import { db } from "@/db"
 import { fcmTokens } from "@/db/schema"
 import { env } from "@/env"
+import { sendAppointmentMessage } from "@/utils/customer-messages"
 import { sendWebPush } from "@/utils/web-push"
 
 export interface NewAppointmentNotice {
@@ -15,15 +15,13 @@ export interface NewAppointmentNotice {
   serviceName: string
   /** Data e hora já formatadas para exibição, ex.: "20/12/2026 às 14:00". */
   when: string
-  /** Agendamento feito com sessão de pacote. */
-  usingPackage?: boolean
 }
 
 /**
  * Avisa todo mundo de um agendamento novo feito pelo link público:
  * - o dono (push no app do celular, registrado com o id do partner);
  * - o profissional escolhido (push no app, registrado com o id do employee);
- * - o cliente (confirmação por WhatsApp);
+ * - o cliente (confirmação por WhatsApp, se a loja não desligou);
  * - quem ativou os avisos no navegador (Web Push): dono, profissional
  *   escolhido e o próprio cliente.
  *
@@ -39,7 +37,7 @@ export async function notifyNewAppointment(
   try {
     await Promise.all([
       sendPushes(notice, log),
-      sendWhatsApp(notice, log),
+      sendAppointmentMessage("confirmation", notice.appointmentId, log),
       sendBrowserPushes(notice, log),
     ])
   } catch (err) {
@@ -146,33 +144,4 @@ async function sendBrowserPushes(
     },
     log
   )
-}
-
-async function sendWhatsApp(
-  notice: NewAppointmentNotice,
-  log: FastifyBaseLogger
-) {
-  const { customer, establishment, employee, serviceName, when } = notice
-  if (!customer.phoneNumber) return
-
-  const message = `✅ *Agendamento Confirmado!*
-
-Olá, ${customer.name}!
-
-Seu agendamento foi confirmado:
-
-📍 *${establishment.name}*
-💇 *Serviço:* ${serviceName}${notice.usingPackage ? " (pacote)" : ""}
-👤 *Profissional:* ${employee?.name ?? "A definir"}
-📅 *Data:* ${when}
-
-Qualquer dúvida, entre em contato conosco.
-
-_Mensagem automática - Agendar_`
-
-  try {
-    await sendWhatsAppMessage({ phone: customer.phoneNumber, message })
-  } catch (err) {
-    log.error(err, "Erro ao enviar WhatsApp")
-  }
 }

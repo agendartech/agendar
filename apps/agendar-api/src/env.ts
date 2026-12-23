@@ -42,6 +42,8 @@ const envSchema = z.object({
   MERCADO_PAGO_TEST_MODE: z.string().optional(),
   // Só para testes automáticos com um Mercado Pago simulado.
   MERCADO_PAGO_API_URL: z.string().url().default("https://api.mercadopago.com"),
+  // Só para testes automáticos com uma Z-API simulada.
+  ZAPI_API_URL: z.string().url().default("https://api.z-api.io"),
   ZAPI_INSTANCE_ID: z.string().optional(),
   ZAPI_TOKEN: z.string().optional(),
   ZAPI_CLIENT_TOKEN: z.string().optional(),

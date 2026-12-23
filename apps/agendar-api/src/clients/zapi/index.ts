@@ -52,7 +52,7 @@ export async function sendWhatsAppMessage(
     return null
   }
 
-  const url = `https://api.z-api.io/instances/${instanceId}/token/${token}/send-text`
+  const url = `${env.ZAPI_API_URL}/instances/${instanceId}/token/${token}/send-text`
 
   try {
     const response = await fetch(url, {
@@ -81,5 +81,30 @@ export async function sendWhatsAppMessage(
   } catch (error) {
     console.error("[Z-API] Erro ao enviar mensagem:", error)
     return null
+  }
+}
+
+/**
+ * "off": faltam as chaves. "disconnected": há chaves, mas o número do
+ * WhatsApp não está conectado na Z-API (ou ela não respondeu).
+ */
+export async function getWhatsAppStatus(): Promise<
+  "on" | "off" | "disconnected"
+> {
+  if (!env.ZAPI) return "off"
+  const { instanceId, token, clientToken } = env.ZAPI
+  try {
+    const response = await fetch(
+      `${env.ZAPI_API_URL}/instances/${instanceId}/token/${token}/status`,
+      {
+        headers: { "Client-Token": clientToken },
+        signal: AbortSignal.timeout(5000),
+      }
+    )
+    const data = (await response.json()) as { connected?: boolean }
+    return response.ok && data.connected ? "on" : "disconnected"
+  } catch (error) {
+    console.error("[Z-API] Erro ao consultar o status:", error)
+    return "disconnected"
   }
 }

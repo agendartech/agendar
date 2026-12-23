@@ -11,6 +11,7 @@ import {
 } from "fastify-type-provider-zod"
 import { env } from "@/env"
 import { startAppointmentReminders } from "@/jobs/appointment-reminders"
+import { startBirthdayMessages } from "@/jobs/birthday-messages"
 import { startOnlinePaymentsJob } from "@/jobs/online-payments"
 import { adminRoutes } from "@/routes/admin"
 import { adminForgotPassword } from "@/routes/admin/forgot-password"
@@ -21,6 +22,7 @@ import { cashRegisterRoutes } from "@/routes/cash-register"
 import { categoriesRoutes } from "@/routes/categories"
 import { clubRoutes } from "@/routes/club"
 import { publicClubRoutes } from "@/routes/club/public"
+import { customerMessagesRoutes } from "@/routes/customer-messages"
 import { customersRoutes } from "@/routes/customers"
 import { dashboardRoutes } from "@/routes/dashboard"
 import { employeeSelfRoutes } from "@/routes/employee"
@@ -126,6 +128,7 @@ app.register(stripeWebhook)
 app.register(mercadoPagoWebhook)
 app.register(planRoutes)
 app.register(customersRoutes)
+app.register(customerMessagesRoutes)
 app.register(appointmentsRoutes)
 app.register(subscriptionRoutes)
 app.register(partnerRoutes)
@@ -160,5 +163,6 @@ app.listen({ port: env.PORT, host: "0.0.0.0" }).then(() => {
   ensureAdminFromEnv().catch(err => app.log.error(err))
   console.log("HTTP server running!")
   startAppointmentReminders(app.log)
+  startBirthdayMessages(app.log)
   startOnlinePaymentsJob(app.log)
 })

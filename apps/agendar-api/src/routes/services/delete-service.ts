@@ -6,6 +6,7 @@ import { db } from "@/db"
 import { services } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { archiveService } from "@/utils/archive"
+import { sendCancellationMessages } from "@/utils/customer-messages"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -49,9 +50,13 @@ export async function deleteService(app: FastifyInstance) {
           throw new BadRequestError("Service not found")
         }
 
-        await db.transaction(tx => archiveService(tx, serviceId))
+        const canceled = await db.transaction(tx =>
+          archiveService(tx, serviceId)
+        )
 
-        return reply.status(204).send(null)
+        reply.status(204).send(null)
+
+        sendCancellationMessages(canceled, request.log)
       }
     )
   })

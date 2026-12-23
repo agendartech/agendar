@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { whatsappOptOutValues } from "@/db/schema"
 
 export const customerSchema = z.object({
   id: z.string().uuid(),
@@ -12,3 +13,5 @@ export const customerSchema = z.object({
   state: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
 })
+
+export const whatsappOptOutSchema = z.enum(whatsappOptOutValues).nullable()

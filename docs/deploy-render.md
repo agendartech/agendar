@@ -44,13 +44,25 @@ ausente` no log do boot.
 | API | `STRIPE_WEBHOOK_SECRET` | confirmar pagamentos | novo endpoint de webhook apontando para `https://agendar-api-dev.onrender.com/webhook/stripe` |
 | API | `FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON` | push no celular | `base64 -i service-account.json \| tr -d '\n'` |
 | API | `RESEND_API_KEY` | emails (ex.: recuperar senha) | Resend |
-| API | `ZAPI_*` | WhatsApp | Z-API (WhatsApp) |
+| API | `ZAPI_INSTANCE_ID`, `ZAPI_TOKEN`, `ZAPI_CLIENT_TOKEN` | WhatsApp ao cliente | Z-API (abaixo) |
 | API | `MERCADO_PAGO_CLIENT_ID`, `MERCADO_PAGO_CLIENT_SECRET` | pagamento online das lojas | Mercado Pago (abaixo) |
 | API | `CORS_ORIGINS` | opcional | origens extras, separadas por vírgula |
 | Web | `VITE_STRIPE_PUBLISHABLE_KEY` | opcional (hoje não é usada pelo site) | Stripe (sandbox) |
 
 Depois de mudar uma `VITE_*`, faça **Manual Deploy** no site: ela entra no
 build, não basta reiniciar.
+
+## Z-API (WhatsApp ao cliente)
+
+Um número do Agendar envia por todas as lojas. As três chaves são necessárias.
+
+1. No painel da Z-API, abra a instância e confira se o número está conectado.
+2. Copie o ID da instância (`ZAPI_INSTANCE_ID`) e o token dela (`ZAPI_TOKEN`).
+3. Na aba **Segurança**, em "Token de Segurança da Conta", gere o token
+   (`ZAPI_CLIENT_TOKEN`). Só o ative lá depois de salvar as chaves na API.
+
+Para conferir, abra Minha loja > Mensagens: sem aviso amarelo, está ligado.
+Não use a mesma instância em dev e produção se houver clientes reais.
 
 ## Mercado Pago
 

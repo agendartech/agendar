@@ -16,6 +16,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { deleteCustomer } from "@/http/customers/delete-customer"
 import { updateCustomer } from "@/http/customers/update-customer"
@@ -42,6 +49,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
       city: customer.city ?? "",
       state: customer.state ?? "",
       notes: customer.notes ?? "",
+      whatsappOptOut: customer.whatsappOptOut ?? null,
     },
   })
 
@@ -215,6 +223,36 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
               <FormControl>
                 <Textarea {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="whatsappOptOut"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Mensagens no WhatsApp</FormLabel>
+              <Select
+                value={field.value ?? "none"}
+                onValueChange={value =>
+                  field.onChange(value === "none" ? null : value)
+                }
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">Recebe todas</SelectItem>
+                  <SelectItem value="birthday">
+                    Só sobre os horários (sem aniversário)
+                  </SelectItem>
+                  <SelectItem value="all">Não recebe nenhuma</SelectItem>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

@@ -46,6 +46,7 @@ import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/i
 import { Route as AppCashRegisterIndexRouteImport } from './pages/app/cash-register/index'
 import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
+import { Route as SlugAvisosIndexRouteImport } from './pages/$slug/avisos/index'
 import { Route as AdminPublicResetPasswordRouteImport } from './pages/admin/_public/reset-password'
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
 import { Route as AdminPublicForgotPasswordRouteImport } from './pages/admin/_public/forgot-password'
@@ -248,6 +249,11 @@ const SlugSchedulingIndexRoute = SlugSchedulingIndexRouteImport.update({
   path: '/scheduling/',
   getParentRoute: () => SlugLayoutRoute,
 } as any)
+const SlugAvisosIndexRoute = SlugAvisosIndexRouteImport.update({
+  id: '/avisos/',
+  path: '/avisos/',
+  getParentRoute: () => SlugLayoutRoute,
+} as any)
 const AdminPublicResetPasswordRoute =
   AdminPublicResetPasswordRouteImport.update({
     id: '/_public/reset-password',
@@ -367,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
   '/admin/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos/': typeof SlugAvisosIndexRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/cash-register/': typeof AppCashRegisterIndexRoute
@@ -418,6 +425,7 @@ export interface FileRoutesByTo {
   '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
   '/admin/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos': typeof SlugAvisosIndexRoute
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
   '/app/agenda': typeof AppAgendaIndexRoute
   '/app/cash-register': typeof AppCashRegisterIndexRoute
@@ -475,6 +483,7 @@ export interface FileRoutesById {
   '/admin/_public/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/_public/login': typeof AdminPublicLoginRoute
   '/admin/_public/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos/': typeof SlugAvisosIndexRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
   '/app/agenda/': typeof AppAgendaIndexRoute
   '/app/cash-register/': typeof AppCashRegisterIndexRoute
@@ -532,6 +541,7 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/login'
     | '/admin/reset-password'
+    | '/$slug/avisos/'
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/cash-register/'
@@ -583,6 +593,7 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/login'
     | '/admin/reset-password'
+    | '/$slug/avisos'
     | '/$slug/scheduling'
     | '/app/agenda'
     | '/app/cash-register'
@@ -639,6 +650,7 @@ export interface FileRouteTypes {
     | '/admin/_public/forgot-password'
     | '/admin/_public/login'
     | '/admin/_public/reset-password'
+    | '/$slug/avisos/'
     | '/$slug/scheduling/'
     | '/app/agenda/'
     | '/app/cash-register/'
@@ -942,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSchedulingIndexRouteImport
       parentRoute: typeof SlugLayoutRoute
     }
+    '/$slug/avisos/': {
+      id: '/$slug/avisos/'
+      path: '/avisos'
+      fullPath: '/$slug/avisos/'
+      preLoaderRoute: typeof SlugAvisosIndexRouteImport
+      parentRoute: typeof SlugLayoutRoute
+    }
     '/admin/_public/reset-password': {
       id: '/admin/_public/reset-password'
       path: '/reset-password'
@@ -1066,11 +1085,13 @@ declare module '@tanstack/react-router' {
 
 interface SlugLayoutRouteChildren {
   SlugIndexRoute: typeof SlugIndexRoute
+  SlugAvisosIndexRoute: typeof SlugAvisosIndexRoute
   SlugSchedulingIndexRoute: typeof SlugSchedulingIndexRoute
 }
 
 const SlugLayoutRouteChildren: SlugLayoutRouteChildren = {
   SlugIndexRoute: SlugIndexRoute,
+  SlugAvisosIndexRoute: SlugAvisosIndexRoute,
   SlugSchedulingIndexRoute: SlugSchedulingIndexRoute,
 }
 

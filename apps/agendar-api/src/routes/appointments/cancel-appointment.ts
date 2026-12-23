@@ -7,6 +7,7 @@ import { appointments } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { sendCancellationMessages } from "@/utils/customer-messages"
 import { operatorName } from "@/utils/operator-name"
 
 export async function cancelAppointment(app: FastifyInstance) {
@@ -77,7 +78,10 @@ export async function cancelAppointment(app: FastifyInstance) {
           )
         }
 
-        return reply.status(204).send(null)
+        reply.status(204).send(null)
+
+        // O motivo é interno: não vai na mensagem.
+        sendCancellationMessages([id], request.log)
       }
     )
   })

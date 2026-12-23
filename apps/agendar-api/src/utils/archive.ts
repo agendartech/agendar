@@ -29,17 +29,18 @@ import { closeEmployeeSalary } from "@/utils/payroll"
  * Excluir profissional ou serviço não apaga a linha: os atendimentos já
  * feitos apontam para ela, e a receita e as comissões sumiriam dos
  * relatórios. O que não é histórico é apagado, e os agendamentos em aberto
- * são cancelados.
+ * são cancelados: devolve os ids, para avisar os clientes.
  */
 export async function archiveEmployee(tx: DbTransaction, employee: Employees) {
   const { id } = employee
   await closeEmployeeSalary(tx, employee)
-  await tx
+  const canceled = await tx
     .update(appointments)
     .set({ status: "canceled" })
     .where(
       and(eq(appointments.employeeId, id), eq(appointments.status, "scheduled"))
     )
+    .returning({ id: appointments.id })
   await tx.delete(employeeServices).where(eq(employeeServices.employeeId, id))
   await tx
     .delete(employeeTimeBlocks)
@@ -67,16 +68,18 @@ export async function archiveEmployee(tx: DbTransaction, employee: Employees) {
       permissions: [],
     })
     .where(eq(employees.id, id))
+  return canceled.map(appointment => appointment.id)
 }
 
 /** Ver `archiveEmployee`. Sai também de pacotes, clube e fidelidade. */
 export async function archiveService(tx: DbTransaction, id: string) {
-  await tx
+  const canceled = await tx
     .update(appointments)
     .set({ status: "canceled" })
     .where(
       and(eq(appointments.serviceId, id), eq(appointments.status, "scheduled"))
     )
+    .returning({ id: appointments.id })
   await tx.delete(employeeServices).where(eq(employeeServices.serviceId, id))
   await tx.delete(serviceCategories).where(eq(serviceCategories.serviceId, id))
   await tx
@@ -92,6 +95,7 @@ export async function archiveService(tx: DbTransaction, id: string) {
     .update(services)
     .set({ deletedAt: new Date(), active: false })
     .where(eq(services.id, id))
+  return canceled.map(appointment => appointment.id)
 }
 
 /**

@@ -32,7 +32,7 @@ celular e recebem os avisos de agendamento mesmo com a página fechada.
 com `reminder_sent_at` nulo e feitos com mais de 70 min de antecedência, marca
 `reminder_sent_at` no mesmo UPDATE (nunca lembra duas vezes) e envia Web Push
 ao cliente e ao profissional, mais WhatsApp ao cliente se a Z-API estiver
-configurada. Horário exibido em America/Sao_Paulo.
+configurada e a loja não desligou o lembrete. Horário exibido em America/Sao_Paulo.
 
 ## Pedido de permissão do cliente
 
