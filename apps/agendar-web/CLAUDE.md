@@ -80,7 +80,8 @@ Axios configurado em `src/http/` com interceptors para:
 ## Cadastro de profissional (`app/employees`)
 
 - Ao salvar um novo profissional, `POST /employees` devolve `employeeId` e a página abre `/app/employees/:id?tab=services&cadastro=1`
-- Com `cadastro=1`, a aba Serviços mostra "Passo 2 de 3" e o botão "Salvar e ir para permissões"; a aba Permissões mostra "Passo 3 de 3" e "Salvar e concluir", que volta para a lista. Os dois passos têm "Pular"
+- Com `cadastro=1`, a aba Serviços mostra "Passo 2 de 3" e o botão "Continuar para permissões"; a aba Permissões mostra "Passo 3 de 3" e "Salvar e concluir", que volta para a lista. Os dois passos têm "Pular"
+- Aba Serviços: "Salvar serviço" grava na hora; mudar a comissão (ao sair do campo), marcar "Ativo" e remover (com "Desfazer") também. Tudo passa por `useSaveEmployeeServices`, que envia a lista inteira, um envio por vez
 - As permissões não ficam mais no formulário de criação, só na aba Permissões
 
 ## Agenda (`app/agenda`)

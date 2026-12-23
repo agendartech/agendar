@@ -98,14 +98,15 @@ function Employee() {
               Atualizar serviços do profissional
             </h1>
             <p className="text-muted-foreground">
-              Atualize os serviços que o profissional {data.name} realiza
+              Serviços que {data.name} realiza. As alterações são salvas na
+              hora.
             </p>
           </div>
 
           {isOnboarding && (
             <OnboardingStep
               step={2}
-              text="Adicione os serviços que este profissional realiza e salve para seguir para as permissões."
+              text="Escolha o serviço, informe a comissão e toque em Salvar serviço. Repita para cada serviço e depois siga para as permissões."
               onSkip={goToPermissions}
             />
           )}
@@ -114,10 +115,7 @@ function Employee() {
             employeeId={employeeId}
             employeeServices={data.services}
             services={services ?? []}
-            onSaved={isOnboarding ? goToPermissions : undefined}
-            submitLabel={
-              isOnboarding ? "Salvar e ir para permissões" : undefined
-            }
+            onContinue={isOnboarding ? goToPermissions : undefined}
           />
         </TabsContent>
 
