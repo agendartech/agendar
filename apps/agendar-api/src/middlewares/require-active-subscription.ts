@@ -9,7 +9,6 @@ import { ForbiddenError } from "@/routes/_erros/forbidden-request-error"
 export const requireActiveSubscription = fastifyPlugin(
   async (app: FastifyInstance) => {
     app.addHook("preHandler", async request => {
-      console.log(env.NODE_ENV)
       if (env.NODE_ENV === "development") {
         return
       }

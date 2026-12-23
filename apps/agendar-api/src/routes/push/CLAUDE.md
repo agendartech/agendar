@@ -10,6 +10,7 @@ celular e recebem os avisos de agendamento mesmo com a página fechada.
 | `GET /push/public-key` | todos | Chave pública VAPID para o `pushManager.subscribe` |
 | `POST /push/subscribe` | dono e profissional | Guarda a inscrição do aparelho (`partner` ou `employee`) |
 | `POST /public/:slug/push/subscribe` | cliente do link | Guarda a inscrição pelo celular; com `appointmentId`, já manda a confirmação |
+| `PUT /fcm/register` | dono e profissional logados no app | Guarda o celular (Firebase) de quem está logado; o `userId` do corpo é ignorado |
 
 ## Regras
 
@@ -18,6 +19,7 @@ celular e recebem os avisos de agendamento mesmo com a página fechada.
   são geradas na primeira vez e guardadas em `app_settings`.
 - `utils/notify-new-appointment.ts` avisa o dono, o profissional escolhido e
   o cliente em todo agendamento novo pelo link (serviço ou pacote).
+- Só aceita endereço dos serviços de push dos navegadores (`isPushServiceUrl`).
 - Inscrição que o serviço de push responde 404/410 é apagada.
 - No iPhone só funciona com o site salvo na tela de início (iOS 16.4+). O
   painel usa `/app.webmanifest`, e o link do cliente usa o manifesto da loja.

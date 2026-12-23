@@ -6,6 +6,7 @@ import z from "zod"
 import { db } from "@/db"
 import { admins } from "@/db/schema/admins"
 import { UnauthorizedError } from "@/routes/_erros/unauthorized-error"
+import { startLoginAttempt } from "@/utils/login-attempts"
 
 export async function adminLogin(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -27,12 +28,19 @@ export async function adminLogin(app: FastifyInstance) {
     },
     async (req, reply) => {
       const { email, password } = req.body
+      const attempt = startLoginAttempt(
+        req,
+        "admin",
+        email.trim().toLowerCase()
+      )
       const admin = await db.query.admins.findFirst({
         where: eq(admins.email, email.trim().toLowerCase()),
       })
       if (!admin) throw new UnauthorizedError("Credências inválidas")
       const valid = await bcrypt.compare(password, admin.password)
       if (!valid) throw new UnauthorizedError("Credências inválidas")
+
+      attempt.succeed()
 
       if (!admin.active) {
         throw new UnauthorizedError(

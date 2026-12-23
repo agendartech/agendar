@@ -14,10 +14,13 @@ import { env } from "@/env"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { formatAppointmentDateTime } from "@/utils/appointment-conflicts"
-import { getVapidKeys, sendWebPush } from "@/utils/web-push"
+import { getVapidKeys, isPushServiceUrl, sendWebPush } from "@/utils/web-push"
 
 const subscriptionSchema = z.object({
-  endpoint: z.string().url(),
+  endpoint: z
+    .string()
+    .url()
+    .refine(isPushServiceUrl, "Serviço de notificação desconhecido"),
   keys: z.object({ p256dh: z.string().min(10), auth: z.string().min(10) }),
 })
 

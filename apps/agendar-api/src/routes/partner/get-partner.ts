@@ -83,8 +83,6 @@ export async function getPartner(app: FastifyInstance) {
           throw new BadRequestError("User not found")
         }
 
-        console.log({ partner })
-
         return reply.status(200).send({ partner })
       }
     )

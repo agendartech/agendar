@@ -24,7 +24,10 @@ O slug é uma string URL-friendly única (ex: "salao-beleza-sp").
 ### Booking:
 - `POST /appointments` - Criar agendamento (usa Customer Auth via headers)
 - `POST /appointments/use-package` - Agendar usando pacote
-- `DELETE /appointments/:id` - Cancelar agendamento
+- `PATCH /:slug/appointments/:id/cancel` - Cliente cancela; só agendado e antes do horário começar
+
+Os dois `POST` recusam horário que já passou, fora do expediente ou na pausa,
+e profissional, serviço ou pacote de outra loja (`utils/business-hours.ts`).
 
 ### Cliente:
 - `POST /customers/:slug` - Criar cliente; se já existe, só completa os campos vazios (sem login não troca dado existente)

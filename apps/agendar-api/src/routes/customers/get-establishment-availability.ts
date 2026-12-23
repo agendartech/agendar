@@ -1,12 +1,5 @@
-import {
-  addMinutes,
-  format,
-  getDay,
-  isAfter,
-  isBefore,
-  isEqual,
-} from "date-fns"
-import { and, eq, gte, lte, ne } from "drizzle-orm"
+import { addMinutes, isAfter, isBefore } from "date-fns"
+import { and, eq, gt, lt, ne } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -15,10 +8,13 @@ import {
   appointments,
   employeeRecurringBlocks,
   employeeTimeBlocks,
-  establishmentAvailability,
   services,
 } from "@/db/schema"
-import { DateUtils } from "@/utils/get-date"
+import {
+  getBusinessHours,
+  utcRangeOnLocalDay,
+  weekdayOf,
+} from "@/utils/business-hours"
 
 export async function getAvailability(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -41,66 +37,33 @@ export async function getAvailability(app: FastifyInstance) {
     async (request, reply) => {
       const { date, employeeId, serviceId, establishmentId } = request.query
 
-      const parsedDate = DateUtils.parse(date)
-      const weekday = getDay(parsedDate)
+      const hours = await getBusinessHours(db, establishmentId, date)
 
-      console.log({ parsedDate, weekday })
-      const availability = await db.query.establishmentAvailability.findFirst({
-        where: and(
-          eq(establishmentAvailability.establishmentId, establishmentId),
-          eq(establishmentAvailability.weekday, weekday)
-        ),
-      })
-
-      if (!availability) return reply.send({ items: [] })
+      if (!hours) return reply.send({ items: [] })
 
       const service = await db.query.services.findFirst({
         where: eq(services.id, serviceId),
         columns: { durationInMinutes: true },
       })
 
-      if (!service) return reply.send({ items: [] })
+      if (!service || service.durationInMinutes <= 0)
+        return reply.send({ items: [] })
 
-      const {
-        opensAt: startTime,
-        closesAt: endTime,
-        breakStart,
-        breakEnd,
-      } = availability
       const serviceDuration = service.durationInMinutes
 
-      const intentionalAppointmentStartDatetime =
-        DateUtils.combineDateAndTimeUTC(parsedDate, startTime)
-      const intentionalAppointmentEndDateTime = DateUtils.combineDateAndTimeUTC(
-        parsedDate,
-        endTime
-      )
-      const breakS = breakStart ? new Date(`${date}T${breakStart}`) : null
-      const breakE = breakEnd ? new Date(`${date}T${breakEnd}`) : null
-
       const allSlots: Date[] = []
-      let current = new Date(intentionalAppointmentStartDatetime)
-      while (
-        isBefore(
-          addMinutes(current, serviceDuration),
-          intentionalAppointmentEndDateTime
-        ) ||
-        isEqual(
-          addMinutes(current, serviceDuration),
-          intentionalAppointmentEndDateTime
-        )
-      ) {
+      let current = hours.start
+      while (!isAfter(addMinutes(current, serviceDuration), hours.end)) {
         const next = addMinutes(current, serviceDuration)
 
         const inBreak =
-          breakS && breakE && isBefore(current, breakE) && isAfter(next, breakS)
+          hours.pause &&
+          isBefore(current, hours.pause.end) &&
+          isAfter(next, hours.pause.start)
 
-        if (!inBreak) allSlots.push(new Date(current))
+        if (!inBreak) allSlots.push(current)
         current = next
       }
-
-      const startOfDay = new Date(`${date}T00:00:00`)
-      const endOfDay = new Date(`${date}T23:59:59`)
 
       const [timeBlocks, recurringBlocks, existingAppointments] =
         await Promise.all([
@@ -110,8 +73,8 @@ export async function getAvailability(app: FastifyInstance) {
             .where(
               and(
                 eq(employeeTimeBlocks.employeeId, employeeId),
-                lte(employeeTimeBlocks.startsAt, endOfDay),
-                gte(employeeTimeBlocks.endsAt, startOfDay)
+                lt(employeeTimeBlocks.startsAt, hours.end),
+                gt(employeeTimeBlocks.endsAt, hours.start)
               )
             ),
 
@@ -121,7 +84,7 @@ export async function getAvailability(app: FastifyInstance) {
             .where(
               and(
                 eq(employeeRecurringBlocks.employeeId, employeeId),
-                eq(employeeRecurringBlocks.weekday, weekday)
+                eq(employeeRecurringBlocks.weekday, weekdayOf(date))
               )
             ),
 
@@ -132,8 +95,8 @@ export async function getAvailability(app: FastifyInstance) {
               and(
                 eq(appointments.employeeId, employeeId),
                 eq(appointments.establishmentId, establishmentId),
-                gte(appointments.startTime, startOfDay),
-                lte(appointments.endTime, endOfDay),
+                lt(appointments.startTime, hours.end),
+                gt(appointments.endTime, hours.start),
                 ne(appointments.status, "canceled")
               )
             ),
@@ -152,16 +115,13 @@ export async function getAvailability(app: FastifyInstance) {
         }
 
         for (const block of recurringBlocks) {
-          const blockStart = DateUtils.combineDateAndTimeUTC(
-            parsedDate,
-            block.startTime
-          )
-          const blockEnd = DateUtils.combineDateAndTimeUTC(
-            parsedDate,
+          const { start, end } = utcRangeOnLocalDay(
+            date,
+            block.startTime,
             block.endTime
           )
 
-          if (isBefore(slot, blockEnd) && isAfter(slotEnd, blockStart)) {
+          if (isBefore(slot, end) && isAfter(slotEnd, start)) {
             return true
           }
         }
@@ -179,18 +139,9 @@ export async function getAvailability(app: FastifyInstance) {
       }
 
       const now = new Date()
-      const today = format(now, "yyyy-MM-dd")
-      const isToday = date === today
-
       const availableSlots = allSlots
         .filter(slot => !isSlotBlocked(slot))
-        .filter(slot => {
-          if (!isToday) return true
-          return isAfter(slot, now)
-        })
-        .map(slot => slot)
-
-      console.log({ allSlots, availability })
+        .filter(slot => isAfter(slot, now))
 
       return reply.send({ items: availableSlots })
     }

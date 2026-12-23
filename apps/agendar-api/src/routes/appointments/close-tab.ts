@@ -12,6 +12,7 @@ import { completeOrUpdateAppointment } from "@/routes/appointments/update-appoin
 import { findPendingMembership, registerClubPayment } from "@/routes/club"
 import { getClubCoverage } from "@/routes/club/coverage"
 import { payOpenSales, sellProducts } from "@/routes/products/sell-products"
+import { paymentAmountSchema } from "@/utils/schemas/money"
 
 /**
  * Comanda: conclui de uma vez todos os agendamentos de um cliente no dia.
@@ -39,7 +40,7 @@ export async function closeTab(app: FastifyInstance) {
                 z.object({
                   appointmentId: z.string().uuid(),
                   paymentType: z.enum(paymentTypeValues),
-                  paymentAmount: z.string(),
+                  paymentAmount: paymentAmountSchema,
                 })
               )
               .min(1),

@@ -213,4 +213,4 @@ que `VITE_*` exige rebuild.
 - **Planos não populados**: `/plans` retorna `[]` nos dois ambientes.
 - **Firebase compartilhado**: um agendamento criado em dev dispara push real nos
   aparelhos de produção, porque os tokens FCM vivem no mesmo projeto.
-- **Swagger público**: `/docs` está aberto na internet em ambos os ambientes.
+- **Swagger**: `/docs` só existe com `NODE_ENV` diferente de `production`.

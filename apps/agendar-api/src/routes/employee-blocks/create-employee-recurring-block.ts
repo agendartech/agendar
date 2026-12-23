@@ -5,6 +5,7 @@ import z from "zod"
 import { db } from "@/db"
 import { employeeRecurringBlocks, employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { localDayOf, utcTimeOnLocalDay } from "@/utils/business-hours"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 
 export async function createEmployeeRecurringBlock(app: FastifyInstance) {
@@ -39,12 +40,13 @@ export async function createEmployeeRecurringBlock(app: FastifyInstance) {
         const { weekday, startTime, endTime, reason } = request.body
         const { establishmentId } = await request.getCurrentEstablishmentId()
 
-        const [startHour, startMinute] = startTime.split(":").map(Number)
-        const [endHour, endMinute] = endTime.split(":").map(Number)
-        const startDate = new Date(0, 0, 0, startHour, startMinute)
-        const endDate = new Date(0, 0, 0, endHour, endMinute)
-
-        if (startDate >= endDate) {
+        // Horas em UTC: um bloqueio até as 21h ou depois termina "antes" do
+        // começo se comparado direto. Compara no dia do salão.
+        const today = localDayOf(new Date())
+        if (
+          utcTimeOnLocalDay(today, startTime) >=
+          utcTimeOnLocalDay(today, endTime)
+        ) {
           return reply
             .status(400)
             .send({ message: "Horário inicial deve ser antes do final" })

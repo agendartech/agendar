@@ -16,6 +16,7 @@ import {
 import { env } from "@/env"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { generateRandomString } from "@/utils/generate-random-string"
+import { startLoginAttempt } from "@/utils/login-attempts"
 import { slugify } from "@/utils/slug"
 
 export async function createPartner(app: FastifyInstance) {
@@ -45,6 +46,8 @@ export async function createPartner(app: FastifyInstance) {
 
       const formatedEmail = email.toLowerCase()
       const { code } = request.body
+      // O código tem 6 números: sem limite daria para adivinhar.
+      const attempt = startLoginAttempt(request, "register", formatedEmail)
       const existingPrePartner = await db.query.prePartners.findFirst({
         where: and(
           eq(prePartners.email, formatedEmail),
@@ -55,6 +58,7 @@ export async function createPartner(app: FastifyInstance) {
       if (!existingPrePartner) {
         throw new BadRequestError("Código inválido")
       }
+      attempt.succeed()
       if (existingPrePartner.status === "confirmed") {
         throw new BadRequestError("Este usuário já está registrado")
       }

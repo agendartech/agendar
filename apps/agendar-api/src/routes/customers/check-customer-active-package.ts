@@ -74,7 +74,6 @@ export async function checkCustomerActivePackage(app: FastifyInstance) {
 
         const pkg = result[0]
 
-        console.log(pkg)
         const usedSessions = pkg.totalSessions - pkg.remainingSessions
         const usagePercentage = Math.round(
           (usedSessions / pkg.totalSessions) * 100

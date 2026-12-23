@@ -1,4 +1,4 @@
-import { addMinutes, format } from "date-fns"
+import { addMinutes } from "date-fns"
 import { and, eq, gt, isNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
@@ -15,12 +15,13 @@ import {
   packages,
 } from "@/db/schema"
 import { customerAuth } from "@/middlewares/customer-auth"
+import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import {
   findScheduleConflict,
   formatAppointmentDateTime,
   lockEmployeeSchedule,
 } from "@/utils/appointment-conflicts"
-import { DateUtils } from "@/utils/get-date"
+import { findBookingProblem, utcTimeOnLocalDay } from "@/utils/business-hours"
 import { notifyNewAppointment } from "@/utils/notify-new-appointment"
 import { customerHeaderSchema } from "@/utils/schemas/headers"
 
@@ -67,8 +68,8 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
           },
         })
 
-        if (!pack) {
-          throw new Error("Pacote não encontrado")
+        if (!pack || pack.establishmentId !== establishmentId) {
+          throw new BadRequestError("Pacote não encontrado")
         }
 
         const packageItem = pack.packageItems.shift()
@@ -82,8 +83,8 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
           where: eq(employees.id, employeeId),
         })
 
-        if (!employee) {
-          throw new Error("Funcionário não encontrado")
+        if (!employee || employee.establishmentId !== establishmentId) {
+          throw new BadRequestError("Funcionário não encontrado")
         }
 
         const employeeService = await db.query.employeeServices.findFirst({
@@ -100,10 +101,18 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
           throw new Error("Serviço não encontrado para o funcionário")
         }
 
-        const formattedDate = format(date, "yyyy-MM-dd")
+        const formattedDate = date.toISOString().slice(0, 10)
         const duration = employeeService.service.durationInMinutes
-        const startDatetime = DateUtils.combineDateAndTimeUTC(date, startTime)
+        const startDatetime = utcTimeOnLocalDay(formattedDate, startTime)
         const endTime = addMinutes(startDatetime, duration)
+
+        const problem = await findBookingProblem(db, {
+          establishmentId,
+          day: formattedDate,
+          start: startDatetime,
+          end: endTime,
+        })
+        if (problem) return reply.status(400).send({ message: problem })
 
         const result = await db.transaction(async tx => {
           await lockEmployeeSchedule(tx, employeeId)

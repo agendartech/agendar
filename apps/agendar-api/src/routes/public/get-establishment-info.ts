@@ -62,8 +62,6 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
         },
       })
 
-      console.log(establishment)
-
       if (!establishment) return reply.status(404).send()
 
       const data = await db

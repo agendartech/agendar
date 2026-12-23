@@ -53,8 +53,6 @@ export async function checkBonus(app: FastifyInstance) {
           },
         })
 
-        console.log({ loyaltyProgram })
-
         if (!loyaltyProgram) {
           return reply.send({
             hasBonus: false,
@@ -76,7 +74,6 @@ export async function checkBonus(app: FastifyInstance) {
         const currentPoints = customerPoints?.points ?? 0
         const hasBonus = currentPoints >= loyaltyProgram.requiredPoints
 
-        console.log({ customerPoints, currentPoints, hasBonus })
         return reply.send({
           hasBonus,
           currentPoints,
