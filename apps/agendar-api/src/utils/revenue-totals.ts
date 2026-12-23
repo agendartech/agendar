@@ -3,10 +3,10 @@ import { db } from "@/db"
 import {
   appointments,
   clubPayments,
-  employeeServices,
   employees,
   productSales,
 } from "@/db/schema"
+import { commissionSql } from "@/utils/commission-sql"
 
 const toCents = (reais: string | undefined) =>
   Math.round(Number.parseFloat(reais ?? "0") * 100)
@@ -37,16 +37,9 @@ export async function getRevenueTotals(
   const commissionRows = await db
     .select({
       name: employees.name,
-      total: sql<string>`COALESCE(SUM(COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}), 0)`,
+      total: sql<string>`COALESCE(SUM(${commissionSql}), 0)`,
     })
     .from(appointments)
-    .innerJoin(
-      employeeServices,
-      and(
-        eq(appointments.employeeId, employeeServices.employeeId),
-        eq(appointments.serviceId, employeeServices.serviceId)
-      )
-    )
     .innerJoin(employees, eq(employees.id, appointments.employeeId))
     .where(completed)
     .groupBy(employees.id, employees.name)

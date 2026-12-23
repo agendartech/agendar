@@ -3,8 +3,9 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, employeeServices } from "@/db/schema"
+import { appointments } from "@/db/schema"
 import { employeeAuth } from "@/middlewares/employee-auth"
+import { commissionSql } from "@/utils/commission-sql"
 
 export async function getMyEarnings(app: FastifyInstance) {
   app
@@ -54,8 +55,7 @@ export async function getMyEarnings(app: FastifyInstance) {
                 WHEN ${appointments.status} = 'completed'
                 AND ${appointments.date} >= ${startDate}
                 AND ${appointments.date} <= ${endDate}
-                AND ${employeeServices.commission} IS NOT NULL
-                THEN COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}
+                THEN ${commissionSql}
               END
             ), 0)`,
             completedCount: sql<number>`COUNT(
@@ -68,13 +68,6 @@ export async function getMyEarnings(app: FastifyInstance) {
             )`.mapWith(Number),
           })
           .from(appointments)
-          .leftJoin(
-            employeeServices,
-            and(
-              eq(employeeServices.employeeId, appointments.employeeId),
-              eq(employeeServices.serviceId, appointments.serviceId)
-            )
-          )
           .where(
             and(
               eq(appointments.establishmentId, establishmentId),

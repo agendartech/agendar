@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -50,7 +50,8 @@ export async function associateEmployeesToService(app: FastifyInstance) {
         const service = await db.query.services.findFirst({
           where: and(
             eq(services.id, serviceId),
-            eq(services.establishmentId, establishmentId)
+            eq(services.establishmentId, establishmentId),
+            isNull(services.deletedAt)
           ),
           columns: { id: true },
         })
@@ -68,7 +69,8 @@ export async function associateEmployeesToService(app: FastifyInstance) {
             .where(
               and(
                 inArray(employeesTable.id, employeeIds),
-                eq(employeesTable.establishmentId, establishmentId)
+                eq(employeesTable.establishmentId, establishmentId),
+                isNull(employeesTable.deletedAt)
               )
             )
 

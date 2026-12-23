@@ -252,7 +252,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             onClick={async () => {
               if (
                 confirm(
-                  "Tem certeza que deseja excluir este funcionário? Todos os dados relacionados serão excluídos."
+                  "Tem certeza que deseja excluir este funcionário? Os atendimentos já feitos continuam nos relatórios e os agendamentos em aberto serão cancelados."
                 )
               ) {
                 await deleteServiceMutate(employee.id)

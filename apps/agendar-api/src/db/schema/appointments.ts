@@ -56,6 +56,9 @@ export const appointments = pgTable("appointments", {
   // Base da comissão quando o valor pago não serve (assinatura do clube sai
   // com valor 0): preço do serviço no momento. Null = usa paymentAmount.
   commissionBase: decimal("commission_base", { precision: 10, scale: 2 }),
+  // Percentual (0 a 1) no momento da conclusão: mudar a comissão depois não
+  // altera os atendimentos já feitos. Ver utils/commission-sql.ts.
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 4 }),
   // Momento em que foi concluído (pagamento recebido): é o que o caixa soma.
   completedAt: timestamp("completed_at"),
   // Lembrete de 1 hora antes já enviado (evita mandar de novo).

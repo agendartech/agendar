@@ -1,5 +1,12 @@
 import { relations } from "drizzle-orm"
-import { boolean, integer, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  decimal,
+  integer,
+  pgTable,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { customers } from "@/db/schema/customers"
 import { packages } from "@/db/schema/packages"
 
@@ -16,6 +23,9 @@ export const customerServicePackages = pgTable("customer_service_packages", {
   remainingSessions: integer("remaining_sessions").notNull(),
   totalSessions: integer("total_sessions").notNull(),
   paid: boolean("paid").notNull().default(false),
+  // Quanto o cliente pagou: base da comissão de cada sessão. Null = usa o
+  // preço do pacote.
+  paidAmount: decimal("paid_amount", { precision: 10, scale: 2 }),
 })
 export const customerServicePackagesRelations = relations(
   customerServicePackages,

@@ -6,8 +6,10 @@ import { db } from "@/db"
 import {
   customerServicePackages,
   customerServicePackageUsages,
+  employeeServices,
   loyaltyPointRules,
   loyaltyPrograms,
+  packages,
   services,
 } from "@/db/schema"
 import {
@@ -21,7 +23,10 @@ import { requireActiveSubscription } from "@/middlewares/require-active-subscrip
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { getClubCoverage } from "@/routes/club/coverage"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
-import { linkScheduledToPackage } from "@/utils/package-purchase"
+import {
+  linkScheduledToPackage,
+  recordPackagePayment,
+} from "@/utils/package-purchase"
 import { paymentAmountSchema } from "@/utils/schemas/money"
 
 export async function updateAppointmentStatus(app: FastifyInstance) {
@@ -92,8 +97,8 @@ export async function completeOrUpdateAppointment(
     paymentNote?: string
   }
 ) {
-  const { appointmentId, status, paymentNote, paymentType } = input
-  let { paymentAmount } = input
+  const { appointmentId, status, paymentNote } = input
+  let { paymentAmount, paymentType } = input
 
   // Trava a linha para que duas conclusões simultâneas não processem
   // pacote/fidelidade em dobro.
@@ -110,6 +115,18 @@ export async function completeOrUpdateAppointment(
   // "completed" apenas atualiza os dados de pagamento.
   const isCompleting =
     status === "completed" && appointment.status !== "completed"
+
+  // Sessão de pacote concluída: o valor já está em Pacotes. Reenviar não pode
+  // cobrar de novo como serviço.
+  if (
+    !isCompleting &&
+    appointment.status === "completed" &&
+    appointment.customerServicePackageId &&
+    appointment.paymentType === "package"
+  ) {
+    paymentType = "package"
+    paymentAmount = "0"
+  }
 
   // Assinatura do clube: só com assinatura ativa no dia e dentro do limite
   // do mês; o serviço sai sem cobrança (a receita é a mensalidade).
@@ -161,7 +178,20 @@ export async function completeOrUpdateAppointment(
 
   // Assinatura sai com valor 0, mas o profissional recebe comissão sobre o
   // preço do serviço.
-  let commissionBase: string | null = null
+  let commissionBase: string | null =
+    paymentType === "package" ? appointment.commissionBase : null
+  // O percentual fica gravado na conclusão; reenviar não muda.
+  let commissionRate = appointment.commissionRate
+  if (isCompleting) {
+    const relation = await tx.query.employeeServices.findFirst({
+      where: and(
+        eq(employeeServices.employeeId, appointment.employeeId),
+        eq(employeeServices.serviceId, appointment.serviceId)
+      ),
+      columns: { commission: true },
+    })
+    commissionRate = relation?.commission ?? "0"
+  }
   if (paymentType === "subscription") {
     const service = await tx.query.services.findFirst({
       where: eq(services.id, appointment.serviceId),
@@ -171,7 +201,7 @@ export async function completeOrUpdateAppointment(
   }
 
   if (isCompleting && appointment.customerServicePackageId) {
-    await handlePackageUsageOnCompletion(
+    const session = await handlePackageUsageOnCompletion(
       tx,
       appointment.customerServicePackageId,
       appointment.serviceId,
@@ -180,8 +210,18 @@ export async function completeOrUpdateAppointment(
         establishmentId: appointment.establishmentId,
         customerId: appointment.customerId,
         skipDate: appointment.date,
-      }
+      },
+      { paymentType, paymentAmount }
     )
+    // O valor do pacote foi para Pacotes; a sessão sai com valor 0.
+    if (session?.charged) {
+      paymentType = "package"
+      paymentAmount = "0"
+    }
+    if (session && paymentType === "package") {
+      commissionBase = session.commissionBase
+      commissionRate = session.commissionRate
+    }
   }
 
   await tx
@@ -192,6 +232,7 @@ export async function completeOrUpdateAppointment(
       paymentNote,
       paymentType,
       commissionBase,
+      commissionRate,
       ...(isCompleting && { completedAt: new Date() }),
     })
     .where(eq(appointments.id, appointmentId))
@@ -325,8 +366,9 @@ async function handlePackageUsageOnCompletion(
   packageId: string,
   serviceId: string,
   appointmentId: string,
-  owner: { establishmentId: string; customerId: string; skipDate: string }
-): Promise<void> {
+  owner: { establishmentId: string; customerId: string; skipDate: string },
+  payment: { paymentType: PaymentType; paymentAmount: string }
+) {
   // Registra o uso do pacote neste agendamento
   await tx.insert(customerServicePackageUsages).values({
     customerServicePackageId: packageId,
@@ -339,13 +381,39 @@ async function handlePackageUsageOnCompletion(
   const [packageData] = await tx
     .select({
       remainingSessions: customerServicePackages.remainingSessions,
+      totalSessions: customerServicePackages.totalSessions,
       paid: customerServicePackages.paid,
+      paidAmount: customerServicePackages.paidAmount,
+      name: packages.name,
+      price: packages.price,
+      commission: packages.commission,
     })
     .from(customerServicePackages)
+    .innerJoin(
+      packages,
+      eq(customerServicePackages.servicePackageId, packages.id)
+    )
     .where(eq(customerServicePackages.id, packageId))
+    .for("update", { of: customerServicePackages })
 
   if (!packageData) {
-    return
+    return null
+  }
+
+  // Pacote ainda não pago: a comanda está cobrando ele agora.
+  const charged =
+    !packageData.paid &&
+    !["package", "loyalty", "subscription"].includes(payment.paymentType)
+  if (charged) {
+    await recordPackagePayment(tx, {
+      ...payment,
+      establishmentId: owner.establishmentId,
+      customerId: owner.customerId,
+      purchaseId: packageId,
+      packageName: packageData.name,
+      amount: payment.paymentAmount,
+      date: owner.skipDate,
+    })
   }
 
   // Decrementa as sessões restantes e marca como pago
@@ -362,6 +430,21 @@ async function handlePackageUsageOnCompletion(
   // passam a sair do saldo.
   if (!packageData.paid) {
     await linkScheduledToPackage(tx, { ...owner, purchaseId: packageId })
+  }
+
+  // Comissão da sessão: a parte dela no valor pago, com o percentual do
+  // pacote.
+  const paidAmount = Number(
+    charged
+      ? payment.paymentAmount
+      : (packageData.paidAmount ?? packageData.price)
+  )
+  return {
+    charged,
+    commissionBase: (
+      paidAmount / Math.max(packageData.totalSessions, 1)
+    ).toFixed(2),
+    commissionRate: packageData.commission,
   }
 }
 

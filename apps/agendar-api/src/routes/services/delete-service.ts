@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { services } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { archiveService } from "@/utils/archive"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -36,7 +37,8 @@ export async function deleteService(app: FastifyInstance) {
         const serviceExists = await db.query.services.findFirst({
           where: and(
             eq(services.establishmentId, establishmentId),
-            eq(services.id, serviceId)
+            eq(services.id, serviceId),
+            isNull(services.deletedAt)
           ),
           columns: {
             id: true,
@@ -47,14 +49,7 @@ export async function deleteService(app: FastifyInstance) {
           throw new BadRequestError("Service not found")
         }
 
-        await db
-          .delete(services)
-          .where(
-            and(
-              eq(services.id, serviceId),
-              eq(services.establishmentId, establishmentId)
-            )
-          )
+        await db.transaction(tx => archiveService(tx, serviceId))
 
         return reply.status(204).send(null)
       }

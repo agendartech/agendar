@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -485,7 +485,8 @@ async function setPlanServices(
       .where(
         and(
           inArray(services.id, unique),
-          eq(services.establishmentId, establishmentId)
+          eq(services.establishmentId, establishmentId),
+          isNull(services.deletedAt)
         )
       )
     if (found.length !== unique.length) {

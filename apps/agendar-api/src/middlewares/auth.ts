@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { fastifyPlugin } from "fastify-plugin"
 import { db } from "@/db"
@@ -52,7 +52,8 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
           const employee = await db.query.employees.findFirst({
             where: and(
               eq(employees.id, sub),
-              eq(employees.establishmentId, establishmentId)
+              eq(employees.establishmentId, establishmentId),
+              isNull(employees.deletedAt)
             ),
             columns: { id: true, permissions: true },
           })

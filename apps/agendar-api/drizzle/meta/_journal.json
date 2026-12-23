@@ -169,6 +169,13 @@
       "when": 1797995358202,
       "tag": "0023_admin_managers",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797998564611,
+      "tag": "0024_report_history",
+      "breakpoints": true
     }
   ]
 }

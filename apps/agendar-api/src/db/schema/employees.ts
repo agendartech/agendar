@@ -37,6 +37,9 @@ export const employees = pgTable("employees", {
   // Salário mensal em reais; null = só comissão. O histórico que entra nas
   // despesas fica em employee_salaries (utils/payroll.ts).
   salary: decimal("salary", { precision: 10, scale: 2 }),
+  // Excluído pelo dono: some das telas, mas continua no banco para os
+  // atendimentos já feitos seguirem nos relatórios (utils/archive.ts).
+  deletedAt: timestamp("deleted_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 

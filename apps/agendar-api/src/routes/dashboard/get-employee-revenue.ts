@@ -47,6 +47,7 @@ export async function getEmployeeRevenue(app: FastifyInstance) {
         const result = await db
           .select({
             employee: employees.name,
+            deletedAt: employees.deletedAt,
             totalRevenue: sql<string>`COALESCE(SUM(CASE
               WHEN ${appointments.status} = 'completed'
               AND ${appointments.date} >= ${startDate}
@@ -75,10 +76,17 @@ export async function getEmployeeRevenue(app: FastifyInstance) {
           END), 0)`)
           )
 
-        const items = result.map(row => ({
-          employee: row.employee,
-          revenueInCents: Math.round(Number.parseFloat(row.totalRevenue) * 100),
-        }))
+        // Excluído só aparece no período em que atendeu.
+        const items = result
+          .map(row => ({
+            employee: row.employee,
+            deleted: row.deletedAt !== null,
+            revenueInCents: Math.round(
+              Number.parseFloat(row.totalRevenue) * 100
+            ),
+          }))
+          .filter(item => !item.deleted || item.revenueInCents > 0)
+          .map(({ deleted: _, ...item }) => item)
 
         return reply.send({ items })
       }
