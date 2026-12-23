@@ -30,13 +30,24 @@ export interface GetMyAppointmentsResponse {
   total: number
 }
 
-export async function getMyAppointments(
-  params: GetMyAppointmentsParams
-) {
-  const response =
-    await api.get<GetMyAppointmentsResponse>(
-      "/employee/appointments",
-      { params }
-    )
+export async function getMyAppointments(params: GetMyAppointmentsParams) {
+  const response = await api.get<GetMyAppointmentsResponse>(
+    "/employee/appointments",
+    { params }
+  )
   return response.data
+}
+
+/** Todos os agendamentos do período: a API devolve no máximo 100 por vez. */
+export async function getAllMyAppointments(
+  params: Omit<GetMyAppointmentsParams, "page" | "perPage">
+) {
+  const appointments: MyAppointment[] = []
+  for (let page = 1; ; page++) {
+    const data = await getMyAppointments({ ...params, page, perPage: 100 })
+    appointments.push(...data.appointments)
+    if (!data.appointments.length || appointments.length >= data.total) {
+      return appointments
+    }
+  }
 }

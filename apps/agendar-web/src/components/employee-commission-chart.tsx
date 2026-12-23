@@ -77,12 +77,16 @@ export function EmployeeCommissionChart({
       <Card className="flex flex-col">
         <CardHeader className="pb-0">
           <CardTitle>Comissão por Funcionário</CardTitle>
-          <CardDescription>Erro ao carregar dados</CardDescription>
+          <CardDescription>
+            {isError ? "Erro ao carregar dados" : "Nada registrado no período"}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex-1 pb-0">
           <div className="flex items-center justify-center h-[300px]">
             <p className="text-muted-foreground">
-              Não foi possível carregar o gráfico
+              {isError
+                ? "Não foi possível carregar o gráfico"
+                : "Nenhum dado no período selecionado"}
             </p>
           </div>
         </CardContent>
@@ -95,7 +99,7 @@ export function EmployeeCommissionChart({
       <CardHeader className="pb-0">
         <CardTitle>Comissão por Funcionário</CardTitle>
         <CardDescription>
-          Distribuição da receita gerada por funcionário
+          Comissão de cada funcionário no período
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
