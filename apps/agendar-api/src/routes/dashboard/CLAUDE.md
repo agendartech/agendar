@@ -15,7 +15,7 @@ Todas as métricas:
 - **Revenue**: Receita total (`SUM(paymentAmount)`)
 - **Daily Revenue**: Receita por dia
 - **Net Revenue**: Receita - Comissões
-- **Average Ticket**: Ticket médio (`AVG(paymentAmount)`)
+- **Average Ticket**: Ticket médio só dos atendimentos pagos (`paymentAmount > 0`): assinatura, sessão de pacote e brinde ficam de fora
 
 ### Por Funcionário:
 - **Employee Revenue**: Faturamento por profissional
@@ -32,15 +32,19 @@ Todas as métricas:
 
 ## Cálculo de Comissão
 
+`utils/commission-sql.ts`, usado em toda consulta de comissão:
+
 ```sql
-SUM(
-  CASE WHEN status = 'completed'
-    AND date BETWEEN startDate AND endDate
-    AND commission IS NOT NULL
-  THEN paymentAmount * commission
-  END
-)
+COALESCE(commission_base, payment_amount) * commission_rate
 ```
+
+`commission_rate` é gravado na conclusão, então mudar o percentual do
+profissional não altera o que já foi feito. Assinatura usa o preço do serviço
+como base. Sessão de pacote usa valor pago ÷ sessões, com o percentual do
+pacote (`packages.commission`).
+
+Profissional excluído (`employees.deleted_at`) só aparece nos gráficos do
+período em que atendeu.
 
 ## Retorno em Centavos
 

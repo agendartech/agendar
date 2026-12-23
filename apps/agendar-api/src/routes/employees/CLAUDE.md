@@ -26,7 +26,7 @@ EmployeeService (Serviços que o funcionário presta)
 - Cada funcionário pode ter comissão diferente por serviço
 - Comissão recebida como percentual string ("25")
 - Convertida para decimal no DB (0.25)
-- Usado no cálculo: `paymentAmount * commission`
+- Gravada no agendamento ao concluir (`appointments.commission_rate`): mudar o percentual só vale para os próximos
 
 ### Associação de Serviços:
 - Operação de **replace**: deleta todas associações e recria
@@ -35,6 +35,10 @@ EmployeeService (Serviços que o funcionário presta)
 ### Validação de Agendamento:
 - Antes de criar agendamento, verifica se funcionário presta o serviço
 - Busca em `employeeServices` por `employeeId + serviceId`
+
+### Exclusão (`utils/archive.ts`):
+- `DELETE /employees/:id` não apaga a linha: marca `deleted_at`, limpa dados pessoais e acesso, cancela os agendamentos em aberto e apaga serviços e bloqueios. Os atendimentos feitos continuam nos relatórios
+- Toda consulta que lista ou edita profissionais filtra `deleted_at IS NULL`. Serviços seguem a mesma regra
 
 ### Salário:
 - Só sai em `GET /employees/:id` (só do dono); `GET /employees` não devolve, porque o profissional pode ter acesso à lista

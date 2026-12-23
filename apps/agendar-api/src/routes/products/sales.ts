@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -79,6 +79,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
           .where(
             and(
               eq(customers.establishmentId, establishmentId),
+              isNull(customers.deletedAt),
               search
                 ? or(
                     ilike(customers.name, `%${search}%`),
@@ -133,7 +134,8 @@ export async function productSalesRoutes(app: FastifyInstance) {
           const customer = await db.query.customers.findFirst({
             where: and(
               eq(customers.id, customerId),
-              eq(customers.establishmentId, establishmentId)
+              eq(customers.establishmentId, establishmentId),
+              isNull(customers.deletedAt)
             ),
             columns: { id: true },
           })

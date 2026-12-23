@@ -44,6 +44,10 @@ CustomerServicePackage (Pacote comprado pelo cliente)
   itens saem como `package` R$ 0. Concluir a primeira sessão marca pago,
   desconta a sessão e prende ao pacote os outros agendamentos já marcados
   (`linkScheduledToPackage`, menos os do dia da comanda).
+  O valor cobrado vai para `club_payments` (`recordPackagePayment`), como em
+  quem paga antes, e a primeira sessão também sai como `package` R$ 0.
+- Comissão: cada sessão concluída paga valor pago ÷ sessões × comissão do
+  pacote (`packages.commission`), gravada no agendamento.
 - Quem paga antes: `POST /packages/purchases/:id/payments` (dono) marca pago,
   lança o valor em `club_payments` (`planName = "Pacote: ..."`, entra no
   faturamento e no caixa) e prende os agendamentos marcados. Pacote já pago

@@ -3,8 +3,9 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, employeeServices, employees } from "@/db/schema"
+import { appointments, employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { commissionSql } from "@/utils/commission-sql"
 
 export async function getEmployeeCommission(app: FastifyInstance) {
   app
@@ -47,12 +48,12 @@ export async function getEmployeeCommission(app: FastifyInstance) {
         const result = await db
           .select({
             employee: employees.name,
+            deletedAt: employees.deletedAt,
             totalCommission: sql<string>`COALESCE(SUM(CASE
               WHEN ${appointments.status} = 'completed'
               AND ${appointments.date} >= ${startDate}
               AND ${appointments.date} <= ${endDate}
-              AND ${employeeServices.commission} IS NOT NULL
-              THEN COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}
+              THEN ${commissionSql}
             END), 0)`,
           })
           .from(employees)
@@ -65,13 +66,6 @@ export async function getEmployeeCommission(app: FastifyInstance) {
               sql`${appointments.date} <= ${endDate}`
             )
           )
-          .leftJoin(
-            employeeServices,
-            and(
-              eq(employeeServices.employeeId, employees.id),
-              eq(employeeServices.serviceId, appointments.serviceId)
-            )
-          )
           .where(eq(employees.establishmentId, establishmentId))
           .groupBy(employees.id, employees.name)
           .orderBy(
@@ -80,18 +74,22 @@ export async function getEmployeeCommission(app: FastifyInstance) {
                 WHEN ${appointments.status} = 'completed'
                 AND ${appointments.date} >= ${startDate}
                 AND ${appointments.date} <= ${endDate}
-                AND ${employeeServices.commission} IS NOT NULL
-                THEN COALESCE(${appointments.commissionBase}, ${appointments.paymentAmount}) * ${employeeServices.commission}
+                THEN ${commissionSql}
               END), 0)`
             )
           )
 
-        const items = result.map(row => ({
-          employee: row.employee,
-          revenueInCents: Math.round(
-            Number.parseFloat(row.totalCommission) * 100
-          ),
-        }))
+        // Excluído só aparece no período em que atendeu.
+        const items = result
+          .map(row => ({
+            employee: row.employee,
+            deleted: row.deletedAt !== null,
+            revenueInCents: Math.round(
+              Number.parseFloat(row.totalCommission) * 100
+            ),
+          }))
+          .filter(item => !item.deleted || item.revenueInCents > 0)
+          .map(({ deleted: _, ...item }) => item)
 
         return reply.send({ items })
       }

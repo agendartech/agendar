@@ -51,7 +51,8 @@ export async function createPackagePurchase(input: {
   const customer = await db.query.customers.findFirst({
     where: and(
       eq(customers.id, input.customerId),
-      eq(customers.establishmentId, input.establishmentId)
+      eq(customers.establishmentId, input.establishmentId),
+      isNull(customers.deletedAt)
     ),
     columns: { id: true },
   })
@@ -123,15 +124,11 @@ export async function payPackagePurchase(input: {
       .update(customerServicePackages)
       .set({ paid: true, purchasedAt: new Date() })
       .where(eq(customerServicePackages.id, purchase.id))
-    await tx.insert(clubPayments).values({
-      establishmentId: input.establishmentId,
+    await recordPackagePayment(tx, {
+      ...input,
       customerId: purchase.customerId,
-      planName: `Pacote: ${purchase.packageName}`,
+      packageName: purchase.packageName,
       amount: purchase.price,
-      paymentType: input.paymentType,
-      paidAt: input.date,
-      periodStart: input.date,
-      periodEnd: input.date,
     })
 
     const linked = await linkScheduledToPackage(tx, {
@@ -140,6 +137,38 @@ export async function payPackagePurchase(input: {
       purchaseId: purchase.id,
     })
     return { linked }
+  })
+}
+
+/**
+ * Lança o pagamento do pacote no faturamento, como Pacotes, e guarda quanto
+ * foi pago (base da comissão das sessões). Usado no painel e na comanda.
+ */
+export async function recordPackagePayment(
+  tx: DbTransaction,
+  input: {
+    establishmentId: string
+    customerId: string
+    purchaseId: string
+    packageName: string
+    amount: string
+    paymentType: (typeof paymentTypeValues)[number]
+    date: string
+  }
+) {
+  await tx
+    .update(customerServicePackages)
+    .set({ paid: true, paidAmount: input.amount })
+    .where(eq(customerServicePackages.id, input.purchaseId))
+  await tx.insert(clubPayments).values({
+    establishmentId: input.establishmentId,
+    customerId: input.customerId,
+    planName: `Pacote: ${input.packageName}`,
+    amount: input.amount,
+    paymentType: input.paymentType,
+    paidAt: input.date,
+    periodStart: input.date,
+    periodEnd: input.date,
   })
 }
 

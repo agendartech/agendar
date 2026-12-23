@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt"
-import { and, eq, isNotNull } from "drizzle-orm"
+import { and, eq, isNotNull, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -58,7 +58,8 @@ export async function updateEmployee(app: FastifyInstance) {
         const employee = await db.query.employees.findFirst({
           where: and(
             eq(categories.establishmentId, establishmentId),
-            eq(employees.id, employeeId)
+            eq(employees.id, employeeId),
+            isNull(employees.deletedAt)
           ),
           columns: {
             id: true,

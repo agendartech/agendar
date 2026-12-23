@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -6,7 +6,7 @@ import { db } from "@/db"
 import { employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
-import { closeEmployeeSalary } from "@/utils/payroll"
+import { archiveEmployee } from "@/utils/archive"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -39,29 +39,16 @@ export async function deleteEmployee(app: FastifyInstance) {
         const employee = await db.query.employees.findFirst({
           where: and(
             eq(employees.establishmentId, establishmentId),
-            eq(employees.id, employeeId)
+            eq(employees.id, employeeId),
+            isNull(employees.deletedAt)
           ),
-          columns: {
-            id: true,
-            name: true,
-          },
         })
 
         if (!employee) {
           throw new BadRequestError("Employee not found")
         }
 
-        await db.transaction(async tx => {
-          await closeEmployeeSalary(tx, employee)
-          await tx
-            .delete(employees)
-            .where(
-              and(
-                eq(employees.id, employeeId),
-                eq(employees.establishmentId, establishmentId)
-              )
-            )
-        })
+        await db.transaction(tx => archiveEmployee(tx, employee))
 
         return reply.status(204).send(null)
       }

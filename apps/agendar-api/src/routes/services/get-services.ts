@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -30,7 +30,10 @@ export async function getServices(app: FastifyInstance) {
         const { establishmentId } = await request.getCurrentEstablishmentId()
 
         const result = await db.query.services.findMany({
-          where: eq(services.establishmentId, establishmentId),
+          where: and(
+            eq(services.establishmentId, establishmentId),
+            isNull(services.deletedAt)
+          ),
           columns: {
             id: true,
             name: true,

@@ -1,9 +1,13 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import { z } from "zod"
 import { db } from "@/db"
-import { employeeServices, employees } from "@/db/schema"
+import {
+  employeeServices,
+  employees,
+  services as servicesTable,
+} from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { commissionToDb } from "@/utils/commission"
@@ -54,7 +58,8 @@ export async function associateServicesToEmployee(app: FastifyInstance) {
         const employee = await db.query.employees.findFirst({
           where: and(
             eq(employees.id, employeeId),
-            eq(employees.establishmentId, establishmentId)
+            eq(employees.establishmentId, establishmentId),
+            isNull(employees.deletedAt)
           ),
         })
 
@@ -75,9 +80,20 @@ export async function associateServicesToEmployee(app: FastifyInstance) {
             .delete(employeeServices)
             .where(eq(employeeServices.employeeId, employeeId))
 
-          if (services.length > 0) {
+          // Uma tela aberta antes pode mandar um serviço já excluído.
+          const live = await tx.query.services.findMany({
+            where: and(
+              eq(servicesTable.establishmentId, establishmentId),
+              isNull(servicesTable.deletedAt)
+            ),
+            columns: { id: true },
+          })
+          const liveIds = new Set(live.map(it => it.id))
+          const kept = services.filter(it => liveIds.has(it.serviceId))
+
+          if (kept.length > 0) {
             await tx.insert(employeeServices).values(
-              services.map(service => ({
+              kept.map(service => ({
                 employeeId,
                 serviceId: service.serviceId,
                 commission: commissionToDb(service.commission),

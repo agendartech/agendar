@@ -57,6 +57,10 @@ agendamento travada via `FOR UPDATE`):
    - Registra uso em `customerServicePackageUsages`
    - Decrementa `remainingSessions` do pacote
 
+   - Pacote ainda não pago: o valor cobrado é lançado em Pacotes e a sessão sai com valor 0
+
+   Em todos os casos grava `commission_rate` (e `commission_base` na assinatura e no pacote).
+
 2. **Processa fidelidade**:
    - Se `paymentType === "loyalty"`: **deduz** `requiredPoints` do programa
    - Se outro pagamento: **adiciona** pontos conforme `loyaltyPointRules`

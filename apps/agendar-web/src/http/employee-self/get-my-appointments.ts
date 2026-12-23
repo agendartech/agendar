@@ -5,6 +5,9 @@ export interface MyAppointment {
   startTime: string
   endTime: string
   status: string
+  /** Centavos; só no concluído. 0 = assinatura, pacote ou brinde. */
+  paidAmount: string | null
+  paymentType: string | null
   service: {
     id: string
     name: string

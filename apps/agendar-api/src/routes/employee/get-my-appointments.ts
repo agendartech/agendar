@@ -40,6 +40,10 @@ export async function getMyAppointments(app: FastifyInstance) {
                   startTime: z.string(),
                   endTime: z.string(),
                   status: z.string(),
+                  // Só no concluído, em centavos; 0 = assinatura, pacote ou
+                  // brinde.
+                  paidAmount: z.string().nullable(),
+                  paymentType: z.string().nullable(),
                   service: z.object({
                     id: z.string(),
                     name: z.string(),
@@ -82,6 +86,8 @@ export async function getMyAppointments(app: FastifyInstance) {
               startTime: appointments.startTime,
               endTime: appointments.endTime,
               status: appointments.status,
+              paymentAmount: appointments.paymentAmount,
+              paymentType: appointments.paymentType,
               service: {
                 id: services.id,
                 name: services.name,
@@ -114,6 +120,11 @@ export async function getMyAppointments(app: FastifyInstance) {
             startTime: app.startTime.toISOString(),
             endTime: app.endTime.toISOString(),
             status: app.status,
+            paidAmount:
+              app.status === "completed"
+                ? reaisToCents(app.paymentAmount ?? "0")
+                : null,
+            paymentType: app.paymentType,
             service: {
               ...app.service,
               servicePrice: reaisToCents(app.service.servicePrice),

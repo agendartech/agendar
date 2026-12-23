@@ -610,7 +610,9 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
           tab.items.push({
             id: payment.id,
             kind: "subscription",
-            name: `Assinatura ${payment.planName}`,
+            name: payment.planName.startsWith("Pacote: ")
+              ? payment.planName
+              : `Assinatura ${payment.planName}`,
             time: null,
             professionalName: null,
             package: false,

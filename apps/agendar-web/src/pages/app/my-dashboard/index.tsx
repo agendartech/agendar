@@ -5,7 +5,10 @@ import { CalendarDays, DollarSign, TrendingUp } from "lucide-react"
 import { useQueryState } from "nuqs"
 import { AreaGate } from "@/components/area-gate"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { getAllMyAppointments } from "@/http/employee-self/get-my-appointments"
+import {
+  getAllMyAppointments,
+  type MyAppointment,
+} from "@/http/employee-self/get-my-appointments"
 import { getMyEarnings } from "@/http/employee-self/get-my-earnings"
 import { parseAsLocalDate } from "@/lib/parse-local-date"
 import { requireArea } from "@/lib/route-guards"
@@ -58,21 +61,21 @@ function MyDashboard() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Meus Relatórios</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <input
             type="date"
             value={formattedStart}
             onChange={e => setStartDate(parseAsLocalDate.parse(e.target.value))}
-            className="rounded-md border px-3 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm sm:flex-none sm:px-3"
           />
           <span className="text-muted-foreground">até</span>
           <input
             type="date"
             value={formattedEnd}
             onChange={e => setEndDate(parseAsLocalDate.parse(e.target.value))}
-            className="rounded-md border px-3 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm sm:flex-none sm:px-3"
           />
         </div>
       </div>
@@ -159,9 +162,7 @@ function MyDashboard() {
                       <td className="p-2">
                         <StatusBadge status={apt.status} />
                       </td>
-                      <td className="p-2">
-                        {formatPriceFromCents(apt.service.servicePrice)}
-                      </td>
+                      <td className="p-2">{appointmentValue(apt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -172,6 +173,23 @@ function MyDashboard() {
       </Card>
     </div>
   )
+}
+
+const freeLabels: Record<string, string> = {
+  subscription: "Assinatura",
+  package: "Pacote",
+  loyalty: "Brinde",
+}
+
+/** Concluído mostra o que foi cobrado; em aberto, o preço do serviço. */
+function appointmentValue(appointment: MyAppointment) {
+  if (appointment.status === "canceled") return "—"
+  if (appointment.paidAmount === null) {
+    return formatPriceFromCents(appointment.service.servicePrice)
+  }
+  const freeLabel = freeLabels[appointment.paymentType ?? ""]
+  if (freeLabel && Number(appointment.paidAmount) === 0) return freeLabel
+  return formatPriceFromCents(appointment.paidAmount)
 }
 
 function StatusBadge({ status }: { status: string }) {
