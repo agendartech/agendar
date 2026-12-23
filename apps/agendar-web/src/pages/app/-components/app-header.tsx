@@ -21,6 +21,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  SUPPORT_WHATSAPP_URL,
+  WhatsAppIcon,
+} from "@/components/whatsapp-button"
 import { useAuth } from "@/hooks/use-auth"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { useSubscription } from "@/hooks/use-subscription"
@@ -28,7 +32,8 @@ import { clearToken } from "@/lib/auth"
 
 /**
  * Topo do painel no formato do PedeA: "Olá, Nome" de quem está logado ao
- * lado da engrenagem; fora do início, também o voltar para o início. A engrenagem reúne loja, plano, tema e sair
+ * lado do "Fale com o Agendar" (WhatsApp) e da engrenagem; fora do início,
+ * também o voltar para o início. A engrenagem reúne loja, plano, tema e sair
  * (o que antes ficava no menu lateral).
  */
 export function AppHeader() {
@@ -39,7 +44,7 @@ export function AppHeader() {
   const firstName = fullName.trim().split(/\s+/)[0]
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1 border-b bg-background/95 px-4 backdrop-blur">
       {isHome ? (
         <span />
       ) : (
@@ -56,6 +61,23 @@ export function AppHeader() {
             Olá, <span className="font-semibold">{firstName}</span>
           </span>
         )}
+        <Button
+          variant="ghost"
+          className="shrink-0 gap-1 px-1 has-[>svg]:px-1 sm:gap-2 sm:has-[>svg]:px-2"
+          asChild
+        >
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <WhatsAppIcon className="size-6 text-[#25D366]" />
+            {/* Em duas linhas no celular, para caber ao lado do nome. */}
+            <span className="text-left text-[11px] leading-tight sm:text-sm">
+              Fale com <br className="sm:hidden" />o Agendar
+            </span>
+          </a>
+        </Button>
         <SettingsMenu />
       </div>
     </header>
