@@ -26,14 +26,18 @@ export function DailyRevenueChart({
   const chartData = useMemo(() => {
     if (!data?.items) return []
 
-    return data.items.map(item => ({
+    // Começa no primeiro dia com receita: a loja nova que abre no fim do mês
+    // vê logo a sua barra, sem rolar por dias vazios.
+    const firstDay = data.items.findIndex(item => item.value > 0)
+    if (firstDay < 0) return []
+    const items = data.items.slice(firstDay)
+
+    return items.map(item => ({
       value: item.value / 100,
       // "dd/MM" não cabe na coluna estreita de períodos longos
-      label: format(
-        parseISO(item.date),
-        data.items.length > 15 ? "dd" : "dd/MM",
-        { locale: ptBR }
-      ),
+      label: format(parseISO(item.date), items.length > 15 ? "dd" : "dd/MM", {
+        locale: ptBR,
+      }),
       frontColor: "#EF4444",
       onPress: () => {
         setSelectedBar({

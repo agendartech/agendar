@@ -15,6 +15,9 @@ const paymentMethodTranslations: Record<string, string> = {
   bank_transfer: "Transferência Bancária",
   check: "Cheque",
   voucher: "Voucher",
+  package: "Pacote",
+  loyalty: "Fidelidade",
+  subscription: "Assinatura",
   other: "Outro",
 }
 
