@@ -127,6 +127,7 @@ export async function closeTab(app: FastifyInstance) {
               establishmentId,
               employeeId,
               status: "completed",
+              tabIds: [...ids],
               paymentNote,
             })
             if (appointment.status !== "scheduled") {

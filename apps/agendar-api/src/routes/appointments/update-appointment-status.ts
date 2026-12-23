@@ -96,6 +96,8 @@ export async function completeOrUpdateAppointment(
     paymentType: PaymentType
     paymentAmount: string
     paymentNote?: string
+    /** Todos os agendamentos da mesma comanda. */
+    tabIds?: string[]
   }
 ) {
   const { appointmentId, status, paymentNote } = input
@@ -201,6 +203,7 @@ export async function completeOrUpdateAppointment(
     commissionBase = service?.price ?? null
   }
 
+  let activatedPackage = false
   if (isCompleting && appointment.customerServicePackageId) {
     const session = await handlePackageUsageOnCompletion(
       tx,
@@ -210,10 +213,11 @@ export async function completeOrUpdateAppointment(
       {
         establishmentId: appointment.establishmentId,
         customerId: appointment.customerId,
-        skipDate: appointment.date,
+        date: appointment.date,
       },
       { paymentType, paymentAmount }
     )
+    activatedPackage = session?.activated ?? false
     // O valor do pacote foi para Pacotes; a sessão sai com valor 0.
     if (session?.charged) {
       paymentType = "package"
@@ -237,6 +241,19 @@ export async function completeOrUpdateAppointment(
       ...(isCompleting && { completedAt: new Date() }),
     })
     .where(eq(appointments.id, appointmentId))
+
+  // Primeira sessão de um pacote comprado e ainda não pago: a comanda cobrou
+  // o pacote agora. Os outros agendamentos já marcados dos serviços dele
+  // passam a sair do saldo. Só depois de concluir este, que até aqui ainda
+  // contava como reserva do saldo.
+  if (activatedPackage && appointment.customerServicePackageId) {
+    await linkScheduledToPackage(tx, {
+      establishmentId: appointment.establishmentId,
+      customerId: appointment.customerId,
+      purchaseId: appointment.customerServicePackageId,
+      skipIds: input.tabIds,
+    })
+  }
 
   if (isCompleting) {
     if (rewardProgram) {
@@ -367,7 +384,11 @@ async function handlePackageUsageOnCompletion(
   packageId: string,
   serviceId: string,
   appointmentId: string,
-  owner: { establishmentId: string; customerId: string; skipDate: string },
+  owner: {
+    establishmentId: string
+    customerId: string
+    date: string
+  },
   payment: { paymentType: PaymentType; paymentAmount: string }
 ) {
   // Registra o uso do pacote neste agendamento
@@ -413,7 +434,7 @@ async function handlePackageUsageOnCompletion(
       purchaseId: packageId,
       packageName: packageData.name,
       amount: payment.paymentAmount,
-      date: owner.skipDate,
+      date: owner.date,
     })
   }
 
@@ -426,13 +447,6 @@ async function handlePackageUsageOnCompletion(
     })
     .where(eq(customerServicePackages.id, packageId))
 
-  // Primeira sessão de um pacote comprado e ainda não pago: a comanda cobrou
-  // o pacote agora. Os outros agendamentos já marcados dos serviços dele
-  // passam a sair do saldo.
-  if (!packageData.paid) {
-    await linkScheduledToPackage(tx, { ...owner, purchaseId: packageId })
-  }
-
   // Comissão da sessão: a parte dela no valor pago, com o percentual do
   // pacote.
   const paidAmount = Number(
@@ -442,6 +456,7 @@ async function handlePackageUsageOnCompletion(
   )
   return {
     charged,
+    activated: !packageData.paid,
     commissionBase: (
       paidAmount / Math.max(packageData.totalSessions, 1)
     ).toFixed(2),
