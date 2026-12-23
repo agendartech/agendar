@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, or } from "drizzle-orm"
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -87,6 +87,7 @@ export async function packagePurchasesRoutes(app: FastifyInstance) {
           .where(
             and(
               eq(packages.establishmentId, establishmentId),
+              isNull(customers.deletedAt),
               or(
                 eq(customerServicePackages.paid, false),
                 gt(customerServicePackages.remainingSessions, 0)

@@ -128,7 +128,8 @@ export async function listAppointments(app: FastifyInstance) {
               customer: {
                 id: customers.id,
                 name: customers.name,
-                phoneNumber: customers.phoneNumber,
+                // Excluído não tem celular (utils/archive.ts).
+                phoneNumber: sql<string>`CASE WHEN ${customers.deletedAt} IS NULL THEN ${customers.phoneNumber} ELSE '' END`,
               },
               customerServicePackageId: appointments.customerServicePackageId,
               package: {

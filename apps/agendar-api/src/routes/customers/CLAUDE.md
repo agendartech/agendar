@@ -64,6 +64,15 @@ Cliente pode ter:
 - Múltiplos `customerServicePackages`
 - Múltiplos `customerLoyaltyPoints` (por programa)
 
+## Exclusão (`archiveCustomer` em `utils/archive.ts`)
+
+`DELETE /customers/:id` não apaga a linha: marca `deleted_at`, apaga os dados
+pessoais (vira "Cliente excluído") e libera o celular para um cadastro novo,
+que começa do zero. Cancela agendamentos em aberto, encerra assinatura, saldo
+de pacote e pontos, e devolve ao estoque produto não pago. Atendimentos feitos
+e pagamentos continuam nos relatórios. Consultas que listam ou buscam cliente
+por id filtram `deleted_at IS NULL`.
+
 ## Importar contatos
 
 `POST /customers/import` recebe `{ contacts: [{ name, phoneNumber }] }` (até

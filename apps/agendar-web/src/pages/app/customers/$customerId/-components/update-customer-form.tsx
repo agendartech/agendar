@@ -234,7 +234,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             onClick={async () => {
               if (
                 confirm(
-                  "Tem certeza que deseja excluir este cliente? Todos os dados relacionados serão excluídos."
+                  "Tem certeza que deseja excluir este cliente? Os dados pessoais serão apagados e os agendamentos em aberto, a assinatura e os pacotes serão cancelados. Os valores já recebidos continuam nos relatórios."
                 )
               ) {
                 await deleteCustomerMutate(customer.id)

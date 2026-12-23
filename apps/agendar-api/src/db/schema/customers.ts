@@ -17,6 +17,9 @@ export const customers = pgTable(
     city: text("city"),
     address: text("address"),
     notes: text("notes"),
+    // Excluído pelo dono: fica só para os atendimentos já feitos seguirem nos
+    // relatórios, sem nenhum dado pessoal (utils/archive.ts).
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   table => ({

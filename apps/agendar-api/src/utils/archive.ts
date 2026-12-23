@@ -1,7 +1,11 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import {
   appointments,
+  clubMemberships,
   clubPlanServices,
+  customerLoyaltyPoints,
+  customerServicePackages,
+  customers,
   type Employees,
   employeeRecurringBlocks,
   employeeServices,
@@ -10,9 +14,12 @@ import {
   loyaltyPointRules,
   loyaltyPrograms,
   packageItems,
+  productSales,
+  products,
   serviceCategories,
   services,
   serviceToCategories,
+  webPushSubscriptions,
 } from "@/db/schema"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
 import { closeEmployeeSalary } from "@/utils/payroll"
@@ -39,6 +46,9 @@ export async function archiveEmployee(tx: DbTransaction, employee: Employees) {
   await tx
     .delete(employeeRecurringBlocks)
     .where(eq(employeeRecurringBlocks.employeeId, id))
+  await tx
+    .delete(webPushSubscriptions)
+    .where(eq(webPushSubscriptions.ownerId, id))
   // Só o nome fica. Sem email e senha, ele não entra mais e o email pode ser
   // usado em outro cadastro.
   await tx
@@ -81,4 +91,66 @@ export async function archiveService(tx: DbTransaction, id: string) {
     .update(services)
     .set({ deletedAt: new Date(), active: false })
     .where(eq(services.id, id))
+}
+
+/**
+ * Exclui o cliente: ficam só os atendimentos feitos e os pagamentos, sem
+ * nenhum dado pessoal. O celular é liberado, então quem voltar a se
+ * cadastrar começa do zero.
+ */
+export async function archiveCustomer(tx: DbTransaction, id: string) {
+  await tx
+    .update(appointments)
+    .set({ status: "canceled" })
+    .where(
+      and(eq(appointments.customerId, id), eq(appointments.status, "scheduled"))
+    )
+  // A observação é texto livre e pode citar o cliente.
+  await tx
+    .update(appointments)
+    .set({ paymentNote: null })
+    .where(eq(appointments.customerId, id))
+
+  // Produto ainda não pago sai da comanda e volta para o estoque.
+  const openSales = await tx
+    .delete(productSales)
+    .where(and(eq(productSales.customerId, id), eq(productSales.paid, false)))
+    .returning()
+  for (const sale of openSales) {
+    if (!sale.productId || !sale.stockTaken) continue
+    await tx
+      .update(products)
+      .set({ stock: sql`${products.stock} + ${sale.quantity}` })
+      .where(eq(products.id, sale.productId))
+  }
+
+  // Assinatura, saldo de pacote e pontos acabam; o que já foi pago continua
+  // em club_payments.
+  await tx.delete(clubMemberships).where(eq(clubMemberships.customerId, id))
+  await tx
+    .update(customerServicePackages)
+    .set({ remainingSessions: 0 })
+    .where(eq(customerServicePackages.customerId, id))
+  await tx
+    .delete(customerLoyaltyPoints)
+    .where(eq(customerLoyaltyPoints.customerId, id))
+  await tx
+    .delete(webPushSubscriptions)
+    .where(eq(webPushSubscriptions.ownerId, id))
+  await tx
+    .update(customers)
+    .set({
+      deletedAt: new Date(),
+      name: "Cliente excluído",
+      // O celular é obrigatório e único por loja.
+      phoneNumber: `excluido-${id}`,
+      birthDate: null,
+      cpf: null,
+      email: null,
+      state: null,
+      city: null,
+      address: null,
+      notes: null,
+    })
+    .where(eq(customers.id, id))
 }

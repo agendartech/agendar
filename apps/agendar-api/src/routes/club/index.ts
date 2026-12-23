@@ -522,7 +522,8 @@ export async function createMembership(input: {
   const customer = await db.query.customers.findFirst({
     where: and(
       eq(customers.id, input.customerId),
-      eq(customers.establishmentId, input.establishmentId)
+      eq(customers.establishmentId, input.establishmentId),
+      isNull(customers.deletedAt)
     ),
     columns: { id: true },
   })

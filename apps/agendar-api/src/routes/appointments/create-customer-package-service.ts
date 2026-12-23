@@ -44,7 +44,7 @@ export async function createCustomerPackageService(app: FastifyInstance) {
         const { customerId, packageId } = request.body
 
         const customer = await db.query.customers.findFirst({
-          where: eq(customers.id, customerId),
+          where: and(eq(customers.id, customerId), isNull(customers.deletedAt)),
         })
 
         if (!customer) {

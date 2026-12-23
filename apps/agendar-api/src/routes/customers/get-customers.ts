@@ -43,7 +43,10 @@ export async function getCustomers(app: FastifyInstance) {
         const { establishmentId } = await request.getCurrentEstablishmentId()
 
         const result = await db.query.customers.findMany({
-          where: eq(customers.establishmentId, establishmentId),
+          where: and(
+            eq(customers.establishmentId, establishmentId),
+            isNull(customers.deletedAt)
+          ),
           columns: {
             id: true,
             name: true,

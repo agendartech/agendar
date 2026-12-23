@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { customers } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { archiveCustomer } from "@/utils/archive"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -36,7 +37,8 @@ export async function deleteCustomer(app: FastifyInstance) {
         const customer = await db.query.customers.findFirst({
           where: and(
             eq(customers.establishmentId, establishmentId),
-            eq(customers.id, customerId)
+            eq(customers.id, customerId),
+            isNull(customers.deletedAt)
           ),
           columns: {
             id: true,
@@ -47,14 +49,7 @@ export async function deleteCustomer(app: FastifyInstance) {
           throw new BadRequestError("Customer not found")
         }
 
-        await db
-          .delete(customers)
-          .where(
-            and(
-              eq(customers.id, customerId),
-              eq(customers.establishmentId, establishmentId)
-            )
-          )
+        await db.transaction(tx => archiveCustomer(tx, customerId))
 
         return reply.status(204).send(null)
       }
