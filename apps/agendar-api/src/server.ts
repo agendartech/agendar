@@ -47,8 +47,9 @@ import { errorHandler } from "@/utils/error-handler"
 const isProduction = env.NODE_ENV === "production"
 
 const app = fastify({
-  // Um proxy na frente (Traefik do Coolify): `request.ip` é o do cliente.
-  trustProxy: 1,
+  // Só confia no proxy da rede interna (Traefik do Coolify), para `request.ip`
+  // ser o do cliente.
+  trustProxy: ["loopback", "linklocal", "uniquelocal"],
   logger: {
     level: "info",
     // pino-pretty é devDependency: registrar o transport em produção quebra
