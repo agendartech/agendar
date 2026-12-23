@@ -48,7 +48,10 @@ export function EstablishmentClubList({ plans }: { plans: PublicClubPlan[] }) {
       <div>
         <h3 className="text-lg font-semibold text-foreground">Assinatura</h3>
         <p className="text-sm text-muted-foreground">
-          Pague um valor fixo por mês e tenha os serviços inclusos.
+          Pague um valor fixo por mês e tenha os serviços inclusos. Escolha o
+          plano e agende o primeiro serviço normalmente. A primeira mensalidade
+          é paga no salão nesse atendimento e você pode acompanhar sua
+          assinatura em Meus agendamentos.
         </p>
       </div>
 

@@ -63,7 +63,8 @@ export function EstablishmentPackagesList({
         </h3>
         <p className="text-sm text-muted-foreground">
           Escolha o pacote e agende o primeiro serviço normalmente. O valor do
-          pacote é pago no salão nesse atendimento e os próximos saem do saldo.
+          pacote é pago no salão nesse atendimento e você pode acompanhar seu
+          saldo de serviços em Meus agendamentos.
         </p>
       </div>
 
