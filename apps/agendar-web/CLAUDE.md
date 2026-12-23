@@ -93,7 +93,7 @@ Axios configurado em `src/http/` com interceptors para:
 ## Despesas (`app/expenses`)
 
 - Só do dono. Um mês por vez: fixas e variáveis são lançadas e editadas; comissões e folha vêm calculadas de `GET /expenses`
-- Relatórios: `components/profit-card.tsx` (Visão geral e aba Despesas) e `components/expenses-report.tsx`, escondidos do profissional mesmo com a área "relatorios"
+- Relatórios: `components/financial-report-card.tsx` (Visão geral e aba Despesas) e `components/expenses-report.tsx`, escondidos do profissional mesmo com a área "relatorios"
 - Datas dos filtros na URL usam `lib/parse-local-date.ts`; o `parseAsIsoDate` do nuqs lê em UTC e muda o dia no Brasil
 
 ## Avisos e link do cliente

@@ -22,5 +22,7 @@ nas áreas do profissional, porque a resposta traz salários.
   profissional tira o mês atual em diante e mantém os anteriores.
 - Fixas e folha entram na proporção dos dias quando o período não cobre o mês
   inteiro. Variáveis entram pelo dia.
+- `revenueBySource` separa a receita em serviços, produtos, assinaturas e
+  pacotes; as partes somam `revenue`.
 - Lucro = receita líquida (`utils/revenue-totals.ts`, que já desconta
   comissões e custo dos produtos vendidos) − fixas − variáveis − folha.

@@ -47,6 +47,13 @@ export async function expensesRoutes(app: FastifyInstance) {
           response: {
             200: z.object({
               revenue: z.number(),
+              // As partes somam revenue.
+              revenueBySource: z.object({
+                services: z.number(),
+                products: z.number(),
+                subscriptions: z.number(),
+                packages: z.number(),
+              }),
               productCost: z.number(),
               fixed: z.array(expenseItem),
               variable: z.array(expenseItem),

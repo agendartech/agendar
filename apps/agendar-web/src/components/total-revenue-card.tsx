@@ -80,7 +80,7 @@ export function TotalRevenueCard({ params }: TotalRevenueCardProps) {
           Serviços {formatPriceFromCents(String(servicesInCents))} · Produtos{" "}
           {formatPriceFromCents(String(productsInCents))}
           {clubInCents > 0 &&
-            ` · Assinaturas ${formatPriceFromCents(String(clubInCents))}`}
+            ` · Assinaturas e pacotes ${formatPriceFromCents(String(clubInCents))}`}
         </div>
       </CardFooter>
     </Card>
