@@ -4,10 +4,13 @@ import { ChevronLeft } from "lucide-react"
 import { useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useAuth } from "@/hooks/use-auth"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
 import { requireArea } from "@/lib/route-guards"
+import { cn } from "@/lib/utils"
 import { ImportContacts } from "./-components/import-contacts"
+import { OnlinePayments } from "./-components/online-payments"
 import { UpdateAvailabilityForm } from "./-components/update-availability-form"
 import { UpdateStoreForm } from "./-components/update-store-form"
 
@@ -22,6 +25,9 @@ function Store() {
   })
 
   const { establishment, isLoading } = useEstablishment()
+  // Dinheiro e conta do Mercado Pago são só do dono.
+  const { role } = useAuth()
+  const isPartner = role === "partner"
 
   const { data: availabilities, isLoading: availabilityIsLoading } = useQuery({
     queryKey: ["availabilities"],
@@ -43,9 +49,19 @@ function Store() {
               <ChevronLeft />
             </Link>
           </Button>
-          <TabsList className="grid h-auto w-full grid-cols-3 md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm">
+          <TabsList
+            className={cn(
+              "h-auto w-full md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm",
+              isPartner
+                ? "grid grid-cols-[auto_auto_auto_auto] [&>button]:px-1.5 sm:[&>button]:px-3"
+                : "grid grid-cols-3"
+            )}
+          >
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
+            {isPartner && (
+              <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
+            )}
             <TabsTrigger value="contatos">Importar contatos</TabsTrigger>
           </TabsList>
         </div>
@@ -90,6 +106,14 @@ function Store() {
             <UpdateAvailabilityForm availabilities={availabilities ?? []} />
           )}
         </TabsContent>
+        {isPartner && (
+          <TabsContent value="pagamentos">
+            <div className="my-4">
+              <h1 className="text-2xl font-bold text-foreground">Pagamentos</h1>
+            </div>
+            <OnlinePayments />
+          </TabsContent>
+        )}
         <TabsContent value="contatos">
           <div className="my-4">
             <h1 className="text-2xl font-bold text-foreground">

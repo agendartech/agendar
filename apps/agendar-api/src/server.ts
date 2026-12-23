@@ -11,6 +11,7 @@ import {
 } from "fastify-type-provider-zod"
 import { env } from "@/env"
 import { startAppointmentReminders } from "@/jobs/appointment-reminders"
+import { startOnlinePaymentsJob } from "@/jobs/online-payments"
 import { adminRoutes } from "@/routes/admin"
 import { adminForgotPassword } from "@/routes/admin/forgot-password"
 import { adminLogin } from "@/routes/admin/login"
@@ -29,6 +30,9 @@ import { availabilityRoutes } from "@/routes/establishment-availability"
 import { establishmentsRoutes } from "@/routes/establishments"
 import { expensesRoutes } from "@/routes/expenses"
 import { loyaltyProgramsRoutes } from "@/routes/loyalty-programs"
+import { onlinePaymentsRoutes } from "@/routes/online-payments"
+import { publicOnlinePaymentsRoutes } from "@/routes/online-payments/public"
+import { mercadoPagoWebhook } from "@/routes/online-payments/webhook"
 import { packagesRoutes } from "@/routes/packages"
 import { partnerRoutes } from "@/routes/partner"
 import { planRoutes } from "@/routes/plans"
@@ -119,6 +123,7 @@ app.get("/", async () => {
 
 app.setErrorHandler(errorHandler)
 app.register(stripeWebhook)
+app.register(mercadoPagoWebhook)
 app.register(planRoutes)
 app.register(customersRoutes)
 app.register(appointmentsRoutes)
@@ -143,7 +148,9 @@ app.register(productSalesRoutes)
 app.register(publicRoutes, { prefix: "/public" })
 app.register(publicClubRoutes, { prefix: "/public" })
 app.register(publicProductsRoutes, { prefix: "/public" })
+app.register(publicOnlinePaymentsRoutes, { prefix: "/public" })
 app.register(clubRoutes)
+app.register(onlinePaymentsRoutes)
 app.register(cashRegisterRoutes)
 app.register(expensesRoutes)
 app.register(pushRoutes)
@@ -153,4 +160,5 @@ app.listen({ port: env.PORT, host: "0.0.0.0" }).then(() => {
   ensureAdminFromEnv().catch(err => app.log.error(err))
   console.log("HTTP server running!")
   startAppointmentReminders(app.log)
+  startOnlinePaymentsJob(app.log)
 })

@@ -30,6 +30,8 @@ export interface ClubMember {
   id: string
   status: ClubMemberStatus
   paidUntil: string | null
+  /** Mensalidade automática no cartão. */
+  autoRenew: boolean
   createdAt: string
   customer: { id: string; name: string; phoneNumber: string }
   plan: { id: string; name: string; price: string }

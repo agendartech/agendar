@@ -26,6 +26,8 @@ export const customerServicePackages = pgTable("customer_service_packages", {
   // Quanto o cliente pagou: base da comissão de cada sessão. Null = usa o
   // preço do pacote.
   paidAmount: decimal("paid_amount", { precision: 10, scale: 2 }),
+  // Pacote pago e depois cancelado (com devolução): o saldo vai a zero.
+  canceledAt: timestamp("canceled_at"),
 })
 export const customerServicePackagesRelations = relations(
   customerServicePackages,

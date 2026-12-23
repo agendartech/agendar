@@ -10,6 +10,7 @@ import {
   establishments,
 } from "@/db/schema"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { assertStorePayment } from "@/utils/payment-account"
 import { reaisToCents } from "@/utils/price"
 import { getClubCoverage } from "./coverage"
 import { createMembership, loadPlanServices } from "./index"
@@ -93,6 +94,9 @@ export async function publicClubRoutes(app: FastifyInstance) {
               .object({
                 status: z.enum(["pending", "active", "canceled"]),
                 paidUntil: z.string().nullable(),
+                // Mensalidade automática no cartão.
+                autoRenew: z.boolean(),
+                planId: z.string(),
                 planName: z.string(),
                 // Mensalidade em centavos (cobrada na comanda do primeiro
                 // atendimento enquanto a assinatura aguarda pagamento).
@@ -118,6 +122,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
         .select({
           status: clubMemberships.status,
           paidUntil: clubMemberships.paidUntil,
+          autoRenew: clubMemberships.autoRenew,
           planName: clubPlans.name,
           planPrice: clubPlans.price,
           planId: clubPlans.id,
@@ -158,6 +163,8 @@ export async function publicClubRoutes(app: FastifyInstance) {
         membership: {
           status: membership.status,
           paidUntil: membership.paidUntil,
+          autoRenew: membership.autoRenew,
+          planId: membership.planId,
           planName: membership.planName,
           price: reaisToCents(membership.planPrice),
           monthlyLimit: membership.monthlyLimit,
@@ -191,6 +198,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
       if (!establishment.clubEnabled) {
         throw new BadRequestError("Esta loja não está com assinaturas abertas")
       }
+      await assertStorePayment(establishment.id)
       const { planId, name, phone: phoneNumber } = request.body
       let customer = await db.query.customers.findFirst({
         where: and(

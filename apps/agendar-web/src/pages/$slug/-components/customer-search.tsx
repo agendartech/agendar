@@ -52,6 +52,7 @@ import {
 } from "@/lib/use-customer-appointment-watcher"
 import { cn } from "@/lib/utils"
 import { CustomerClubTab } from "./customer-club-tab"
+import { OnlinePurchases } from "./online-purchases"
 
 interface CustomerSearchProps {
   slug: string
@@ -467,6 +468,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                     value="packages"
                     className="space-y-3 m-0 h-full"
                   >
+                    <OnlinePurchases slug={slug} kind="package" />
                     {customerData.packages.length > 0 ? (
                       <div className="space-y-3">
                         {customerData.packages.map((pkg, index) => (
@@ -860,6 +862,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
 
                 {/* Packages Tab */}
                 <TabsContent value="packages" className="space-y-3 m-0 h-full">
+                  <OnlinePurchases slug={slug} kind="package" />
                   {customerData.packages.length > 0 ? (
                     <div className="space-y-3">
                       {customerData.packages.map((pkg, index) => (

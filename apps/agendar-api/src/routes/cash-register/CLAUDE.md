@@ -22,3 +22,5 @@ Valores sempre em centavos.
   `debit_card`, `credit_card` e `other`; "outro" não é conferido).
 - Diferença = contado − esperado (positivo sobrou, negativo faltou).
 - O nome de quem abriu/fechou é gravado como texto (dono ou profissional).
+- Pagamento online (`club_payments.online`) não entra na gaveta: aparece em
+  `byMethod.online`, e a devolução sai como valor negativo.

@@ -26,7 +26,9 @@ Agendar.
 - Só vale com o clube ativado pelo dono (em Minha loja ou na tela do clube;
   padrão desligado). Desligado, o link não mostra planos
   e a comanda não oferece assinatura.
-- Pagamento é no salão (sem pagamento online). Assinatura escolhida e ainda
+- Pagamento no salão ou online, conforme a loja aceita (Minha loja >
+  Pagamentos; ver `routes/online-payments`). `subscribe` pelo link recusa
+  quando a loja só aceita online. No salão: assinatura escolhida e ainda
   não paga (`pending`): o cliente agenda pela lista normal; a comanda do
   primeiro serviço do plano cobra a 1ª mensalidade uma vez (o serviço sai
   como `subscription` R$ 0) e, ao fechar, `close-tab` chama
@@ -51,4 +53,10 @@ Agendar.
   `usedThisMonth` (mês atual, horário de Brasília), `serviceIds` e
   `covered`: o link usa para mostrar "Faltam X dias", atendimentos restantes
   e "Incluso na sua assinatura" nos serviços.
+- `autoRenew`: mensalidade automática no cartão. Vencida, ainda cobre por 3
+  dias (`AUTO_RENEW_GRACE_DAYS`), tempo de o Mercado Pago cobrar. O clube não
+  pode ser desligado com assinante assim, e cancelar pelo painel para a
+  cobrança e devolve a parte não usada do que foi pago online.
+- `club_payments.online`: entrou (ou saiu, valor negativo na devolução) pela
+  conta do Mercado Pago da loja.
 - Um cliente tem no máximo uma assinatura pendente ou ativa por vez.

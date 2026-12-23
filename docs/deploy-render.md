@@ -45,11 +45,29 @@ ausente` no log do boot.
 | API | `FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON` | push no celular | `base64 -i service-account.json \| tr -d '\n'` |
 | API | `RESEND_API_KEY` | emails (ex.: recuperar senha) | Resend |
 | API | `ZAPI_*` | WhatsApp | Z-API (WhatsApp) |
+| API | `MERCADO_PAGO_CLIENT_ID`, `MERCADO_PAGO_CLIENT_SECRET` | pagamento online das lojas | Mercado Pago (abaixo) |
 | API | `CORS_ORIGINS` | opcional | origens extras, separadas por vírgula |
 | Web | `VITE_STRIPE_PUBLISHABLE_KEY` | opcional (hoje não é usada pelo site) | Stripe (sandbox) |
 
 Depois de mudar uma `VITE_*`, faça **Manual Deploy** no site: ela entra no
 build, não basta reiniciar.
+
+## Mercado Pago
+
+Uma aplicação do Agendar serve a todos os ambientes; cada loja conecta a
+própria conta depois, em Minha loja > Pagamentos.
+
+1. Em https://www.mercadopago.com.br/developers/panel/app, crie a aplicação:
+   pagamentos online, Checkout Pro, modelo marketplace.
+2. Em **URLs de redirecionamento**, cadastre `<site>/app/mercado-pago` de cada
+   ambiente (ex.: `https://agendar-web-dev.onrender.com/app/mercado-pago`).
+3. Em **Webhooks**, use `<API>/webhook/mercado-pago` com os eventos de
+   pagamentos e de planos e assinaturas. Só cabe um endereço por
+   aplicação. No ambiente que ficar sem aviso, o pagamento é confirmado na
+   volta do cliente ao link ou pela conferência periódica (poucos minutos).
+4. Copie Client ID e Client Secret para as variáveis da API.
+
+`MERCADO_PAGO_TEST_MODE=true` conecta as lojas em modo de teste.
 
 ## Limites do plano grátis
 

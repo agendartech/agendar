@@ -14,6 +14,9 @@ export interface PublicClubPlan {
 export interface PublicClubMembership {
   status: "pending" | "active" | "canceled"
   paidUntil: string | null
+  /** Mensalidade automática no cartão. */
+  autoRenew: boolean
+  planId: string
   planName: string
   /** Mensalidade em centavos. */
   price: string

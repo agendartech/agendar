@@ -55,7 +55,7 @@ O Partner cria a conta do Employee (email + senha) ao cadastrar o profissional. 
 - **API**: Fastify + TypeScript + Drizzle ORM + PostgreSQL
 - **Web**: React 19 + TanStack Router/Query + Tailwind CSS 4
 - **Mobile**: React Native + Expo + React Native Firebase
-- **Pagamentos**: Stripe (subscriptions e webhooks)
+- **Pagamentos**: Stripe (plano do salão no Agendar) e Mercado Pago (cliente final paga pacote e assinatura na conta da loja)
 - **Email**: Resend API
 - **Notificações Push**: Firebase Cloud Messaging
 

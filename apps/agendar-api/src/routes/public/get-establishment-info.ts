@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { establishmentAvailability, establishments } from "@/db/schema"
+import { getPaymentOptions } from "@/utils/payment-account"
 import { availabilitySchema } from "@/utils/schemas/availability"
 
 export async function getEstablishmentInfo(app: FastifyInstance) {
@@ -33,6 +34,8 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
             active: z.boolean(),
             customerSignupMode: z.enum(["simple", "full"]),
             packagesEnabled: z.boolean(),
+            // Como pagar pacotes e assinaturas pelo link.
+            payment: z.object({ online: z.boolean(), store: z.boolean() }),
             availabilities: z.array(availabilitySchema),
           }),
         },
@@ -72,6 +75,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
 
       const result = {
         ...establishment,
+        payment: await getPaymentOptions(establishment.id),
         availabilities: data.map(it => ({
           id: it.id,
           establishmentId: it.establishmentId,

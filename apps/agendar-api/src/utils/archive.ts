@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import {
   appointments,
   clubMemberships,
@@ -13,6 +13,7 @@ import {
   employeeTimeBlocks,
   loyaltyPointRules,
   loyaltyPrograms,
+  onlineSubscriptions,
   packageItems,
   productSales,
   products,
@@ -126,6 +127,16 @@ export async function archiveCustomer(tx: DbTransaction, id: string) {
 
   // Assinatura, saldo de pacote e pontos acabam; o que já foi pago continua
   // em club_payments.
+  // A cobrança no cartão também para (jobs/online-payments.ts conclui).
+  await tx
+    .update(onlineSubscriptions)
+    .set({ status: "canceling" })
+    .where(
+      and(
+        eq(onlineSubscriptions.customerId, id),
+        inArray(onlineSubscriptions.status, ["pending", "authorized", "paused"])
+      )
+    )
   await tx.delete(clubMemberships).where(eq(clubMemberships.customerId, id))
   await tx
     .update(customerServicePackages)

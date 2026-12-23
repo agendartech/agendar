@@ -1,3 +1,4 @@
+import type { PaymentOptions } from "@/http/public/online-payments"
 import { api } from "@/lib/api-client"
 
 export type PublicAvailability = {
@@ -27,6 +28,7 @@ export type PublicEstablishment = {
   active: boolean
   customerSignupMode: "simple" | "full"
   packagesEnabled: boolean
+  payment: PaymentOptions
   availabilities: PublicAvailability[]
 }
 

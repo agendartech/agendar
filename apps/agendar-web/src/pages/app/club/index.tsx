@@ -4,6 +4,16 @@ import { format, parseISO } from "date-fns"
 import { Crown, Loader2, Pencil, Plus, Search, UserPlus } from "lucide-react"
 import { useDeferredValue, useState } from "react"
 import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -67,6 +77,15 @@ function memberState(member: ClubMember) {
   if (member.status === "pending" || !member.paidUntil) {
     return { label: "Aguardando pagamento", className: "bg-amber-500" }
   }
+  if (member.autoRenew) {
+    return {
+      label:
+        member.paidUntil < today()
+          ? "Renovando no cartão"
+          : `Cartão automático · paga até ${br(member.paidUntil)}`,
+      className: "bg-green-600",
+    }
+  }
   if (member.paidUntil < today()) {
     return {
       label: `Vencida em ${br(member.paidUntil)}`,
@@ -95,6 +114,7 @@ function Club() {
   })
   const [editingPlan, setEditingPlan] = useState<ClubPlan | "new" | null>(null)
   const [paying, setPaying] = useState<ClubMember | null>(null)
+  const [canceling, setCanceling] = useState<ClubMember | null>(null)
   const [adding, setAdding] = useState(false)
   const [showCanceled, setShowCanceled] = useState(false)
 
@@ -302,7 +322,7 @@ function Club() {
                         variant="ghost"
                         className="text-destructive"
                         disabled={cancel.isPending}
-                        onClick={() => cancel.mutate(member.id)}
+                        onClick={() => setCanceling(member)}
                       >
                         Cancelar
                       </Button>
@@ -339,6 +359,32 @@ function Club() {
           onSaved={refresh}
         />
       )}
+      <AlertDialog
+        open={!!canceling}
+        onOpenChange={open => !open && setCanceling(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Cancelar a assinatura de {canceling?.customer.name}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {canceling?.autoRenew
+                ? "A cobrança no cartão para e a parte não usada do mês é devolvida ao cliente pelo Mercado Pago."
+                : "Se o mês foi pago online, a parte não usada é devolvida ao cliente pelo Mercado Pago. O que foi pago na loja você acerta com ele."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => canceling && cancel.mutate(canceling.id)}
+            >
+              Cancelar assinatura
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {adding && (
         <AddMemberDialog
           plans={activePlans}

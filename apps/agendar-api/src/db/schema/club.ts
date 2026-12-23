@@ -82,6 +82,11 @@ export const clubMemberships = pgTable(
     status: clubMembershipStatusEnum("status").notNull().default("pending"),
     // Último dia coberto ("YYYY-MM-DD"). Cada mensalidade paga empurra um mês.
     paidUntil: date("paid_until"),
+    // Mensalidade automática no cartão ativa: a cobrança sai no dia seguinte
+    // ao vencimento, então há uns dias de tolerância (coverage.ts).
+    autoRenew: boolean("auto_renew").notNull().default(false),
+    // Último aviso de vencimento enviado ("YYYY-MM-DD:dias").
+    renewalNotice: text("renewal_notice"),
     ...lifecycleDates,
   },
   table => ({
@@ -104,6 +109,9 @@ export const clubPayments = pgTable("club_payments", {
   planName: text("plan_name").notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   paymentType: paymentTypeEnum("payment_type").notNull(),
+  // Pago pelo Mercado Pago: não passa pelo caixa da loja. Devolução entra
+  // como linha negativa.
+  online: boolean("online").notNull().default(false),
   paidAt: date("paid_at").notNull().defaultNow(),
   // Período que esta mensalidade cobre.
   periodStart: date("period_start").notNull(),
