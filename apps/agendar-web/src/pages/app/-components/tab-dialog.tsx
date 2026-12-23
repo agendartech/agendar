@@ -6,7 +6,15 @@ import {
 } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { Loader2, Minus, Package, Plus, Receipt, X } from "lucide-react"
+import {
+  ArrowLeft,
+  Loader2,
+  Minus,
+  Package,
+  Plus,
+  Receipt,
+  X,
+} from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -323,11 +331,27 @@ export function TabDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="overflow-x-hidden sm:max-w-[520px]">
-        <DialogHeader className="min-w-0 pr-6">
-          <DialogTitle className="break-words">
+      {/* Mais alta que a tela, a comanda rola por dentro; o topo fica fixo
+          para sempre dar para voltar. */}
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden overscroll-contain pt-0 sm:max-w-[520px]"
+      >
+        <div className="sticky top-0 z-10 -mx-6 flex min-w-0 items-center gap-2 border-b bg-background px-3 py-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="shrink-0 px-2"
+            onClick={() => changeOpen(false)}
+          >
+            <ArrowLeft className="size-5" />
+            Voltar
+          </Button>
+          <DialogTitle className="min-w-0 truncate text-base leading-normal">
             Comanda de {data.customer.name}
           </DialogTitle>
+        </div>
+        <DialogHeader className="min-w-0">
           <DialogDescription>
             Serviços em aberto em{" "}
             {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
