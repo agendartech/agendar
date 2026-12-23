@@ -97,7 +97,7 @@ export async function getMyAppointments(app: FastifyInstance) {
             .innerJoin(services, eq(appointments.serviceId, services.id))
             .innerJoin(customers, eq(appointments.customerId, customers.id))
             .where(and(...filters))
-            .orderBy(asc(appointments.startTime))
+            .orderBy(asc(appointments.startTime), asc(appointments.id))
             .limit(perPage)
             .offset(offset),
           db

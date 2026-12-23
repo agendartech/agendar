@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { endOfMonth, format, startOfMonth } from "date-fns"
 import { CalendarDays, DollarSign, TrendingUp } from "lucide-react"
-import { parseAsIsoDate, useQueryState } from "nuqs"
+import { useQueryState } from "nuqs"
 import { AreaGate } from "@/components/area-gate"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { getMyAppointments } from "@/http/employee-self/get-my-appointments"
+import { getAllMyAppointments } from "@/http/employee-self/get-my-appointments"
 import { getMyEarnings } from "@/http/employee-self/get-my-earnings"
+import { parseAsLocalDate } from "@/lib/parse-local-date"
 import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
 
@@ -25,11 +26,11 @@ const getCurrentMonthEnd = () => endOfMonth(new Date())
 function MyDashboard() {
   const [startDate, setStartDate] = useQueryState(
     "startDate",
-    parseAsIsoDate.withDefault(getCurrentMonthStart())
+    parseAsLocalDate.withDefault(getCurrentMonthStart())
   )
   const [endDate, setEndDate] = useQueryState(
     "endDate",
-    parseAsIsoDate.withDefault(getCurrentMonthEnd())
+    parseAsLocalDate.withDefault(getCurrentMonthEnd())
   )
 
   const formattedStart = format(startDate, "yyyy-MM-dd")
@@ -44,13 +45,12 @@ function MyDashboard() {
       }),
   })
 
-  const { data: appointmentsData, isLoading: appointmentsLoading } = useQuery({
+  const { data: appointments, isLoading: appointmentsLoading } = useQuery({
     queryKey: ["my-appointments", formattedStart, formattedEnd],
     queryFn: () =>
-      getMyAppointments({
+      getAllMyAppointments({
         startDate: formattedStart,
         endDate: formattedEnd,
-        perPage: 100,
       }),
   })
 
@@ -64,14 +64,14 @@ function MyDashboard() {
           <input
             type="date"
             value={formattedStart}
-            onChange={e => setStartDate(new Date(e.target.value))}
+            onChange={e => setStartDate(parseAsLocalDate.parse(e.target.value))}
             className="rounded-md border px-3 py-1.5 text-sm"
           />
           <span className="text-muted-foreground">até</span>
           <input
             type="date"
             value={formattedEnd}
-            onChange={e => setEndDate(new Date(e.target.value))}
+            onChange={e => setEndDate(parseAsLocalDate.parse(e.target.value))}
             className="rounded-md border px-3 py-1.5 text-sm"
           />
         </div>
@@ -132,7 +132,7 @@ function MyDashboard() {
             <div className="flex justify-center py-8">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
-          ) : !appointmentsData?.appointments.length ? (
+          ) : !appointments?.length ? (
             <p className="text-center text-muted-foreground py-8">
               Nenhum agendamento no período selecionado.
             </p>
@@ -149,7 +149,7 @@ function MyDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {appointmentsData.appointments.map(apt => (
+                  {appointments.map(apt => (
                     <tr key={apt.id} className="border-b">
                       <td className="p-2">
                         {format(new Date(apt.startTime), "dd/MM/yyyy HH:mm")}

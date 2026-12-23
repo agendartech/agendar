@@ -43,16 +43,18 @@ export function ServicesByEmployeeChart({
     }
 
     const chartData = data.items.map((item, index) => {
-      const employeeName = item.employee.toLowerCase().replace(/\s+/g, "_")
-      config[employeeName] = {
+      // Chave por posição: nome com espaço, "+" ou parênteses não vale como
+      // variável CSS (a fatia saía preta) e dois nomes iguais se misturavam.
+      const employeeKey = `item_${index}`
+      config[employeeKey] = {
         label: abbreviateName(item.employee),
         color: `var(--chart-${(index % 7) + 1})`,
       }
 
       return {
-        employee: employeeName,
+        employee: employeeKey,
         totalBookings: item.totalBookings,
-        fill: `var(--color-${employeeName})`,
+        fill: `var(--color-${employeeKey})`,
       }
     })
 
@@ -80,12 +82,16 @@ export function ServicesByEmployeeChart({
       <Card className="flex flex-col">
         <CardHeader className="items-center pb-0">
           <CardTitle>Agendamentos por Funcionário</CardTitle>
-          <CardDescription>Erro ao carregar dados</CardDescription>
+          <CardDescription>
+            {isError ? "Erro ao carregar dados" : "Nada registrado no período"}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex-1 pb-0">
           <div className="flex items-center justify-center h-[300px]">
             <p className="text-muted-foreground">
-              Não foi possível carregar o gráfico
+              {isError
+                ? "Não foi possível carregar o gráfico"
+                : "Nenhum dado no período selecionado"}
             </p>
           </div>
         </CardContent>

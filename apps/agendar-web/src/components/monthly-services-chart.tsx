@@ -52,8 +52,6 @@ export function MonthlyServicesChart() {
     serviceId: selectedService === "all" ? undefined : selectedService,
   })
 
-  console.log(data)
-
   const chartData = React.useMemo(() => {
     const allMonths = [
       "Janeiro",

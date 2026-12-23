@@ -36,16 +36,18 @@ export function TopServicesChart({ params }: TopServicesChartProps) {
     const config: ChartConfig = {}
 
     const chartData = data.items.map((item, index) => {
-      const serviceName = item.service.toLowerCase().replace(/\s+/g, "_")
-      config[serviceName] = {
+      // Chave por posição: nome com espaço, "+" ou parênteses não vale como
+      // variável CSS (a fatia saía preta) e dois nomes iguais se misturavam.
+      const serviceKey = `item_${index}`
+      config[serviceKey] = {
         label: item.service,
         color: `var(--chart-${(index % 7) + 1})`,
       }
 
       return {
-        service: serviceName,
+        service: serviceKey,
         revenue: Number(item.totalRevenueInCents),
-        fill: `var(--color-${serviceName})`,
+        fill: `var(--color-${serviceKey})`,
       }
     })
 
@@ -72,13 +74,17 @@ export function TopServicesChart({ params }: TopServicesChartProps) {
     return (
       <Card className="flex flex-col">
         <CardHeader className="items-center pb-0">
-          <CardTitle>Serviços mais rentáveis.</CardTitle>
-          <CardDescription>Erro ao carregar dados</CardDescription>
+          <CardTitle>Serviços mais rentáveis</CardTitle>
+          <CardDescription>
+            {isError ? "Erro ao carregar dados" : "Nada registrado no período"}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex-1 pb-0">
           <div className="flex items-center justify-center h-[300px]">
             <p className="text-muted-foreground">
-              Não foi possível carregar o gráfico
+              {isError
+                ? "Não foi possível carregar o gráfico"
+                : "Nenhum dado no período selecionado"}
             </p>
           </div>
         </CardContent>
