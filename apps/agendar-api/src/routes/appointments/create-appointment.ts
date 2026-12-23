@@ -43,6 +43,7 @@ export async function createAppointment(app: FastifyInstance) {
             startTime: z.coerce.string({ message: "Horário inválido" }), // 12:00:00
           }),
           response: {
+            404: z.object({ message: z.string() }),
             201: z.object({ id: z.string().uuid() }),
             400: z.object({ message: z.string() }),
             409: z.object({ message: z.string() }),

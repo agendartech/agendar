@@ -248,7 +248,7 @@ export async function createAppointmentUsingPackage(app: FastifyInstance) {
           return reply.status(result.status).send({ message: result.message })
         }
 
-        reply.status(204).send()
+        reply.status(204).send(null)
 
         // 🔔 avisa dono, profissional (push) e cliente (WhatsApp)
         const [establishment, customer] = await Promise.all([

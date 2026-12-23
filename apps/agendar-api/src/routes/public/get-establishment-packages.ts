@@ -28,6 +28,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         summary: "Listar pacotes de serviços da loja",
         params: z.object({ slug: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.array(
             z.object({
               id: z.string(),
@@ -122,6 +123,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
           phone: z.string().transform(value => value.replace(/\D/g, "")),
         }),
         response: {
+          404: z.undefined(),
           200: z.object({
             serviceIds: z.array(z.string()),
             // Pacotes pagos com saldo: cartão "restam X de Y" nos serviços.
@@ -230,7 +232,10 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
             .transform(value => value.replace(/\D/g, ""))
             .pipe(z.string().min(10, "Celular inválido")),
         }),
-        response: { 201: z.object({ id: z.string().uuid() }) },
+        response: {
+          201: z.object({ id: z.string().uuid() }),
+          404: z.undefined(),
+        },
       },
     },
     async (req, reply) => {
@@ -273,7 +278,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         body: z.object({
           phone: z.string().transform(value => value.replace(/\D/g, "")),
         }),
-        response: { 204: z.null() },
+        response: { 204: z.null(), 404: z.undefined() },
       },
     },
     async (req, reply) => {
@@ -306,7 +311,7 @@ export async function getEstablishmentPackages(app: FastifyInstance) {
         throw new BadRequestError("Nenhum pacote aguardando pagamento")
       }
       await cancelPendingPackagePurchase(pending.id)
-      return reply.status(204).send()
+      return reply.status(204).send(null)
     }
   )
 }

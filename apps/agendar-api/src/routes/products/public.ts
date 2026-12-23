@@ -212,7 +212,7 @@ export async function publicProductsRoutes(app: FastifyInstance) {
           saleDate: date,
         })
       )
-      return reply.status(204).send()
+      return reply.status(204).send(null)
     }
   )
 }

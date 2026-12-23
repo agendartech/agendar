@@ -20,6 +20,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
           response: {
+            404: z.undefined(),
             200: z.object({
               id: z.string(),
               name: z.string(),

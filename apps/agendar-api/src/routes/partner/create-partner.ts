@@ -18,6 +18,7 @@ import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { generateRandomString } from "@/utils/generate-random-string"
 import { startLoginAttempt } from "@/utils/login-attempts"
 import { slugify } from "@/utils/slug"
+import { isUniqueViolation } from "@/utils/unique-violation"
 
 export async function createPartner(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -108,12 +109,7 @@ export async function createPartner(app: FastifyInstance) {
           })
           .returning()
       } catch (error) {
-        if (
-          error &&
-          typeof error === "object" &&
-          "code" in error &&
-          error.code === "23505"
-        ) {
+        if (isUniqueViolation(error)) {
           throw new BadRequestError(
             "Já existe um estabelecimento com este slug. Tente novamente."
           )

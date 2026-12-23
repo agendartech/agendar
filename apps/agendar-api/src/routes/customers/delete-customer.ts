@@ -56,7 +56,7 @@ export async function deleteCustomer(app: FastifyInstance) {
             )
           )
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

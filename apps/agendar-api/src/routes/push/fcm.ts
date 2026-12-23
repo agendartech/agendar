@@ -41,7 +41,7 @@ export async function fcmRoutes(app: FastifyInstance) {
         .insert(fcmTokens)
         .values({ userId: sub, token })
         .onConflictDoUpdate({ target: fcmTokens.userId, set: { token } })
-      return reply.status(204).send()
+      return reply.status(204).send(null)
     }
   )
 }

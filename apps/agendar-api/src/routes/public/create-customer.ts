@@ -18,6 +18,7 @@ export async function createCustomer(app: FastifyInstance) {
           params: z.object({ slug: z.string() }),
           body: customerSchema.omit({ id: true }),
           response: {
+            404: z.undefined(),
             200: z.object({
               id: z.string(),
             }),

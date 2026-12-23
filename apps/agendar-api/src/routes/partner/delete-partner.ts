@@ -110,7 +110,7 @@ export async function deletePartner(app: FastifyInstance) {
 
         request.log.info({ partnerId }, "Partner account deleted")
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

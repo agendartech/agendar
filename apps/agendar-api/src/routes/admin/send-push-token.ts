@@ -17,6 +17,7 @@ export async function sendTestPushRoute(app: FastifyInstance) {
           userId: z.string().uuid(),
         }),
         response: {
+          500: z.object({ error: z.string() }),
           200: z.object({ success: z.boolean() }),
           404: z.object({ error: z.string() }),
         },

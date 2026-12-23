@@ -252,7 +252,7 @@ export async function publicClubRoutes(app: FastifyInstance) {
       if (canceled.length === 0) {
         throw new BadRequestError("Nenhuma assinatura aguardando pagamento")
       }
-      return reply.status(204).send()
+      return reply.status(204).send(null)
     }
   )
 }

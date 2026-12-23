@@ -39,9 +39,7 @@ export async function createPrePartner(app: FastifyInstance) {
         })
 
         if (actualPartner) {
-          throw new BadRequestError(
-            "Este usuário já está registrado"
-          )
+          throw new BadRequestError("Este usuário já está registrado")
         }
       }
       const generateCode = randomInt(1000000).toString().padStart(6, "0")
@@ -70,7 +68,7 @@ export async function createPrePartner(app: FastifyInstance) {
           throw new BadRequestError(result.error.message)
         }
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       } else {
         await db
           .insert(prePartners)
@@ -90,7 +88,7 @@ export async function createPrePartner(app: FastifyInstance) {
         if (result.error) {
           throw new BadRequestError(result.error.message)
         }
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     }
   )

@@ -227,7 +227,7 @@ export async function expensesRoutes(app: FastifyInstance) {
               set: { amount },
             })
         })
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
 
@@ -265,7 +265,7 @@ export async function expensesRoutes(app: FastifyInstance) {
         } else {
           await db.delete(expenses).where(mine)
         }
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

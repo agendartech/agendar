@@ -167,7 +167,7 @@ export async function closeTab(app: FastifyInstance) {
           }
         })
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

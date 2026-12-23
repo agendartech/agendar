@@ -14,6 +14,7 @@ export async function getEstablishmentServiceById(app: FastifyInstance) {
         summary: "Buscar serviço da loja pelo ID",
         params: z.object({ slug: z.string(), id: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),

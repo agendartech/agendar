@@ -58,7 +58,7 @@ export async function deleteEmployeeBlock(app: FastifyInstance) {
           .delete(employeeTimeBlocks)
           .where(eq(employeeTimeBlocks.id, blockId))
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })
