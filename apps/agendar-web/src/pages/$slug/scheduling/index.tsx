@@ -6,6 +6,10 @@ import { SchedulingFromService } from "./-components/scheduling-from-service"
 
 export const Route = createFileRoute("/$slug/scheduling/")({
   component: RouteComponent,
+  // Só ao entrar na página. Lembrar o cliente muda o endereço (?cliente=) bem
+  // na hora de ir para o Mercado Pago, e no iPhone recarregar a loja nesse
+  // momento falhava e mostrava a tela de erro.
+  shouldReload: ({ cause }) => cause === "enter",
   loader: async ({ params }) => {
     const slug = params.slug
 
