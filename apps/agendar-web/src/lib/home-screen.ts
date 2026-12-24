@@ -1,4 +1,5 @@
 import React from "react"
+import { env } from "@/env"
 
 /** Como o atalho é salvo neste celular. */
 export type HomeScreenMode = "install" | "iphone" | "open-in-browser" | "menu"
@@ -82,21 +83,31 @@ export function setHomeScreenHead({ manifest, icon, title }: HomeScreenHead) {
   }
 }
 
+interface PanelStore {
+  slug: string
+  name: string
+  logoUrl: string | null
+}
+
 /**
- * Atalho do painel (dono e profissional), com a logo do Agendar. Vale também
- * no login: o atalho salvo ali abre o painel.
+ * Atalho do painel (dono e profissional), com o nome e a logo da loja. Sem
+ * logo cadastrada fica o ícone do Agendar. No login ainda não se sabe a loja:
+ * o atalho sai como "Agendar" e abre o painel do mesmo jeito.
  */
-export function usePanelHomeScreen() {
-  React.useEffect(
-    () =>
-      setHomeScreenHead({
-        manifest: "/app.webmanifest",
-        // Mudou a imagem: aumente o v, senão o celular usa a guardada.
-        icon: "/app-icon.png?v=2",
-        title: "Agendar",
-      }),
-    []
-  )
+export function usePanelHomeScreen(store?: PanelStore | null) {
+  const { slug, name, logoUrl } = store ?? {}
+
+  React.useEffect(() => {
+    const api = env.VITE_API_URL.replace(/\/+$/, "")
+    return setHomeScreenHead({
+      manifest: slug
+        ? `${api}/public/${slug}/painel.webmanifest`
+        : "/app.webmanifest",
+      // Mudou a imagem: aumente o v, senão o celular usa a guardada.
+      icon: logoUrl || "/app-icon.png?v=2",
+      title: name || "Agendar",
+    })
+  }, [slug, name, logoUrl])
 }
 
 /**
