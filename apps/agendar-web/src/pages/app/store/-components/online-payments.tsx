@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { CreditCard, Loader2, Store, TriangleAlert } from "lucide-react"
+import { useQueryState } from "nuqs"
 import React from "react"
 import { toast } from "sonner"
 import {
@@ -45,8 +46,21 @@ import {
   convertUnmaskedToCents,
   formatPriceFromCents,
 } from "@/lib/utils"
+import {
+  ConnectGuide,
+  ConnectSteps,
+  StartSellingGuide,
+} from "./online-payments-guide"
 
 const KEY = ["online-payments"]
+
+function useConnect() {
+  return useMutation({
+    mutationFn: connectMercadoPago,
+    onSuccess: url => window.location.assign(url),
+    onError: error => toast.error(getErrorMessage(error)),
+  })
+}
 
 /**
  * Como a loja recebe pacotes e assinaturas vendidos pelo link: online (na
@@ -58,6 +72,9 @@ export function OnlinePayments() {
     queryKey: KEY,
     queryFn: getPaymentSettings,
   })
+  const connect = useConnect()
+  // "inicio" na volta do Mercado Pago, com a conta recém-conectada.
+  const [guide, setGuide] = useQueryState("guia")
   const save = useMutation({
     mutationFn: updatePaymentSettings,
     onSuccess: (_, saved) => {
@@ -65,10 +82,13 @@ export function OnlinePayments() {
         KEY,
         current => current && { ...current, ...saved }
       )
-      toast.success("Formas de pagamento salvas")
+      if (saved.online && !online) setGuide("inicio")
+      else toast.success("Formas de pagamento salvas")
     },
     onError: error => toast.error(getErrorMessage(error)),
   })
+
+  const online = settings?.online ?? false
 
   if (isLoading || !settings) {
     return (
@@ -77,7 +97,7 @@ export function OnlinePayments() {
       </div>
     )
   }
-  const { account, online, store } = settings
+  const { account, available, store } = settings
 
   return (
     <div className="max-w-lg space-y-8">
@@ -104,10 +124,35 @@ export function OnlinePayments() {
               : "Pix e cartão pelo link. Conecte sua conta do Mercado Pago para ligar."
           }
           checked={online}
-          disabled={save.isPending || !account || (online && !store)}
-          onChange={value => save.mutate({ online: value, store })}
+          disabled={
+            save.isPending || (!account && !available) || (online && !store)
+          }
+          onChange={value =>
+            account
+              ? save.mutate({ online: value, store })
+              : setGuide("conectar")
+          }
         />
+        {online && account && (
+          <Button
+            variant="link"
+            className="h-auto p-0"
+            onClick={() => setGuide("inicio")}
+          >
+            Como começar a vender online
+          </Button>
+        )}
       </section>
+      {guide === "conectar" && !account && (
+        <ConnectGuide
+          connecting={connect.isPending || !!connect.data}
+          onConnect={() => connect.mutate()}
+          onClose={() => setGuide(null)}
+        />
+      )}
+      {guide === "inicio" && online && (
+        <StartSellingGuide onClose={() => setGuide(null)} />
+      )}
       <Account settings={settings} />
       {account && <History />}
     </div>
@@ -151,11 +196,7 @@ function Option({
 function Account({ settings }: { settings: PaymentSettings }) {
   const queryClient = useQueryClient()
   const { account, available, autoRenewals } = settings
-  const connect = useMutation({
-    mutationFn: connectMercadoPago,
-    onSuccess: url => window.location.assign(url),
-    onError: error => toast.error(getErrorMessage(error)),
-  })
+  const connect = useConnect()
   const disconnect = useMutation({
     mutationFn: disconnectMercadoPago,
     onSuccess: () => {
@@ -250,6 +291,7 @@ function Account({ settings }: { settings: PaymentSettings }) {
               ? "O dinheiro cai direto na sua conta. O Mercado Pago cobra a taxa dele por venda; o Agendar não cobra nada a mais."
               : "O pagamento online está quase pronto. Em breve você poderá conectar sua conta aqui."}
           </p>
+          {available && <ConnectSteps />}
           <Button
             disabled={!available || connecting}
             onClick={() => connect.mutate()}

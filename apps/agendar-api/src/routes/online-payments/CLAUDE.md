@@ -47,6 +47,9 @@ desligado e as lojas seguem só com pagamento no salão.
 
 ## Regras de Negócio
 
+- A fatura do cartão mostra o nome da loja (`statement_descriptor`, até 13
+  caracteres). O Mercado Pago não aceita isso na mensalidade automática: ali,
+  e na página de pagamento, vale o nome da conta conectada.
 - O aviso do Mercado Pago **nunca** é tratado como prova: ele só diz qual id
   reler com o token da loja. Por isso não há segredo de webhook.
 - O cliente não tem login: a compra é gerida com `key` (HMAC do id), que vai

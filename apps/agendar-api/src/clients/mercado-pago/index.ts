@@ -129,6 +129,28 @@ export const refundPayment = (
     }
   )
 
+const STATEMENT_MAX = 13
+
+/**
+ * Nome da loja na fatura do cartão: até 13 caracteres, sem acentos nem
+ * símbolos e, quando dá, sem cortar palavra no meio.
+ */
+export function statementName(shopName: string) {
+  const words = shopName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .toUpperCase()
+    .split(" ")
+  let name = words[0].slice(0, STATEMENT_MAX)
+  for (const word of words.slice(1)) {
+    if (`${name} ${word}`.length > STATEMENT_MAX) break
+    name = `${name} ${word}`
+  }
+  return name
+}
+
 /** Página de pagamento (Checkout Pro) com Pix e cartão, sem boleto. */
 export const createCheckout = (
   token: string,
@@ -137,6 +159,7 @@ export const createCheckout = (
     title: string
     amount: number
     payerName: string
+    shopName: string
     returnUrl: string
     expiresAt: Date
   }
@@ -159,6 +182,8 @@ export const createCheckout = (
         ],
         payer: { name: input.payerName },
         external_reference: input.reference,
+        // Vazio (nome só com símbolos): vale o nome da conta da loja.
+        statement_descriptor: statementName(input.shopName) || undefined,
         back_urls: {
           success: input.returnUrl,
           pending: input.returnUrl,

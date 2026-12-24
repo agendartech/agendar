@@ -95,6 +95,7 @@ export { KEY_PURPOSE as PAYMENT_KEY_PURPOSE }
 
 interface Shop {
   id: string
+  name: string
   slug: string
 }
 
@@ -244,6 +245,7 @@ export async function startCheckout(
             : `Assinatura ${target.description}`,
         amount: Number(target.amount),
         payerName: customer.name,
+        shopName: shop.name,
         returnUrl: customerPaymentUrl(shop.slug, order.id),
         expiresAt: new Date(Date.now() + CHECKOUT_TTL_MS),
       })
