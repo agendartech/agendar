@@ -27,6 +27,11 @@ em `services`.
 
 ## Regras de Negócio
 
+- Só com `establishments.products_enabled` ("Venda de produtos" em Minha loja;
+  padrão desligado; a migração 0029 ligou para quem já tinha produto).
+  Desligado, os atalhos somem do painel, `for-sale` e o link vêm vazios e o
+  cliente não lança produto. Cadastro, estoque e itens já lançados na comanda
+  continuam, e esses itens ainda podem ser pagos.
 - A venda acontece no fechamento da comanda
   (`POST /partner/appointments/close-tab`) ou na tela "Vender produto"
   (`POST /products/sales`). As duas usam `sellProducts` (`sell-products.ts`),

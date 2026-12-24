@@ -21,6 +21,8 @@ O slug é uma string URL-friendly única (ex: "salao-beleza-sp").
 - `GET /:slug/professionals` - Profissionais disponíveis
 - `GET /:slug/packages` - Pacotes de serviços com `items` (serviço e quantidade); lista vazia quando o dono desligou os pacotes (`establishments.packages_enabled`)
 
+- `GET /:slug/products` - Produtos à venda; lista vazia com a venda desligada (`establishments.products_enabled`)
+
 ### Booking:
 - `POST /appointments` - Criar agendamento (usa Customer Auth via headers)
 - `POST /appointments/use-package` - Agendar usando pacote
