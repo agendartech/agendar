@@ -5,6 +5,7 @@ import z from "zod"
 import { db } from "@/db"
 import { appointments, customers, establishments } from "@/db/schema"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { notifyCanceledAppointment } from "@/utils/notify-canceled-appointment"
 
 export async function cancelAppointmentPublic(app: FastifyInstance) {
   await app.register(async app => {
@@ -97,7 +98,9 @@ export async function cancelAppointmentPublic(app: FastifyInstance) {
           throw new BadRequestError("Este agendamento não pode ser cancelado")
         }
 
-        return reply.status(204).send(null)
+        reply.status(204).send(null)
+        notifyCanceledAppointment(id, request.log)
+        return reply
       }
     )
   })
