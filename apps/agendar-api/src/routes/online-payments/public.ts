@@ -80,7 +80,7 @@ type Purchase = z.infer<typeof purchaseSchema>
 async function findShop(slug: string) {
   const shop = await db.query.establishments.findFirst({
     where: eq(establishments.slug, slug),
-    columns: { id: true, slug: true },
+    columns: { id: true, name: true, slug: true },
   })
   if (!shop) throw new BadRequestError("Loja não encontrada")
   return shop
