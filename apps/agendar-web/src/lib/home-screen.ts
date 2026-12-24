@@ -83,6 +83,22 @@ export function setHomeScreenHead({ manifest, icon, title }: HomeScreenHead) {
 }
 
 /**
+ * Atalho do painel (dono e profissional), com a logo do Agendar. Vale também
+ * no login: o atalho salvo ali abre o painel.
+ */
+export function usePanelHomeScreen() {
+  React.useEffect(
+    () =>
+      setHomeScreenHead({
+        manifest: "/app.webmanifest",
+        icon: "/app-icon.png",
+        title: "Agendar",
+      }),
+    []
+  )
+}
+
+/**
  * Estado do "salvar atalho": `mode` é nulo quando o atalho já existe ou já foi
  * aberto por ele. `save` abre o pedido do Chrome ou, sem ele, o passo a passo.
  */
