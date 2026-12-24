@@ -73,6 +73,9 @@ Axios configurado em `src/http/` com interceptors para:
 - **Partner**: Agenda, Relatórios gerenciais, Profissionais, Categorias, Serviços, Clientes, Pacotes, Fidelidade, Loja
 - **Employee**: Minha Agenda (`/app`), Meus Relatórios (`/app/my-dashboard`)
 
+### Volta ao painel (`lib/open-at-dashboard.ts`):
+- Aba em `/app/*` reaberta na mesma tela após 30 min fora volta para `/app` (o Safari guarda o último endereço). Não vale com campo preenchido ou janela aberta, nem para link novo ou aviso tocado (`public/sw.js` manda uma mensagem à aba)
+
 ### Rotas protegidas:
 - `requirePartner`: employees, expenses, packages, loyalty-programs e sub-rotas (só o dono)
 - `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
