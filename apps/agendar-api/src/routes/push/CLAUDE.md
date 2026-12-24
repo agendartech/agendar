@@ -22,7 +22,7 @@ celular e recebem os avisos de agendamento mesmo com a página fechada.
 - Só aceita endereço dos serviços de push dos navegadores (`isPushServiceUrl`).
 - Inscrição que o serviço de push responde 404/410 é apagada.
 - No iPhone só funciona com o site salvo na tela de início (iOS 16.4+). O
-  painel usa `/app.webmanifest`, e o link do cliente usa o manifesto da loja.
+  painel usa `/public/:slug/painel.webmanifest`, e o link do cliente usa o manifesto da loja.
 - O service worker é `apps/agendar-web/public/sw.js`.
 
 ## Lembrete 1 hora antes

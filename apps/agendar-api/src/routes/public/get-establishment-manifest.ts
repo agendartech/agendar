@@ -18,6 +18,23 @@ export function shortName(name: string) {
   return short || name.slice(0, 20)
 }
 
+function findEstablishment(slug: string) {
+  return db.query.establishments.findFirst({
+    where: eq(establishments.slug, slug),
+    columns: { name: true, slug: true, logoUrl: true, about: true },
+  })
+}
+
+const webUrl = () => env.FRONTEND_URL.replace(/\/+$/, "")
+
+function manifestIcons(src: string) {
+  return [192, 512].map(size => ({
+    src,
+    sizes: `${size}x${size}`,
+    purpose: "any",
+  }))
+}
+
 /**
  * Manifesto do app web de cada estabelecimento: permite ao cliente salvar o
  * link de agendamento na tela inicial do celular, com o nome e a logo do salão.
@@ -39,16 +56,13 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
       // porque no iPhone o atalho não enxerga os dados salvos pelo Safari.
       const customerPhone = (request.query.cliente ?? "").replace(/\D/g, "")
 
-      const establishment = await db.query.establishments.findFirst({
-        where: eq(establishments.slug, slug),
-        columns: { name: true, slug: true, logoUrl: true, about: true },
-      })
+      const establishment = await findEstablishment(slug)
 
       if (!establishment) {
         return reply.status(404).send({ message: "Salão não encontrado" })
       }
 
-      const web = env.FRONTEND_URL.replace(/\/+$/, "")
+      const web = webUrl()
       const start = `${web}/${establishment.slug}`
       const icon = establishment.logoUrl || `${web}/agendar-logo.png`
 
@@ -71,11 +85,47 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
           display: "standalone",
           background_color: "#ffffff",
           theme_color: "#ffffff",
-          icons: [192, 512].map(size => ({
-            src: icon,
-            sizes: `${size}x${size}`,
-            purpose: "any",
-          })),
+          icons: manifestIcons(icon),
+        })
+    }
+  )
+
+  app.withTypeProvider<ZodTypeProvider>().get(
+    "/:slug/painel.webmanifest",
+    {
+      schema: {
+        tags: ["Public"],
+        summary: "Manifesto do atalho do painel, com o nome e a logo do salão",
+        params: z.object({ slug: z.string() }),
+      },
+    },
+    async (request, reply) => {
+      const establishment = await findEstablishment(request.params.slug)
+
+      if (!establishment) {
+        return reply.status(404).send({ message: "Salão não encontrado" })
+      }
+
+      const web = webUrl()
+
+      return reply
+        .header("content-type", "application/manifest+json; charset=utf-8")
+        .header("cache-control", "public, max-age=300")
+        .send({
+          // O mesmo id de `/app.webmanifest`: é o mesmo app no celular.
+          id: "/app",
+          name: establishment.name,
+          short_name: shortName(establishment.name),
+          description: `Painel de ${establishment.name}`,
+          lang: "pt-BR",
+          start_url: `${web}/app`,
+          scope: `${web}/`,
+          display: "standalone",
+          background_color: "#ffffff",
+          theme_color: "#1a1b3a",
+          icons: manifestIcons(
+            establishment.logoUrl || `${web}/app-icon.png?v=2`
+          ),
         })
     }
   )

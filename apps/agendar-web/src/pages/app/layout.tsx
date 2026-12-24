@@ -5,6 +5,7 @@ import React from "react"
 import { AppointmentAlerts } from "@/components/appointment-alerts"
 
 import { useAuth } from "@/hooks/use-auth"
+import { useEstablishment } from "@/hooks/use-establishment"
 import { useSubscription } from "@/hooks/use-subscription"
 import { api } from "@/lib/api-client"
 import { clearToken } from "@/lib/auth"
@@ -24,7 +25,8 @@ function RouteComponent() {
   const { isLoading: authIsLoading, role } = useAuth()
   const { hasActiveSubscription, isLoading: subscriptionIsLoading } =
     useSubscription()
-  usePanelHomeScreen()
+  const { establishment } = useEstablishment()
+  usePanelHomeScreen(establishment)
 
   React.useLayoutEffect(() => {
     const interceptorId = api.interceptors.response.use(

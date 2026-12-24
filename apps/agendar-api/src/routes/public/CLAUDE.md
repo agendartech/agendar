@@ -17,6 +17,8 @@ O slug é uma string URL-friendly única (ex: "salao-beleza-sp").
 
 ### Informações do Estabelecimento:
 - `GET /:slug` - Info básica + horários de funcionamento
+- `GET /:slug/manifest.webmanifest` - Atalho do link do cliente, com nome e logo da loja
+- `GET /:slug/painel.webmanifest` - Atalho do painel (abre `/app`), com nome e logo da loja
 - `GET /:slug/services` - Catálogo de serviços
 - `GET /:slug/professionals` - Profissionais disponíveis
 - `GET /:slug/packages` - Pacotes de serviços com `items` (serviço e quantidade); lista vazia quando o dono desligou os pacotes (`establishments.packages_enabled`)
