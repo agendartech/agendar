@@ -24,7 +24,7 @@ O slug é uma string URL-friendly única (ex: "salao-beleza-sp").
 ### Booking:
 - `POST /appointments` - Criar agendamento (usa Customer Auth via headers)
 - `POST /appointments/use-package` - Agendar usando pacote
-- `PATCH /:slug/appointments/:id/cancel` - Cliente cancela; só agendado e antes do horário começar
+- `PATCH /:slug/appointments/:id/cancel` - Cliente cancela; só agendado e antes do horário começar. Avisa o dono e o profissional (`utils/notify-canceled-appointment.ts`)
 
 Os dois `POST` recusam horário que já passou, fora do expediente ou na pausa,
 e profissional, serviço ou pacote de outra loja (`utils/business-hours.ts`).
