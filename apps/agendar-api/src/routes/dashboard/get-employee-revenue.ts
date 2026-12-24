@@ -28,6 +28,7 @@ export async function getEmployeeRevenue(app: FastifyInstance) {
             200: z.object({
               items: z.array(
                 z.object({
+                  employeeId: z.string().uuid(),
                   employee: z.string(),
                   revenueInCents: z.number(),
                 })
@@ -46,6 +47,7 @@ export async function getEmployeeRevenue(app: FastifyInstance) {
 
         const result = await db
           .select({
+            employeeId: employees.id,
             employee: employees.name,
             deletedAt: employees.deletedAt,
             totalRevenue: sql<string>`COALESCE(SUM(CASE
@@ -79,6 +81,7 @@ export async function getEmployeeRevenue(app: FastifyInstance) {
         // Excluído só aparece no período em que atendeu.
         const items = result
           .map(row => ({
+            employeeId: row.employeeId,
             employee: row.employee,
             deleted: row.deletedAt !== null,
             revenueInCents: Math.round(

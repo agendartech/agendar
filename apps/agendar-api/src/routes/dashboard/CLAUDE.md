@@ -20,6 +20,9 @@ Todas as métricas:
 ### Por Funcionário:
 - **Employee Revenue**: Faturamento por profissional
 - **Employee Commission**: Comissão por profissional
+- **Employee Services** (`GET /establishments/employee-services?employeeId=`):
+  atendimentos concluídos de um profissional, um por linha, com valor, comissão
+  e totais. Os totais têm de bater com os dois gráficos acima
 
 ### Por Serviço:
 - **Most Booked Services**: Serviços mais agendados

@@ -75,6 +75,11 @@ export const queryKeys = {
     ["reports", "employee-commission", params] as const,
   employeeRevenue: (params: { startDate: string; endDate: string }) =>
     ["reports", "employee-revenue", params] as const,
+  employeeServices: (params: {
+    employeeId: string
+    startDate: string
+    endDate: string
+  }) => ["reports", "employee-services", params] as const,
   servicesByEmployee: (params: { startDate: string; endDate: string }) =>
     ["reports", "services-by-employee", params] as const,
   monthlyServices: (params: { serviceId?: string }) =>

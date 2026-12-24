@@ -5,6 +5,7 @@ import type { PublicEstablishment } from "@/http/public/get-public-establishment
 import { useSavedCustomer } from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
 import { cn } from "@/lib/utils"
+import { whatsappLink } from "@/lib/whatsapp"
 import { CustomerProfileMenu } from "./customer-profile-menu"
 import { CustomerSearch } from "./customer-search"
 import { SaveToHomeScreen } from "./save-to-home-screen"
@@ -97,11 +98,4 @@ function experienceLabel(value: string | null | undefined) {
     return `${text} ${text === "1" ? "ano" : "anos"} de experiência`
   }
   return /experi/i.test(text) ? text : `${text} de experiência`
-}
-
-function whatsappLink(phone: string) {
-  const digits = phone.replace(/\D/g, "")
-  const full =
-    digits.startsWith("55") && digits.length > 11 ? digits : `55${digits}`
-  return `https://wa.me/${full}`
 }
