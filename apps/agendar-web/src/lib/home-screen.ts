@@ -91,7 +91,8 @@ export function usePanelHomeScreen() {
     () =>
       setHomeScreenHead({
         manifest: "/app.webmanifest",
-        icon: "/app-icon.png",
+        // Mudou a imagem: aumente o v, senão o celular usa a guardada.
+        icon: "/app-icon.png?v=2",
         title: "Agendar",
       }),
     []
