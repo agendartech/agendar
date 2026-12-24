@@ -25,8 +25,12 @@ function RouteComponent() {
   const { isLoading: authIsLoading, role } = useAuth()
   const { hasActiveSubscription, isLoading: subscriptionIsLoading } =
     useSubscription()
-  const { establishment } = useEstablishment()
-  usePanelHomeScreen(establishment)
+  const { establishment, isLoading: establishmentIsLoading } =
+    useEstablishment()
+  usePanelHomeScreen(
+    establishment ??
+      (authIsLoading || establishmentIsLoading ? undefined : null)
+  )
 
   React.useLayoutEffect(() => {
     const interceptorId = api.interceptors.response.use(
