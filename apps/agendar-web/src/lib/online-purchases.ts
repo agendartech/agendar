@@ -54,6 +54,12 @@ export function readPurchaseFromUrl(): PurchaseRef | null {
   return id && key ? { id, key } : null
 }
 
+/** O Mercado Pago disse na volta que o pagamento foi aprovado. */
+export function returnedApproved() {
+  const params = new URL(window.location.href).searchParams
+  return params.get("collection_status") === "approved"
+}
+
 /** Tira a chave (e o que o Mercado Pago acrescenta) do endereço. */
 export function clearPurchaseFromUrl() {
   const url = new URL(window.location.href)

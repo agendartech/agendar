@@ -400,6 +400,17 @@ const PAYMENT_TYPES: Record<
 }
 
 /** Aplica o estado de um pagamento, lido do Mercado Pago, ao pedido. */
+/** O que dizer ao cliente enquanto o pagamento não foi aprovado. */
+const ATTEMPTS: Record<string, "waiting" | "review" | "refused"> = {
+  // Pix gerado e ainda não pago.
+  pending: "waiting",
+  // Cartão em análise.
+  in_process: "review",
+  authorized: "review",
+  rejected: "refused",
+  cancelled: "refused",
+}
+
 export async function applyPayment(
   orderId: string,
   payment: Payment,
@@ -434,13 +445,20 @@ export async function applyPayment(
         ? { type: "duplicate" as const }
         : null
     }
-    if (payment.status !== "approved") return null
+    if (payment.status !== "approved") {
+      await tx
+        .update(onlinePayments)
+        .set({ attempt: ATTEMPTS[payment.status] ?? null })
+        .where(eq(onlinePayments.id, order.id))
+      return null
+    }
 
     const paidAt = payment.date_approved
       ? new Date(payment.date_approved)
       : new Date()
     const paid = {
       status: "approved" as const,
+      attempt: null,
       mpPaymentId,
       paidAt,
       amount: reais(cents(payment.transaction_amount)),
@@ -717,7 +735,8 @@ export async function syncOrder(order: OnlinePayment, log: FastifyBaseLogger) {
     const mpPaymentId = order.mpPaymentId
     const found = mpPaymentId
       ? [await getPayment(token, mpPaymentId)]
-      : await findPayments(token, order.id)
+      : // Da mais antiga para a mais nova: vale a última tentativa.
+        (await findPayments(token, order.id)).reverse()
     for (const payment of found) {
       await applyPayment(order.id, payment, mpUserId, log)
     }

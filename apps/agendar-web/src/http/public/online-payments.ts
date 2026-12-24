@@ -22,6 +22,11 @@ export interface OnlinePurchase {
     | "canceled"
     | "expired"
     | "returned"
+  /**
+   * Com status "pending": Pix gerado, cartão em análise ou recusado. Null: o
+   * cliente voltou sem tentar pagar.
+   */
+  attempt: "waiting" | "review" | "refused" | null
   checkoutUrl: string | null
   sessions: { remaining: number; total: number } | null
   paidUntil: string | null

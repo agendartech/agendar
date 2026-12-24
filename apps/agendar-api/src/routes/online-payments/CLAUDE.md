@@ -35,6 +35,9 @@ desligado e as lojas seguem só com pagamento no salão.
   a assinatura e lança em `club_payments`, tudo com a linha travada: avisos
   repetidos não ativam duas vezes. Pagamento que não pode ser usado (em dobro,
   valor errado, já pago na loja) volta inteiro.
+- **Ainda não aprovado**: `attempt` guarda a última tentativa (`waiting` Pix
+  gerado, `review` em análise, `refused` recusado). Null: voltou sem pagar. O
+  link do cliente mostra uma mensagem para cada caso.
 - **Mensalidade automática**: `online_subscriptions` espelha a assinatura do
   Mercado Pago; cada cobrança vira uma linha em `online_payments`.
 - **Pix ou um mês só**: `jobs/online-payments.ts` avisa 3 dias antes e no dia

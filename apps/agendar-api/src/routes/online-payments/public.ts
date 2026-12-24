@@ -62,6 +62,9 @@ const purchaseSchema = z.object({
     // Pago sem poder ativar: o dinheiro volta inteiro.
     "returned",
   ]),
+  // Com status "pending": Pix gerado, cartão em análise ou recusado. Null:
+  // o cliente voltou sem tentar pagar.
+  attempt: z.enum(["waiting", "review", "refused"]).nullable(),
   checkoutUrl: z.string().nullable(),
   sessions: z.object({ remaining: z.number(), total: z.number() }).nullable(),
   paidUntil: z.string().nullable(),
@@ -171,6 +174,7 @@ async function present(found: Found): Promise<Purchase> {
     kind,
     name: "",
     amount: reaisToCents(row.amount),
+    attempt: null,
     checkoutUrl: null,
     sessions: null,
     paidUntil: null,
@@ -193,6 +197,7 @@ async function present(found: Found): Promise<Purchase> {
       return {
         ...base,
         status: found.row.status,
+        attempt: found.row.status === "pending" ? found.row.attempt : null,
         checkoutUrl:
           found.row.status === "pending" ? found.row.checkoutUrl : null,
       }
