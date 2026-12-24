@@ -7,6 +7,7 @@ import { I18nProvider } from "react-aria-components"
 import { toast } from "sonner"
 
 import { getErrorMessage } from "@/lib/error-message"
+import { openPagesAtTop } from "@/lib/open-pages-at-top"
 import { routeTree } from "@/router-tree.gen"
 import { RouteError } from "./components/route-error"
 import { ThemeProvider } from "./components/theme-provider"
@@ -33,6 +34,8 @@ const router = createRouter({
     },
   },
 })
+
+openPagesAtTop(router)
 
 declare module "@tanstack/react-router" {
   interface Register {
