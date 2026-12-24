@@ -35,6 +35,7 @@ const REPORT_ROUTES = [
   "daily-revenue",
   "employee-commission",
   "employee-revenue",
+  "employee-services",
   "monthly-services",
   "most-booked-services",
   "net-revenue",

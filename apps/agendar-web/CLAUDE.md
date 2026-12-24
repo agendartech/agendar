@@ -93,6 +93,12 @@ Axios configurado em `src/http/` com interceptors para:
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
 - "+ Incluir na agenda" (no topo, não flutua) abre `app/agenda/new`: só a lista de serviços do link e, depois, o `SchedulingFromService` com a prop `staff`. Nesse modo os dados do cliente começam em branco, o cliente lembrado no aparelho não é usado nem trocado, o nascimento é opcional e os avisos do cliente não são ativados neste aparelho
 
+## Planilha do profissional (`components/employee-services-dialog.tsx`)
+
+- Abre ao tocar em um nome de "Receita por Profissional" (`/app/dashboard?tab=employees`), no período do filtro
+- "Baixar PDF": `lib/employee-services-pdf.ts` (jsPDF), carregado só ao abrir a planilha e antes do toque, porque o iPhone recusa compartilhar arquivo que demora a ficar pronto
+- "Enviar por WhatsApp": no celular compartilha o PDF e a pessoa escolhe o contato; no computador abre a conversa com o profissional (`lib/whatsapp.ts`) com o resumo e baixa o PDF para anexar
+
 ## Despesas (`app/expenses`)
 
 - Só do dono. Um mês por vez: fixas e variáveis são lançadas e editadas; comissões e folha vêm calculadas de `GET /expenses`
