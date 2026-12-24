@@ -115,15 +115,19 @@ async function markDisconnected(
       title: "Reconecte o Mercado Pago",
       body: "O Mercado Pago recusou o acesso da sua loja. Os pagamentos online estão parados até você conectar de novo.",
       tag: "mercado-pago-reconectar",
+      path: "/app/store?tab=pagamentos",
     },
     log
   )
 }
 
-/** Aviso no celular do dono, que abre a aba Pagamentos de Minha loja. */
+/** Aviso no celular do dono; ao tocar, abre os pagamentos nos relatórios. */
 export async function notifyOwner(
   establishmentId: string,
-  message: { title: string; body: string; tag: string },
+  {
+    path = "/app/dashboard?tab=online",
+    ...message
+  }: { title: string; body: string; tag: string; path?: string },
   log: FastifyBaseLogger
 ) {
   const establishment = await db.query.establishments.findFirst({
@@ -133,7 +137,7 @@ export async function notifyOwner(
   if (!establishment) return
   await sendWebPush(
     [{ type: "partner", id: establishment.ownerId }],
-    { ...message, url: `${env.FRONTEND_URL}/app/store?tab=pagamentos` },
+    { ...message, url: `${env.FRONTEND_URL}${path}` },
     log
   )
 }

@@ -157,10 +157,15 @@ export function StartSellingGuide({ onClose }: { onClose: () => void }) {
           </Step>
           <Step number={3} title="Acompanhe os recebimentos">
             <p>
-              Cada venda aparece nesta tela, com a taxa do Mercado Pago. O
-              dinheiro fica na sua conta de lá, e você transfere para o seu
-              banco quando quiser.
+              Cada venda aparece nos relatórios, separada em Pix, crédito e
+              débito. O dinheiro fica na sua conta do Mercado Pago, e você
+              transfere para o seu banco quando quiser.
             </p>
+            <Button size="sm" variant="outline" className="mt-2" asChild>
+              <Link to="/app/dashboard" search={{ tab: "online" } as never}>
+                Ver pagamentos online
+              </Link>
+            </Button>
           </Step>
           <Step number={4} title="Deixe um saldo para devoluções">
             <p>

@@ -17,7 +17,7 @@ desligado e as lojas seguem só com pagamento no salão.
 | `POST /online-payments/connect` | dono | Endereço de autorização no Mercado Pago |
 | `POST /online-payments/connect/finish` | dono | Troca o `code` pelo acesso à conta e liga o online |
 | `DELETE /online-payments/connect` | dono | Para as mensalidades automáticas e desconecta |
-| `GET /online-payments/history` | dono | Pagamentos recebidos, taxa e devoluções |
+| `GET /online-payments/history` | dono | Pagamentos do período (`startDate`, `endDate`, dia de São Paulo), taxa e devoluções; `openRefunds` traz as pendentes de qualquer período |
 | `POST /online-payments/:id/refund` e `/refund/retry` | dono | Devolve valor escolhido / tenta de novo |
 | `POST /public/:slug/online-payments` | público | Abre o pagamento (`package`, `club`, `club-auto`) |
 | `GET /public/:slug/online-payments/:id?key` | público | Situação da compra |

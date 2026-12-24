@@ -11,6 +11,7 @@ import { FinancialReportCard } from "@/components/financial-report-card"
 import { MonthlyServicesChart } from "@/components/monthly-services-chart"
 import { MostBookedServicesChart } from "@/components/most-booked-services-chart"
 import { NetRevenueCard } from "@/components/net-revenue-card"
+import { OnlinePaymentsReport } from "@/components/online-payments-report"
 import { ProductSalesReport } from "@/components/product-sales-report"
 import { ServicesByEmployeeChart } from "@/components/services-by-employee-chart"
 import { TopPaymentMethodsChart } from "@/components/top-payment-methods-chart"
@@ -36,6 +37,8 @@ function Dashboard() {
   const { role } = useAuth()
   const isOwner = role === "partner"
 
+  const [tab, setTab] = useQueryState("tab", { defaultValue: "overview" })
+
   const [startDate] = useQueryState(
     "startDate",
     parseAsLocalDate.withDefault(getCurrentMonthStart())
@@ -57,38 +60,50 @@ function Dashboard() {
 
       <DashboardFilters />
 
-      <Tabs defaultValue="overview" className="space-y-4 md:space-y-6">
-        <TabsList className="w-full justify-start md:w-fit overflow-x-auto">
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        className="space-y-4 md:space-y-6"
+      >
+        <TabsList className="h-auto w-full flex-wrap md:h-9 md:w-fit">
           <TabsTrigger
             value="overview"
-            className="text-xs md:text-sm px-1 md:px-3"
+            className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
           >
             Visão Geral
           </TabsTrigger>
           <TabsTrigger
             value="employees"
-            className="text-xs md:text-sm px-1 md:px-3"
+            className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
           >
             Profissionais
           </TabsTrigger>
           <TabsTrigger
             value="services"
-            className="text-xs md:text-sm px-1 md:px-3"
+            className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
           >
             Serviços
           </TabsTrigger>
           <TabsTrigger
             value="products"
-            className="text-xs md:text-sm px-1 md:px-3"
+            className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
           >
             Produtos
           </TabsTrigger>
           {isOwner && (
             <TabsTrigger
               value="expenses"
-              className="text-xs md:text-sm px-1 md:px-3"
+              className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
             >
               Despesas
+            </TabsTrigger>
+          )}
+          {isOwner && (
+            <TabsTrigger
+              value="online"
+              className="px-2 py-1.5 text-xs md:px-3 md:py-1 md:text-sm"
+            >
+              Pagamentos online
             </TabsTrigger>
           )}
         </TabsList>
@@ -198,6 +213,16 @@ function Dashboard() {
         {isOwner && (
           <TabsContent value="expenses">
             <ExpensesReport
+              params={{
+                startDate: format(startDate, "yyyy-MM-dd"),
+                endDate: format(endDate, "yyyy-MM-dd"),
+              }}
+            />
+          </TabsContent>
+        )}
+        {isOwner && (
+          <TabsContent value="online">
+            <OnlinePaymentsReport
               params={{
                 startDate: format(startDate, "yyyy-MM-dd"),
                 endDate: format(endDate, "yyyy-MM-dd"),
