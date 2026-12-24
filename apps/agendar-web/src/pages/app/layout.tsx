@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { useSubscription } from "@/hooks/use-subscription"
 import { api } from "@/lib/api-client"
 import { clearToken } from "@/lib/auth"
+import { usePanelHomeScreen } from "@/lib/home-screen"
 import { requireAuth } from "@/lib/route-guards"
 import { AppHeader } from "./-components/app-header"
 import { PlanExpiredWarning } from "./-components/plan-expired-warning"
@@ -23,6 +24,7 @@ function RouteComponent() {
   const { isLoading: authIsLoading, role } = useAuth()
   const { hasActiveSubscription, isLoading: subscriptionIsLoading } =
     useSubscription()
+  usePanelHomeScreen()
 
   React.useLayoutEffect(() => {
     const interceptorId = api.interceptors.response.use(
