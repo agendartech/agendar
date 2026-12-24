@@ -16,13 +16,13 @@ const phone = z
 /** Itens em aberto por cliente, para ninguém encher a comanda pelo link. */
 const MAX_OPEN_ITEMS = 30
 
-async function findEstablishmentId(slug: string) {
+async function findEstablishment(slug: string) {
   const establishment = await db.query.establishments.findFirst({
     where: eq(establishments.slug, slug),
-    columns: { id: true },
+    columns: { id: true, productsEnabled: true },
   })
   if (!establishment) throw new BadRequestError("Loja não encontrada")
-  return establishment.id
+  return establishment
 }
 
 /**
@@ -59,7 +59,10 @@ export async function publicProductsRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const establishmentId = await findEstablishmentId(request.params.slug)
+      const { id: establishmentId, productsEnabled } = await findEstablishment(
+        request.params.slug
+      )
+      if (!productsEnabled) return reply.send([])
       const rows = await db
         .select({
           id: products.id,
@@ -107,7 +110,9 @@ export async function publicProductsRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const establishmentId = await findEstablishmentId(request.params.slug)
+      const { id: establishmentId } = await findEstablishment(
+        request.params.slug
+      )
       const customer = await db.query.customers.findFirst({
         where: and(
           eq(customers.establishmentId, establishmentId),
@@ -169,7 +174,12 @@ export async function publicProductsRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const establishmentId = await findEstablishmentId(request.params.slug)
+      const { id: establishmentId, productsEnabled } = await findEstablishment(
+        request.params.slug
+      )
+      if (!productsEnabled) {
+        throw new BadRequestError("Esta loja não está vendendo produtos")
+      }
       const { name, phone: phoneNumber, items, date } = request.body
       let customer = await db.query.customers.findFirst({
         where: and(

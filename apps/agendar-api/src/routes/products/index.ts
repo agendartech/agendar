@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { products } from "@/db/schema"
+import { establishments, products } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import { centsToReais, reaisToCents } from "@/utils/price"
@@ -97,6 +97,11 @@ export async function productsRoutes(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
+        const establishment = await db.query.establishments.findFirst({
+          where: eq(establishments.id, establishmentId),
+          columns: { productsEnabled: true },
+        })
+        if (!establishment?.productsEnabled) return reply.send([])
         const result = await db.query.products.findMany({
           where: and(
             eq(products.establishmentId, establishmentId),

@@ -84,6 +84,7 @@ export function UpdateStoreForm({
       theme: establishment.theme,
       customerSignupMode: establishment.customerSignupMode ?? "simple",
       packagesEnabled: establishment.packagesEnabled ?? false,
+      productsEnabled: establishment.productsEnabled ?? false,
       clubEnabled: establishment.clubEnabled ?? false,
     },
   })
@@ -94,6 +95,7 @@ export function UpdateStoreForm({
       toast.success("Alterações salvas com sucesso!")
       queryClient.invalidateQueries({ queryKey: ["establishment"] })
       queryClient.invalidateQueries({ queryKey: ["club"] })
+      queryClient.invalidateQueries({ queryKey: ["products"] })
       setIsLoading(false)
     },
     onError: (error: any) => {
@@ -388,7 +390,7 @@ export function UpdateStoreForm({
 
         <div className="space-y-3">
           <div>
-            <h3 className="font-medium">Planos para os clientes</h3>
+            <h3 className="font-medium">O que a loja vende</h3>
             <p className="text-sm text-muted-foreground">
               Ligue o que a loja for usar. Ligado, aparece no painel e no link
               do cliente. Desligar não apaga nada.
@@ -423,6 +425,27 @@ export function UpdateStoreForm({
                   <FormLabel>Pacotes de serviços</FormLabel>
                   <p className="text-sm text-muted-foreground">
                     O cliente compra várias sessões de uma vez e usa aos poucos.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="productsEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 rounded-md border p-3">
+                <div className="space-y-1">
+                  <FormLabel>Venda de produtos</FormLabel>
+                  <p className="text-sm text-muted-foreground">
+                    Pomada, shampoo e outros. O cliente vê no link e pede na
+                    comanda.
                   </p>
                 </div>
                 <FormControl>

@@ -253,9 +253,16 @@ function Home() {
                 (item.to !== "/app/club" ||
                   establishment?.clubEnabled !== false)
             )
-        ).map(item => (
-          <ShortcutCard key={item.to} {...item} />
-        ))}
+        )
+          // Venda de produtos desligada: some também para o profissional.
+          .filter(
+            item =>
+              !item.to.startsWith("/app/products") ||
+              establishment?.productsEnabled !== false
+          )
+          .map(item => (
+            <ShortcutCard key={item.to} {...item} />
+          ))}
       </div>
     </div>
   )
