@@ -124,7 +124,7 @@ Axios configurado em `src/http/` com interceptors para:
 - `/admin/partners`: lista de donos com plano e status
 - `/admin/managers` (Gestores): só o administrador (`superadmin`) vê. Cadastra gestores com e-mail e senha, edita, desativa e remove. O gestor entra pelo mesmo login e só consulta Visão geral e Parceiros
 - Engrenagem no topo (`-components/admin-settings-menu.tsx`): "Salvar atalho neste celular" (só em tela de toque, some quando já aberto pelo atalho) e "Sair". O atalho usa `public/admin.webmanifest`, que abre `/admin`
-- `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente. O painel e o login usam `usePanelHomeScreen` (`public/app.webmanifest` e `public/app-icon.png`, a logo do Agendar em fundo azul, sem transparência porque o iPhone a pinta de preto)
+- `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente. O painel e o login usam `usePanelHomeScreen` (`public/app.webmanifest` e `public/app-icon.png`, a logo do Agendar em fundo azul, sem transparência porque o iPhone a pinta de preto; `app-icon-maskable.png` tem a logo menor, para o Android não cortar no recorte redondo)
 
 ## Temas
 
