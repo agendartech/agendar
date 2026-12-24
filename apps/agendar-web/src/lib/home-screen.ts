@@ -93,13 +93,18 @@ interface PanelStore {
  * Atalho do painel (dono e profissional), com o nome e a logo da loja. Sem
  * logo cadastrada fica o ícone do Agendar. No login ainda não se sabe a loja:
  * o atalho sai como "Agendar" e abre o painel do mesmo jeito.
+ *
+ * `undefined` é loja ainda carregando: nada vai para o <head>, para o celular
+ * não guardar o nome "Agendar" antes do nome da loja.
  */
-export function usePanelHomeScreen(store?: PanelStore | null) {
+export function usePanelHomeScreen(store: PanelStore | null | undefined) {
+  const loading = store === undefined
   const { slug, name, logoUrl } = store ?? {}
 
   React.useEffect(() => {
+    if (loading) return
     const api = env.VITE_API_URL.replace(/\/+$/, "")
-    return setHomeScreenHead({
+    const removeHead = setHomeScreenHead({
       manifest: slug
         ? `${api}/public/${slug}/painel.webmanifest`
         : "/app.webmanifest",
@@ -107,7 +112,13 @@ export function usePanelHomeScreen(store?: PanelStore | null) {
       icon: logoUrl || "/app-icon.png?v=2",
       title: name || "Agendar",
     })
-  }, [slug, name, logoUrl])
+    // O Safari também sugere o título da página como nome do atalho.
+    document.title = name || "Agendar"
+    return () => {
+      removeHead()
+      document.title = "Agendar"
+    }
+  }, [loading, slug, name, logoUrl])
 }
 
 /**

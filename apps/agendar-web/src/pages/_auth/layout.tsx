@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   const { isLoading } = useAuth()
-  usePanelHomeScreen()
+  usePanelHomeScreen(null)
 
   if (isLoading) {
     return (
