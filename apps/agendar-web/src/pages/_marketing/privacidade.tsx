@@ -1,10 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
+import { canonicalLink } from "@/lib/seo"
 import { Footer } from "./-components/footer"
 import { MarketingHeader } from "./-components/marketing-header"
 
 export const Route = createFileRoute("/_marketing/privacidade")({
   component: PrivacyPolicy,
+  head: () => ({
+    meta: [
+      { title: "Política de Privacidade | Agendar" },
+      {
+        name: "description",
+        content: "Como o Agendar coleta, usa e protege os seus dados.",
+      },
+    ],
+    links: [canonicalLink("/privacidade")],
+  }),
 })
 
 const CONTACT_EMAIL = "contato@agendar.com"

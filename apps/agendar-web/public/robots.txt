@@ -1,0 +1,12 @@
+# O "$" evita bloquear lojas com nome parecido (ex.: /apple-nails).
+User-agent: *
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /admin$
+Disallow: /admin/
+Disallow: /checkout$
+Disallow: /checkout/
+Disallow: /checkout?
+
+Sitemap: https://agendar.tec.br/sitemap.xml
