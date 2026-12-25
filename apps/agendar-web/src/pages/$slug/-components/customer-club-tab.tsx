@@ -30,10 +30,10 @@ export function CustomerClubTab({
         <OnlinePurchases slug={slug} kind="club" />
         <div className="py-8 text-center text-muted-foreground">
           <Crown className="mx-auto mb-2 size-10 opacity-50" />
-          <p>Você não tem assinatura neste salão.</p>
+          <p>Você não tem assinatura neste estabelecimento.</p>
           <p className="text-sm">
-            Quando o salão oferece, os planos aparecem na aba Assinatura do
-            link.
+            Quando o estabelecimento oferece, os planos aparecem na aba
+            Assinatura do link.
           </p>
         </div>
       </div>
@@ -82,12 +82,12 @@ export function CustomerClubTab({
             </div>
             <p className="text-sm text-muted-foreground">
               {pending
-                ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no salão no primeiro atendimento.`
+                ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no estabelecimento no primeiro atendimento.`
                 : active
                   ? `Ativa até ${format(parseISO(paidUntil), "dd/MM/yyyy")}.`
                   : membership.autoRenew
                     ? "Renovando no cartão."
-                    : `Venceu em ${format(parseISO(paidUntil), "dd/MM/yyyy")}. Renove no salão.`}
+                    : `Venceu em ${format(parseISO(paidUntil), "dd/MM/yyyy")}. Renove no estabelecimento.`}
             </p>
             {membership.status === "pending" && (
               <CancelPlanButton

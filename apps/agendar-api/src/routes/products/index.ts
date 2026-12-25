@@ -66,7 +66,7 @@ export async function productsRoutes(app: FastifyInstance) {
       {
         schema: {
           tags: ["Products"],
-          summary: "Listar produtos do salão (com custo e estoque)",
+          summary: "Listar produtos do estabelecimento (com custo e estoque)",
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
           response: { 200: z.array(productSchema) },

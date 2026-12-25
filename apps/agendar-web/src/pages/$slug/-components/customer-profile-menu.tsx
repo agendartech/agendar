@@ -65,7 +65,8 @@ export function CustomerProfileMenu({
           <DialogHeader>
             <DialogTitle>Meu perfil</DialogTitle>
             <DialogDescription>
-              Seus dados neste salão. Para mudar algum, fale com o salão.
+              Seus dados neste estabelecimento. Para mudar algum, fale com a
+              equipe.
             </DialogDescription>
           </DialogHeader>
 

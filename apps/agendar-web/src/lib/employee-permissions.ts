@@ -32,7 +32,7 @@ export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
     },
     agenda: {
       label: "Agenda de todos",
-      hint: "Ver a agenda do salão, marcar Pronto e fechar comanda de qualquer profissional",
+      hint: "Ver a agenda de todo o negócio, marcar Pronto e fechar comanda de qualquer profissional",
     },
     excluir_servicos: {
       label: "Excluir serviços",
@@ -47,7 +47,7 @@ export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
     servicos: { label: "Serviços", hint: "Serviços, preços e categorias" },
     assinaturas: { label: "Assinaturas", hint: "Planos e assinantes do clube" },
     relatorios: {
-      label: "Relatórios financeiros do salão",
+      label: "Relatórios financeiros do negócio",
       hint: "Faturamento, comissões e vendas de todos",
     },
     loja: { label: "Minha loja", hint: "Dados, link e horários da loja" },

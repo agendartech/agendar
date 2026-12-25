@@ -1,6 +1,8 @@
 # Agendar
 
-Plataforma SaaS multi-tenant para agendamento de serviços, focada em salões de beleza e negócios similares.
+Plataforma SaaS multi-tenant para agendamento de serviços, para qualquer negócio que atende com hora marcada.
+
+Nos textos para o usuário, não usar "salão": no painel do dono, "seu negócio"; nas telas do cliente final, "estabelecimento".
 
 ## Ambiente
 
@@ -46,7 +48,7 @@ Partner (Dono da conta) — acesso total
 - **Partner (Dono)**: Acesso total — métricas, financeiro, gestão completa
 - **Employee (Profissional)**: Acesso operacional — visualiza apenas seus próprios agendamentos, comissões e ganhos
 
-Employee **não** pode ver: faturamento total, dados de outros funcionários, config do salão, plano, pacotes, fidelidade, relatórios gerenciais.
+Employee **não** pode ver: faturamento total, dados de outros funcionários, config do negócio, plano, pacotes, fidelidade, relatórios gerenciais.
 
 O Partner cria a conta do Employee (email + senha) ao cadastrar o profissional. Login unificado no mesmo endpoint.
 
@@ -55,7 +57,7 @@ O Partner cria a conta do Employee (email + senha) ao cadastrar o profissional. 
 - **API**: Fastify + TypeScript + Drizzle ORM + PostgreSQL
 - **Web**: React 19 + TanStack Router/Query + Tailwind CSS 4
 - **Mobile**: React Native + Expo + React Native Firebase
-- **Pagamentos**: Stripe (plano do salão no Agendar) e Mercado Pago (cliente final paga pacote e assinatura na conta da loja)
+- **Pagamentos**: Stripe (plano do estabelecimento no Agendar) e Mercado Pago (cliente final paga pacote e assinatura na conta da loja)
 - **Email**: Resend API
 - **Notificações Push**: Firebase Cloud Messaging
 

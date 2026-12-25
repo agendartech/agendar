@@ -40,7 +40,7 @@ const reasons: Reason[] = [
     title:
       "Funciona para vários tipos de negócios que trabalham com agendamentos",
     description:
-      "Perfeito para salões de beleza, barbearias, clínicas, estúdios, banho e tosa e qualquer serviço que dependa de agenda.",
+      "Perfeito para o seu negócio: barbearias, clínicas, estúdios, banho e tosa e qualquer serviço que dependa de agenda.",
   },
 ]
 

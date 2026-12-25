@@ -45,7 +45,7 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
     {
       schema: {
         tags: ["Public"],
-        summary: "Manifesto para salvar o link do salão no celular",
+        summary: "Manifesto para salvar o link do estabelecimento no celular",
         params: z.object({ slug: z.string() }),
         querystring: z.object({ cliente: z.string().optional() }),
       },
@@ -59,7 +59,9 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
       const establishment = await findEstablishment(slug)
 
       if (!establishment) {
-        return reply.status(404).send({ message: "Salão não encontrado" })
+        return reply
+          .status(404)
+          .send({ message: "Estabelecimento não encontrado" })
       }
 
       const web = webUrl()
@@ -95,7 +97,8 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
     {
       schema: {
         tags: ["Public"],
-        summary: "Manifesto do atalho do painel, com o nome e a logo do salão",
+        summary:
+          "Manifesto do atalho do painel, com o nome e a logo do estabelecimento",
         params: z.object({ slug: z.string() }),
       },
     },
@@ -103,7 +106,9 @@ export async function getEstablishmentManifest(app: FastifyInstance) {
       const establishment = await findEstablishment(request.params.slug)
 
       if (!establishment) {
-        return reply.status(404).send({ message: "Salão não encontrado" })
+        return reply
+          .status(404)
+          .send({ message: "Estabelecimento não encontrado" })
       }
 
       const web = webUrl()
