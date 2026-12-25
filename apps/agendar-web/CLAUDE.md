@@ -127,6 +127,13 @@ Axios configurado em `src/http/` com interceptors para:
 - Engrenagem no topo (`-components/admin-settings-menu.tsx`): "Salvar atalho neste celular" (só em tela de toque, some quando já aberto pelo atalho) e "Sair". O atalho usa `public/admin.webmanifest`, que abre `/admin`
 - `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente. O painel usa `usePanelHomeScreen` com o nome e a logo da loja (manifesto em `GET /public/:slug/painel.webmanifest`). Loja sem logo e telas de login ficam com a do Agendar (`public/app.webmanifest` e `public/app-icon.png`, em fundo azul, sem transparência porque o iPhone a pinta de preto; `app-icon-maskable.png` tem a logo menor, para o Android não cortar no recorte redondo)
 
+## Google (SEO)
+
+- Título e descrição: `index.html` (lido sem JavaScript, igual em todas as páginas) e o `head` de cada rota. Os itens `data-static` do `index.html` saem quando o React monta (`pages/__root.tsx`), senão o título da rota não vale. Os textos da página inicial estão nos dois lugares
+- `public/robots.txt` deixa painel, admin e checkout fora da busca; `public/sitemap.xml` lista as páginas fixas (as lojas não entram)
+- `lib/seo.ts`: endereço oficial (`canonical`) sempre em `agendar.tec.br`
+- `nginx.conf` manda `noindex` nos ambientes de teste (`dev.` e `*.onrender.com`). Endereço de teste novo precisa entrar na lista. Não bloquear esses ambientes no `robots.txt`: o Google deixaria de ler o `noindex`
+
 ## Temas
 
 - Suporte a dark/light mode (`next-themes`)

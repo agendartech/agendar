@@ -3,9 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/app-icon.png?v=2" sizes="512x512" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agendar</title>
+    <!-- Para quem lê a página sem JavaScript. Os itens com data-static saem
+         quando o React assume o título e a descrição (pages/__root.tsx). -->
+    <title data-static>Agendar | Agendamento online para o seu negócio</title>
+    <meta
+      data-static
+      name="description"
+      content="Agenda online para o seu negócio: seus clientes marcam horário pelo link e você controla agenda, profissionais, comissões e financeiro. Teste grátis por 30 dias."
+    />
+    <!-- Prévia no WhatsApp. Vale também para o link das lojas, por isso é
+         neutra e não fala com o dono do negócio. -->
+    <meta property="og:site_name" content="Agendar" />
+    <meta property="og:title" content="Agendar" />
+    <meta property="og:description" content="Agendamento online" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Agendar",
+        "alternateName": "agendar.tec.br",
+        "url": "https://agendar.tec.br/"
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
