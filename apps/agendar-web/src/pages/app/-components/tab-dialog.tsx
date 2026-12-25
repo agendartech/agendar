@@ -355,8 +355,8 @@ export function TabDialog({
           <DialogDescription>
             Serviços em aberto em{" "}
             {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
-            produtos vendidos no salão. Só os serviços selecionados são cobrados
-            e concluídos; os outros continuam em aberto.
+            produtos vendidos no seu negócio. Só os serviços selecionados são
+            cobrados e concluídos; os outros continuam em aberto.
           </DialogDescription>
         </DialogHeader>
 

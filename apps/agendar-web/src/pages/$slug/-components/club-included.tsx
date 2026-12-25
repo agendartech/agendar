@@ -90,8 +90,8 @@ export function ClubIncludedBadge({
       >
         <Icon className="size-3 shrink-0" />
         {kind.first === "package"
-          ? `Pacote: ${formatPriceFromCents(kind.price)} no salão`
-          : `Assinatura: 1ª mensalidade ${formatPriceFromCents(kind.price)} no salão`}
+          ? `Pacote: ${formatPriceFromCents(kind.price)} no estabelecimento`
+          : `Assinatura: 1ª mensalidade ${formatPriceFromCents(kind.price)} no estabelecimento`}
       </span>
     )
   }

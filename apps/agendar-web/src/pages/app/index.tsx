@@ -168,7 +168,7 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
           {
             ...item,
             title: "Agenda",
-            hint: "Agenda do salão, pronto e comanda",
+            hint: "Agenda do negócio, pronto e comanda",
           },
         ]
       }
@@ -228,7 +228,7 @@ function Home() {
           />
         )}
         <h1 className="text-2xl font-bold leading-tight md:text-3xl">
-          {storeName || "Meu salão"}
+          {storeName || "Seu negócio"}
         </h1>
       </div>
 

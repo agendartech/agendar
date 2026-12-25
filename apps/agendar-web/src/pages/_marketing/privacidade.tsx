@@ -45,11 +45,12 @@ function PrivacyPolicy() {
         <Section title="1. Quem somos">
           <p>
             O Agendar é uma plataforma de gestão de agendamentos para
-            estabelecimentos como salões de beleza, barbearias e clínicas. Em
-            relação aos dados da conta do estabelecimento, o Agendar atua como
-            controlador. Em relação aos dados dos clientes finais cadastrados
-            pelo estabelecimento, o estabelecimento é o controlador e o Agendar
-            atua como operador, tratando os dados em seu nome.
+            estabelecimentos que atendem com hora marcada, como barbearias e
+            clínicas. Em relação aos dados da conta do estabelecimento, o
+            Agendar atua como controlador. Em relação aos dados dos clientes
+            finais cadastrados pelo estabelecimento, o estabelecimento é o
+            controlador e o Agendar atua como operador, tratando os dados em seu
+            nome.
           </p>
         </Section>
 

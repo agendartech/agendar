@@ -90,7 +90,7 @@ export function useCustomerAppointmentWatcher(
         let title: string | null = null
         if (!before && a.status === "scheduled") title = "Novo agendamento"
         else if (before === "scheduled" && a.status === "canceled")
-          title = "Agendamento cancelado pelo salão"
+          title = "Agendamento cancelado pelo estabelecimento"
         else if (before === "scheduled" && a.status === "completed")
           title = "Atendimento concluído. Obrigado pela visita!"
         if (!title) continue

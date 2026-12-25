@@ -48,7 +48,7 @@ function Products() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Produtos</h1>
           <p className="text-muted-foreground">
-            Produtos que o salão vende, com estoque e custo
+            Produtos que o seu negócio vende, com estoque e custo
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
@@ -169,7 +169,7 @@ function Products() {
             Nenhum produto cadastrado
           </h3>
           <p className="text-muted-foreground">
-            Cadastre os produtos que o salão vende para lançar na comanda
+            Cadastre os produtos que o seu negócio vende para lançar na comanda
           </p>
         </div>
       )}

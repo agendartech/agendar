@@ -70,7 +70,8 @@ export function EstablishmentProductsList({
       <div>
         <h3 className="text-lg font-semibold text-foreground">Produtos</h3>
         <p className="text-sm text-muted-foreground">
-          Escolha os produtos e adicione à sua comanda. Você paga no salão.
+          Escolha os produtos e adicione à sua comanda. Você paga no
+          estabelecimento.
         </p>
       </div>
 
@@ -243,7 +244,9 @@ function ConfirmDialog({
       saveCustomer(slug, { phone: digits, name })
       queryClient.invalidateQueries({ queryKey: ["public", "products-tab"] })
       queryClient.invalidateQueries({ queryKey: ["public", "products", slug] })
-      toast.success("Produtos adicionados à sua comanda! Pague no salão.")
+      toast.success(
+        "Produtos adicionados à sua comanda! Pague no estabelecimento."
+      )
       onDone()
     },
     onError: error => toast.error(getErrorMessage(error)),
@@ -255,7 +258,8 @@ function ConfirmDialog({
         <DialogHeader>
           <DialogTitle>Adicionar à comanda</DialogTitle>
           <DialogDescription>
-            Os produtos ficam separados na sua comanda e você paga no salão.
+            Os produtos ficam separados na sua comanda e você paga no
+            estabelecimento.
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-1 text-sm">

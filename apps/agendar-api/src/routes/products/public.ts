@@ -207,7 +207,7 @@ export async function publicProductsRoutes(app: FastifyInstance) {
         )
       if (open.total + items.length > MAX_OPEN_ITEMS) {
         throw new BadRequestError(
-          "Sua comanda já tem muitos produtos. Fale com o salão."
+          "Sua comanda já tem muitos produtos. Fale com o estabelecimento."
         )
       }
       await db.transaction(tx =>
