@@ -38,16 +38,22 @@ function openedAsApp() {
   )
 }
 
+export function isIphoneOrIpad() {
+  const ua = navigator.userAgent
+  // O iPad se apresenta como Mac, mas tem tela de toque.
+  return (
+    /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  )
+}
+
 function currentMode(): HomeScreenMode | null {
   if (typeof window === "undefined" || installed || openedAsApp()) return null
   if (installPrompt) return "install"
   const ua = navigator.userAgent
   // Navegador de dentro do Instagram/Facebook não cria atalho.
   if (/Instagram|FBAN|FBAV|Line\//i.test(ua)) return "open-in-browser"
-  const iphone =
-    /iPhone|iPad|iPod/.test(ua) ||
-    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
-  if (iphone) return "iphone"
+  if (isIphoneOrIpad()) return "iphone"
   return "menu"
 }
 

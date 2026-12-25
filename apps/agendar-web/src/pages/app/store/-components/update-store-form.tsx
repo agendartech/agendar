@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Check, Loader2, Share2 } from "lucide-react"
+import { Check, Loader2, QrCode, Share2 } from "lucide-react"
 import React from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -20,7 +20,10 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
+import { downloadFile } from "@/lib/download-file"
+import { isIphoneOrIpad } from "@/lib/home-screen"
 import { maskPhone } from "@/lib/masks"
+import { createStoreQrCode } from "@/lib/store-qr-code"
 import { uploadImage } from "@/lib/upload-image"
 import { slugify } from "@/lib/utils"
 import {
@@ -116,6 +119,40 @@ export function UpdateStoreForm({
       setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error("Erro ao copiar link")
+    }
+  }
+
+  const handleDownloadQrCode = async () => {
+    // O QR Code vai impresso: só sai com o link definitivo, já salvo.
+    if (
+      DEFAULT_SLUG.test(establishment.slug) ||
+      form.getValues("slug") !== establishment.slug
+    ) {
+      toast.error("Salve o link da loja antes de baixar o QR Code.")
+      return
+    }
+
+    try {
+      const file = createStoreQrCode({
+        name: establishment.name,
+        slug: establishment.slug,
+        url: `${window.location.origin}/${establishment.slug}`,
+      })
+
+      // No iPhone o download não vai para as Fotos, e no atalho da tela de
+      // início pode nem abrir: a lista de compartilhar tem "Salvar Imagem".
+      if (isIphoneOrIpad() && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] })
+        return
+      }
+
+      downloadFile(file)
+      toast.success("QR Code baixado!")
+    } catch (error) {
+      // Fechar a lista sem escolher também cai aqui.
+      if ((error as Error).name !== "AbortError") {
+        toast.error("Não foi possível baixar o QR Code. Tente de novo.")
+      }
     }
   }
 
@@ -242,6 +279,20 @@ export function UpdateStoreForm({
                 </div>
               </FormControl>
               <FormMessage />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleDownloadQrCode}
+                >
+                  <QrCode className="h-4 w-4" />
+                  Baixar QR Code
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Imagem para imprimir ou postar. O cliente aponta a câmera e
+                  abre o link da loja.
+                </p>
+              </div>
             </FormItem>
           )}
         />

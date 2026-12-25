@@ -20,6 +20,7 @@ import {
 import { WhatsAppIcon } from "@/components/whatsapp-button"
 import { useEmployeeServices } from "@/hooks/use-employee-services"
 import type { GetEmployeeServices } from "@/http/reports/get-employee-services"
+import { downloadFile } from "@/lib/download-file"
 import type { ServicesSheet } from "@/lib/employee-services-pdf"
 import { formatPriceFromCents } from "@/lib/utils"
 import { whatsappLink } from "@/lib/whatsapp"
@@ -179,15 +180,6 @@ function SheetActions({
     )
   }
 
-  function download(file: File) {
-    const url = URL.createObjectURL(file)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = file.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  }
-
   async function sendByWhatsApp() {
     const file = createFile()
     if (!file) return
@@ -215,7 +207,7 @@ function SheetActions({
       `Total da comissão: ${money(data.totalCommissionInCents)}`,
     ].join("\n")
     window.open(whatsappLink(data.phone, message), "_blank", "noopener")
-    download(file)
+    downloadFile(file)
     toast.success("PDF baixado. Anexe na conversa do WhatsApp.")
   }
 
@@ -231,7 +223,7 @@ function SheetActions({
         disabled={!pdf}
         onClick={() => {
           const file = createFile()
-          if (file) download(file)
+          if (file) downloadFile(file)
         }}
       >
         <Download className="size-4" /> Baixar PDF
