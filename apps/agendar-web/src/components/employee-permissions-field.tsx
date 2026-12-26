@@ -107,7 +107,7 @@ export function EmployeePermissionsForm({
   }
 
   return (
-    <div className="max-w-md space-y-4">
+    <div className="max-w-md space-y-4 lg:max-w-none">
       <p className="text-sm text-muted-foreground">{BASE_TEXT}</p>
       <EmployeePermissionsChecklist value={value} onChange={setValue} />
       <p className="text-sm text-muted-foreground">{OWNER_ONLY_TEXT}</p>

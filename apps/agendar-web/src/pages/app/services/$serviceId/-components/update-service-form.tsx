@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useUpdateService } from "@/hooks/use-services"
 import { getCategories } from "@/http/categories/get-categories"
 import { deleteService } from "@/http/services/delete-service"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { uploadImage } from "@/lib/upload-image"
 import { convertCentsToUnmasked, formatDurationToString } from "@/lib/utils"
 import { type Service, updateServiceSchema } from "@/lib/validations/service"
@@ -102,7 +103,7 @@ export function UpdateServiceForm({ service }: { service: Service }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}

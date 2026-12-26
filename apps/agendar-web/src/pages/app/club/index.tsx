@@ -163,7 +163,7 @@ function Club() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-4 pb-10 md:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 p-4 pb-10 md:p-6 lg:max-w-none">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Assinaturas</h1>
         <p className="text-muted-foreground">
@@ -225,7 +225,7 @@ function Club() {
             Crie um plano, por exemplo "Corte ilimitado" por R$ 99,90 ao mês.
           </p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {club.plans.map(plan => (
               <Card key={plan.id} className="py-4">
                 <CardContent className="space-y-2 px-4">

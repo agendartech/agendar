@@ -51,6 +51,11 @@ Axios configurado em `src/http/` com interceptors para:
 - Token JWT automático
 - Header `x-establishment-id`
 
+### Largura das telas do painel:
+- A partir de `lg` (1024 px) as telas de `app/` ocupam a largura toda, sem coluna central: use `lg:max-w-none` e distribua o conteúdo em colunas. Abaixo disso, a coluna estreita continua
+- Formulários de página usam `WIDE_FORM` (`lib/form-layout.ts`): duas colunas no computador, botões no último filho. Em janelas (Dialog), coluna simples
+- O agendamento e a lista de serviços do link do cliente são os mesmos do painel: só alargam com `staff` ou `onSelect`
+
 ### Feedback ao usuário (toast):
 - `Toaster` (sonner) montado em `app.tsx`
 - Erro de mutation: o `QueryClient` mostra toast global via `getErrorMessage()` (`lib/error-message.ts`)

@@ -173,7 +173,7 @@ function OnboardingStep({
   onSkip: () => void
 }) {
   return (
-    <div className="mb-4 flex max-w-xl flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-4 flex max-w-xl flex-col lg:max-w-none gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p>
         <span className="font-semibold">Passo {step} de 3.</span> {text}
       </p>

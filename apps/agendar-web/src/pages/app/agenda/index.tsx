@@ -195,8 +195,8 @@ function RouteComponent() {
   const nowIndex = isToday ? list.findIndex(a => new Date(a.endTime) > now) : -1
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden pb-8">
-      <div className="space-y-3 border-b bg-card px-4 pb-3 pt-4">
+    <div className="mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden pb-8 lg:max-w-none">
+      <div className="space-y-3 border-b bg-card px-4 pb-3 pt-4 lg:px-6">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-foreground">Agenda</h1>
@@ -267,7 +267,7 @@ function RouteComponent() {
                   type="button"
                   onClick={() => setFilters({ day: ymd(day) })}
                   className={cn(
-                    "flex min-w-13 shrink-0 cursor-pointer flex-col items-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
+                    "flex min-w-13 shrink-0 cursor-pointer flex-col items-center rounded-xl lg:flex-1 border px-2 py-1.5 text-[11px] text-muted-foreground",
                     selected &&
                       "border-primary bg-primary text-primary-foreground/80"
                   )}
@@ -284,7 +284,7 @@ function RouteComponent() {
                 </button>
               )
             })}
-            <label className="relative flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground">
+            <label className="relative flex min-w-13 shrink-0 lg:flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground">
               <CalendarDays className="size-5 text-foreground" />
               Outra
               <input
@@ -301,7 +301,7 @@ function RouteComponent() {
               type="button"
               onClick={() => setFilters({ to: ymd(addDays(selectedDay, 6)) })}
               className={cn(
-                "flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
+                "flex min-w-13 shrink-0 cursor-pointer flex-col items-center justify-center lg:flex-1 rounded-xl border px-2 py-1.5 text-[11px] text-muted-foreground",
                 isRange && "border-primary bg-primary/10 text-primary"
               )}
             >
@@ -348,11 +348,14 @@ function RouteComponent() {
         )}
       </div>
 
-      <div className="space-y-2.5 px-4 pt-3">
+      {/* No computador, cartões em colunas; as faixas ocupam a linha toda. */}
+      <div className="space-y-2.5 px-4 pt-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 lg:px-6 xl:grid-cols-3">
         {isLoading ? (
-          <AppointmentsSkeleton />
+          <div className="lg:col-span-full">
+            <AppointmentsSkeleton />
+          </div>
         ) : list.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground lg:col-span-full">
             {status === "scheduled"
               ? isRange
                 ? "Nenhum atendimento a fazer neste período."
@@ -519,7 +522,7 @@ function DayHeader({ date, count }: { date: Date; count: number }) {
     ? "Hoje"
     : format(date, "EEEE", { locale: ptBR }).replace(/^./, c => c.toUpperCase())
   return (
-    <div className="flex items-baseline justify-between pt-2 text-sm">
+    <div className="flex items-baseline justify-between pt-2 text-sm lg:col-span-full">
       <span className="font-semibold">
         {label}, {format(date, "dd/MM")}
       </span>
@@ -532,7 +535,7 @@ function DayHeader({ date, count }: { date: Date; count: number }) {
 
 function NowLine() {
   return (
-    <div className="flex items-center gap-2 text-[11px] font-semibold text-red-600">
+    <div className="flex items-center gap-2 text-[11px] font-semibold text-red-600 lg:col-span-full">
       AGORA · {format(new Date(), "HH:mm")}
       <span className="h-px flex-1 bg-red-600" />
     </div>

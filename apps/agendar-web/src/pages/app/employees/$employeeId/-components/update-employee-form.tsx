@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useUpdateEmployee } from "@/hooks/use-employees"
 import { deleteEmployee } from "@/http/employees/delete-employee"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
 import { uploadImage } from "@/lib/upload-image"
@@ -96,7 +97,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}

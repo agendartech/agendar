@@ -164,8 +164,8 @@ function SellProducts() {
   const busy = sell.isPending || payTab.isPending
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 p-4 pb-10 md:p-6">
-      <div>
+    <div className="mx-auto w-full max-w-2xl space-y-5 p-4 pb-10 md:p-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
+      <div className="lg:col-span-full">
         <h1 className="text-2xl font-bold text-foreground">Vender produto</h1>
         <p className="text-muted-foreground">
           Escolha o cliente e os produtos, e lance na comanda ou receba na hora
@@ -173,7 +173,7 @@ function SellProducts() {
       </div>
 
       {/* Cliente */}
-      <section className="space-y-2">
+      <section className="space-y-2 lg:col-start-1">
         <h2 className="text-sm font-semibold">1. Cliente</h2>
         {customer ? (
           <Card className="py-3">
@@ -247,7 +247,7 @@ function SellProducts() {
 
       {/* Comanda em aberto */}
       {customer && openItems.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2 lg:col-start-1">
           <h2 className="text-sm font-semibold">
             Já na comanda de {customer.name}
           </h2>
@@ -295,8 +295,8 @@ function SellProducts() {
         </section>
       )}
 
-      {/* Produtos */}
-      <section className="space-y-2">
+      {/* Produtos: no computador, coluna da direita. */}
+      <section className="space-y-2 lg:col-start-2 lg:row-span-3 lg:row-start-2">
         <h2 className="text-sm font-semibold">2. Produtos</h2>
         <div className="relative">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -385,7 +385,7 @@ function SellProducts() {
       </section>
 
       {/* Fechamento */}
-      <section className="space-y-3 rounded-lg border bg-muted/30 p-4">
+      <section className="space-y-3 rounded-lg border bg-muted/30 p-4 lg:col-start-1">
         <div className="flex items-center justify-between font-semibold">
           <span className="flex items-center gap-2">
             <ShoppingBag className="size-4" />
