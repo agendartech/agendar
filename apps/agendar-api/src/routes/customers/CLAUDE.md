@@ -48,6 +48,16 @@ Retorna:
 - `remainingSessions > 0`
 - `expiresAt > now` ou `expiresAt = null`
 
+## Horários livres (`utils/free-slots.ts`)
+
+- `GET /availability?date&employeeId&serviceId&establishmentId`: horários
+  livres do dia
+- `GET /availability/next-day` (sem `date`): primeiro dia com horário livre a
+  partir de hoje, até 60 dias, ou `null`. O agendamento abre nesse dia
+
+As duas são públicas e usam a mesma regra: expediente, pausa, bloqueios,
+agendamentos não cancelados e hora que já passou.
+
 ## Autenticação
 
 ### Rotas do Partner (admin):

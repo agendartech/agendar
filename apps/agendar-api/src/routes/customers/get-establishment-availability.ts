@@ -1,20 +1,17 @@
-import { addMinutes, isAfter, isBefore } from "date-fns"
-import { and, eq, gt, lt, ne } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
-import { db } from "@/db"
-import {
-  appointments,
-  employeeRecurringBlocks,
-  employeeTimeBlocks,
-  services,
-} from "@/db/schema"
-import {
-  getBusinessHours,
-  utcRangeOnLocalDay,
-  weekdayOf,
-} from "@/utils/business-hours"
+import { localDayOf } from "@/utils/business-hours"
+import { addDaysToDay, freeSlotsOn, loadSchedule } from "@/utils/free-slots"
+
+/** Até onde procurar o primeiro dia com horário livre. */
+const SEARCH_DAYS = 60
+
+const scheduleQuery = z.object({
+  employeeId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  establishmentId: z.string().uuid(),
+})
 
 export async function getAvailability(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -23,11 +20,8 @@ export async function getAvailability(app: FastifyInstance) {
       schema: {
         tags: ["Availability"],
         summary: "Get available time slots",
-        querystring: z.object({
+        querystring: scheduleQuery.extend({
           date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-          employeeId: z.string().uuid(),
-          serviceId: z.string().uuid(),
-          establishmentId: z.string().uuid(),
         }),
         response: {
           200: z.object({ items: z.array(z.date()) }),
@@ -35,115 +29,37 @@ export async function getAvailability(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { date, employeeId, serviceId, establishmentId } = request.query
+      const { date, ...ids } = request.query
+      const schedule = await loadSchedule({ ...ids, from: date, to: date })
+      return reply.send({ items: schedule ? freeSlotsOn(schedule, date) : [] })
+    }
+  )
 
-      const hours = await getBusinessHours(db, establishmentId, date)
-
-      if (!hours) return reply.send({ items: [] })
-
-      const service = await db.query.services.findFirst({
-        where: eq(services.id, serviceId),
-        columns: { durationInMinutes: true },
+  app.withTypeProvider<ZodTypeProvider>().get(
+    "/availability/next-day",
+    {
+      schema: {
+        tags: ["Availability"],
+        summary: "Get the first day with an available time slot",
+        querystring: scheduleQuery,
+        response: {
+          200: z.object({ date: z.string().nullable() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const today = localDayOf(new Date())
+      const days = Array.from({ length: SEARCH_DAYS }, (_, i) =>
+        addDaysToDay(today, i)
+      )
+      const schedule = await loadSchedule({
+        ...request.query,
+        from: today,
+        to: days[days.length - 1],
       })
-
-      if (!service || service.durationInMinutes <= 0)
-        return reply.send({ items: [] })
-
-      const serviceDuration = service.durationInMinutes
-
-      const allSlots: Date[] = []
-      let current = hours.start
-      while (!isAfter(addMinutes(current, serviceDuration), hours.end)) {
-        const next = addMinutes(current, serviceDuration)
-
-        const inBreak =
-          hours.pause &&
-          isBefore(current, hours.pause.end) &&
-          isAfter(next, hours.pause.start)
-
-        if (!inBreak) allSlots.push(current)
-        current = next
-      }
-
-      const [timeBlocks, recurringBlocks, existingAppointments] =
-        await Promise.all([
-          db
-            .select()
-            .from(employeeTimeBlocks)
-            .where(
-              and(
-                eq(employeeTimeBlocks.employeeId, employeeId),
-                lt(employeeTimeBlocks.startsAt, hours.end),
-                gt(employeeTimeBlocks.endsAt, hours.start)
-              )
-            ),
-
-          db
-            .select()
-            .from(employeeRecurringBlocks)
-            .where(
-              and(
-                eq(employeeRecurringBlocks.employeeId, employeeId),
-                eq(employeeRecurringBlocks.weekday, weekdayOf(date))
-              )
-            ),
-
-          db
-            .select()
-            .from(appointments)
-            .where(
-              and(
-                eq(appointments.employeeId, employeeId),
-                eq(appointments.establishmentId, establishmentId),
-                lt(appointments.startTime, hours.end),
-                gt(appointments.endTime, hours.start),
-                ne(appointments.status, "canceled")
-              )
-            ),
-        ])
-
-      const isSlotBlocked = (slot: Date): boolean => {
-        const slotEnd = addMinutes(slot, serviceDuration)
-
-        for (const block of timeBlocks) {
-          if (
-            isBefore(slot, block.endsAt) &&
-            isAfter(slotEnd, block.startsAt)
-          ) {
-            return true
-          }
-        }
-
-        for (const block of recurringBlocks) {
-          const { start, end } = utcRangeOnLocalDay(
-            date,
-            block.startTime,
-            block.endTime
-          )
-
-          if (isBefore(slot, end) && isAfter(slotEnd, start)) {
-            return true
-          }
-        }
-
-        for (const appt of existingAppointments) {
-          if (
-            isBefore(slot, appt.endTime) &&
-            isAfter(slotEnd, appt.startTime)
-          ) {
-            return true
-          }
-        }
-
-        return false
-      }
-
-      const now = new Date()
-      const availableSlots = allSlots
-        .filter(slot => !isSlotBlocked(slot))
-        .filter(slot => isAfter(slot, now))
-
-      return reply.send({ items: availableSlots })
+      const date =
+        schedule && days.find(day => freeSlotsOn(schedule, day).length > 0)
+      return reply.send({ date: date ?? null })
     }
   )
 }

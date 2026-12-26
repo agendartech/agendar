@@ -1,8 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
+import { parseISO } from "date-fns"
 import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { getAvailability } from "@/http/public/get-public-availability"
+import {
+  getAvailability,
+  getNextAvailableDay,
+} from "@/http/public/get-public-availability"
 import { cn, toISODateString } from "@/lib/utils"
 import { BookingCalendar } from "./booking-calendar"
 
@@ -31,6 +35,32 @@ export function CalendarBooking({
   setSelectedTime,
   wide = false,
 }: CalendarBookingProps) {
+  // Sem dia escolhido, abre no primeiro com horário livre. Se a busca falhar,
+  // a pessoa escolhe o dia no calendário.
+  const { data: nextDay, isLoading: isFindingDay } = useQuery({
+    queryKey: [
+      "public",
+      "next-available-day",
+      { employeeId, establishmentId, serviceId },
+    ],
+    queryFn: () =>
+      getNextAvailableDay({
+        employeeId: employeeId!,
+        establishmentId: establishmentId!,
+        serviceId: serviceId!,
+      }),
+    enabled: Boolean(
+      !selectedDate && employeeId && establishmentId && serviceId
+    ),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+
+  useEffect(() => {
+    if (nextDay && !selectedDate) setSelectedDate(parseISO(nextDay))
+  }, [nextDay, selectedDate, setSelectedDate])
+
   const { data: rawTimeSlots, isLoading } = useQuery({
     queryKey: [
       "public",
@@ -97,9 +127,11 @@ export function CalendarBooking({
           <div className={cn("flex flex-col", wide && "lg:flex-row")}>
             <div className="flex-1 p-4">
               <BookingCalendar
+                // Remonta para mostrar o mês do dia encontrado.
+                key={nextDay ?? "calendar"}
                 selected={selectedDate}
                 onSelect={setSelectedDate}
-                defaultMonth={selectedDate}
+                defaultMonth={nextDay ? parseISO(nextDay) : undefined}
                 disabled={date =>
                   date < new Date(new Date().setHours(0, 0, 0, 0))
                 }
@@ -115,14 +147,19 @@ export function CalendarBooking({
             >
               <div className="p-4">
                 <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                  {isLoading && (
-                    <div className="col-span-5 text-sm text-muted-foreground text-center">
+                  {(isLoading || (isFindingDay && !selectedDate)) && (
+                    <div className="col-span-full text-sm text-muted-foreground text-center">
                       Carregando horários...
                     </div>
                   )}
                   {!isLoading && timeSlots?.length === 0 && (
-                    <div className="col-span-5 text-sm text-muted-foreground text-center">
+                    <div className="col-span-full text-sm text-muted-foreground text-center">
                       Nenhum horário disponível
+                    </div>
+                  )}
+                  {!selectedDate && nextDay === null && (
+                    <div className="col-span-full text-sm text-muted-foreground text-center">
+                      Nenhum horário disponível nos próximos dias
                     </div>
                   )}
                   {timeSlots?.map(time => (

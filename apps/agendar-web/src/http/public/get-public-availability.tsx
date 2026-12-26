@@ -18,3 +18,15 @@ export async function getAvailability(params: AvailabilityParams) {
 
   return response.data.items
 }
+
+/** Primeiro dia ("YYYY-MM-DD") com horário livre, ou null se não achar. */
+export async function getNextAvailableDay(
+  params: Omit<AvailabilityParams, "date">
+) {
+  const response = await api.get<{ date: string | null }>(
+    "/availability/next-day",
+    { params }
+  )
+
+  return response.data.date
+}
