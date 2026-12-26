@@ -71,7 +71,9 @@ dos serviços e das comissões. Só o dono acessa.
   (`club_payments.paid_at`); cada dia traz `value` (total), `services`,
   `products` e `subscriptions` em centavos. O card "Receita Total" soma os
   dias.
-- `net-revenue` e `GET /expenses` usam `utils/revenue-totals.ts`: o lucro depois
-  das despesas parte da mesma conta da receita líquida.
-- `net-revenue` = serviços − comissões + lucro dos produtos
-  (preço de venda − custo) + mensalidades do clube.
+- `net-revenue` = receita total − custos (comissões, folha, despesas fixas e
+  variáveis e custo dos produtos vendidos). É o mesmo lucro de
+  `GET /expenses` (`getExpensesReport`), para os dois baterem.
+- Para o profissional com acesso aos relatórios, `net-revenue` desconta só
+  comissões e custo dos produtos e devolve `includesExpenses: false`: com a
+  folha no valor, ele descobriria os salários.

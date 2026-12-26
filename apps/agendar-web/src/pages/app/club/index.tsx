@@ -54,7 +54,7 @@ import {
 import { searchSaleCustomers } from "@/http/products/sales"
 import { getServices } from "@/http/services/get-services"
 import { getErrorMessage } from "@/lib/error-message"
-import { maskPhone } from "@/lib/masks"
+import { displayPhone } from "@/lib/masks"
 import { requireArea } from "@/lib/route-guards"
 import {
   convertCentsToUnmasked,
@@ -304,7 +304,7 @@ function Club() {
                         {member.customer.name}
                       </p>
                       <p className="text-muted-foreground">
-                        {maskPhone(member.customer.phoneNumber)} ·{" "}
+                        {displayPhone(member.customer.phoneNumber)} ·{" "}
                         {member.plan.name}
                       </p>
                     </div>
@@ -753,7 +753,7 @@ function AddMemberDialog({
                       {customer.name}
                     </span>
                     <span className="shrink-0 text-muted-foreground">
-                      {maskPhone(customer.phoneNumber)}
+                      {displayPhone(customer.phoneNumber)}
                     </span>
                   </button>
                 </li>

@@ -59,8 +59,9 @@ export const queryKeys = {
   // Reports
   dailyRevenue: (params: { startDate: string; endDate: string }) =>
     ["reports", "daily-revenue", params] as const,
+  // Sob "expenses": mudar despesa ou salário também muda a receita líquida.
   netRevenue: (params: { startDate: string; endDate: string }) =>
-    ["reports", "net-revenue", params] as const,
+    ["expenses", "net-revenue", params] as const,
   averageTicket: (params: { startDate: string; endDate: string }) =>
     ["reports", "average-ticket", params] as const,
   appointmentsCount: (params: { startDate: string; endDate: string }) =>

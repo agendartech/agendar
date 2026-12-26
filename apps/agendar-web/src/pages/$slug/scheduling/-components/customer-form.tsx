@@ -67,6 +67,15 @@ export function CreateCustomerForm({
     getValues: () => form.getValues(),
   }))
 
+  // A tela vem rolada dos horários: volta ao primeiro campo.
+  const formElementRef = React.useRef<HTMLFormElement>(null)
+  React.useEffect(() => {
+    formElementRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    })
+  }, [])
+
   const debounceRef = React.useRef<NodeJS.Timeout | null>(null)
 
   async function handlePhoneChange(value: string) {
@@ -100,7 +109,11 @@ export function CreateCustomerForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        ref={formElementRef}
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="scroll-mt-4 space-y-4"
+      >
         <FormField
           control={form.control}
           name="phoneNumber"

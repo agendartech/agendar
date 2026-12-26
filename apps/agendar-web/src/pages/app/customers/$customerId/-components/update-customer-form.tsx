@@ -15,10 +15,11 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-
 import { Textarea } from "@/components/ui/textarea"
+import { useAuth } from "@/hooks/use-auth"
 import { deleteCustomer } from "@/http/customers/delete-customer"
 import { updateCustomer } from "@/http/customers/update-customer"
+import { canAccess } from "@/lib/employee-permissions"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
 import { formatIsoToDateBr } from "@/lib/utils"
 import { type Customer, updateCustomerSchema } from "@/lib/validations/customer"
@@ -49,6 +50,8 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
     mutationFn: updateCustomer,
   })
 
+  // O dono libera por profissional; a API confere de novo.
+  const canDelete = canAccess(useAuth(), "excluir_clientes")
   const { mutateAsync: deleteCustomerMutate, isPending: deleteIsPending } =
     useMutation({
       mutationFn: deleteCustomer,
@@ -227,30 +230,32 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
               <Loader2 className="size-4 animate-spin ml-2" />
             ) : null}
           </Button>
-          <Button
-            variant="destructive"
-            type="button"
-            disabled={deleteIsPending}
-            onClick={async () => {
-              if (
-                confirm(
-                  "Tem certeza que deseja excluir este cliente? Os dados pessoais serão apagados e os agendamentos em aberto, a assinatura e os pacotes serão cancelados. Os valores já recebidos continuam nos relatórios."
-                )
-              ) {
-                await deleteCustomerMutate(customer.id)
+          {canDelete && (
+            <Button
+              variant="destructive"
+              type="button"
+              disabled={deleteIsPending}
+              onClick={async () => {
+                if (
+                  confirm(
+                    "Tem certeza que deseja excluir este cliente? Os dados pessoais serão apagados e os agendamentos em aberto, a assinatura e os pacotes serão cancelados. Os valores já recebidos continuam nos relatórios."
+                  )
+                ) {
+                  await deleteCustomerMutate(customer.id)
 
-                queryClient.invalidateQueries({ queryKey: ["customers"] })
+                  queryClient.invalidateQueries({ queryKey: ["customers"] })
 
-                toast.success("Cliente excluído com sucesso!")
-                navigate({ to: "/app/customers" })
-              }
-            }}
-          >
-            Excluir
-            {deleteIsPending ? (
-              <Loader2 className="size-4 animate-spin ml-2" />
-            ) : null}
-          </Button>
+                  toast.success("Cliente excluído com sucesso!")
+                  navigate({ to: "/app/customers" })
+                }
+              }}
+            >
+              Excluir
+              {deleteIsPending ? (
+                <Loader2 className="size-4 animate-spin ml-2" />
+              ) : null}
+            </Button>
+          )}
         </div>
       </form>
     </Form>
