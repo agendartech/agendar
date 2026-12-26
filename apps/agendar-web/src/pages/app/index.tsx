@@ -218,7 +218,7 @@ function Home() {
   const firstName = (isEmployee ? employee?.name : partner?.name)?.split(" ")[0]
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 md:p-6 lg:mx-0 lg:max-w-none">
       <div className="flex items-center gap-4">
         {logoUrl && (
           <img
@@ -238,10 +238,16 @@ function Home() {
         </p>
       )}
 
-      {!isEmployee && <TrialCard />}
-      {!isEmployee && <StoreStatusCard />}
+      {/* No computador, os dois avisos ficam lado a lado. */}
+      {!isEmployee && (
+        <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:*:flex-1">
+          <TrialCard />
+          <StoreStatusCard />
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {/* No computador, até 7 atalhos por linha, preenchendo a largura. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(max(10rem,13%),1fr))]">
         {(isEmployee
           ? employeeShortcuts({ role, employee })
           : PARTNER_SHORTCUTS.filter(
@@ -330,7 +336,7 @@ function StoreStatusCard() {
   const open = establishment.active
 
   return (
-    <div className="space-y-3 rounded-2xl bg-muted p-4">
+    <div className="flex flex-col gap-3 rounded-2xl bg-muted p-4 lg:flex-row lg:items-center lg:justify-between">
       <p
         className={
           open
@@ -343,7 +349,7 @@ function StoreStatusCard() {
           : "Loja fechada, o link não aceita agendamentos"}
       </p>
       <Button
-        className="h-12 w-full text-base"
+        className="h-12 w-full text-base lg:w-auto lg:px-8"
         variant={open ? "outline" : "default"}
         disabled={isPending}
         onClick={() => mutate({ id: establishment.id, active: !open })}
