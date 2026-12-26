@@ -109,6 +109,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 - `components/appointment-alerts.tsx`: no painel (dono e profissional), consulta `/establishments/appointments/recent` a cada 20s; agendamento novo toca som, mostra notificação do navegador e faixa laranja no topo
 - `lib/customer-session.ts`: "login automático" do cliente no link público. O telefone fica no `localStorage` por slug depois do primeiro agendamento ou consulta; no próximo agendamento a etapa "Seus dados" é pulada. "Não é você?" apaga
+- `customer-form.tsx` (link público): ao digitar o celular de quem já é cliente, o nome e o nascimento vêm preenchidos. O nascimento aparece como `DD/MM/••••` (a API sem login não devolve o ano), fica travado e não é reenviado
 - `lib/use-customer-appointment-watcher.ts`: com o link aberto, avisa o cliente quando o salão cancela, conclui ou marca horário
 - `$slug/-components/save-to-home-screen.tsx`: botão "Salvar no celular" (manifesto em `GET /public/:slug/manifest.webmanifest`)
 - Aba "Produtos" (`$slug/-components/establishment-products-list.tsx`): o cliente escolhe quantidades e lança na própria comanda com nome e celular (`POST /public/:slug/products/tab`); paga no salão. A fidelidade aparece nos cards dos serviços, não tem aba própria

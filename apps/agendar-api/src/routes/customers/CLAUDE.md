@@ -39,6 +39,8 @@ GET /customers/verify?phone={phone}&slug={slug}&packageId={optional}
 Retorna:
 - `id`, nome e celular do cliente se existir. CPF, e-mail, endereço,
   nascimento e observações vêm sempre `null`: a rota não tem login
+- `birthDayMonth`: dia e mês do nascimento ("DD/MM") ou `null`. O link mostra
+  o campo já preenchido com o ano oculto; o ano nunca sai sem login
 - `hasPackageAvailable`: boolean indicando se tem pacote ativo
 
 ### Critérios de Pacote Disponível:

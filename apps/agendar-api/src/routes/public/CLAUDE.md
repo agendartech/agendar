@@ -35,7 +35,7 @@ e profissional, serviço ou pacote de outra loja (`utils/business-hours.ts`).
 
 ### Cliente:
 - `POST /customers/:slug` - Criar cliente; se já existe, só completa os campos vazios (sem login não troca dado existente)
-- `GET /customers/verify` - Verificar se cliente existe por telefone (sem dados pessoais além do nome)
+- `GET /customers/verify` - Verificar se cliente existe por telefone (sem dados pessoais além do nome e do dia/mês do nascimento)
 
 ### Fidelidade:
 - `GET /loyalty-programs` - Programas de fidelidade do estabelecimento

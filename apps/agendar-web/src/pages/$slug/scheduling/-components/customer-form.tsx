@@ -46,8 +46,13 @@ export function CreateCustomerForm({
   staff = false,
 }: CreateCustomerFormProps) {
   const full = signupMode === "full"
+  // "DD/MM" do nascimento que a loja já tem. Com ele o campo aparece preenchido
+  // e não é enviado: a API mantém a data do cadastro.
+  const [savedBirthday, setSavedBirthday] = React.useState<string | null>(null)
   const form = useForm<CreateCustomerRequest>({
-    resolver: zodResolver(customerSchemaFor(staff ? "full" : signupMode)),
+    resolver: zodResolver(
+      customerSchemaFor(staff || savedBirthday ? "full" : signupMode)
+    ),
     defaultValues: {
       name: "",
       birthDate: "",
@@ -78,9 +83,30 @@ export function CreateCustomerForm({
 
   const debounceRef = React.useRef<NodeJS.Timeout | null>(null)
 
+  function showSavedBirthday(dayMonth: string | null | undefined) {
+    if (!dayMonth) return
+    setSavedBirthday(dayMonth)
+    form.setValue("birthDate", "")
+    form.clearErrors("birthDate")
+  }
+
+  // Voltando do resumo, o celular já vem preenchido: busca o nascimento de novo.
+  React.useEffect(() => {
+    const numbers = onlyNumbers(form.getValues("phoneNumber"))
+    if (numbers.length < 11 || form.getValues("birthDate")) return
+    customerVerify(numbers, establishmentSlug, packageId)
+      .then(verified => {
+        if (onlyNumbers(form.getValues("phoneNumber")) !== numbers) return
+        showSavedBirthday(verified.birthDayMonth)
+      })
+      .catch(() => null)
+  }, [])
+
   async function handlePhoneChange(value: string) {
     const masked = maskPhone(value)
     form.setValue("phoneNumber", masked)
+    // Outro número pode ser outra pessoa.
+    setSavedBirthday(null)
 
     const numbers = onlyNumbers(masked)
 
@@ -95,10 +121,12 @@ export function CreateCustomerForm({
           packageId
         ).catch(() => null)
         if (!verified) return
+        if (onlyNumbers(form.getValues("phoneNumber")) !== numbers) return
 
-        // A API não devolve os demais dados pessoais sem login.
+        // Sem login a API devolve só o nome e o dia/mês do nascimento.
         form.setValue("name", verified.name ?? "")
         form.setValue("phoneNumber", maskPhone(verified.phoneNumber))
+        showSavedBirthday(verified.birthDayMonth)
 
         if (onPackageAvailable && verified.hasPackageAvailable !== undefined) {
           onPackageAvailable(verified.hasPackageAvailable)
@@ -163,17 +191,26 @@ export function CreateCustomerForm({
             <FormItem>
               <FormLabel>
                 Data de Nascimento
-                <span className="ml-1 text-xs font-normal text-red-600">
-                  {full || staff ? "(opcional)" : "(obrigatório)"}
-                </span>
+                {!savedBirthday && (
+                  <span className="ml-1 text-xs font-normal text-red-600">
+                    {full || staff ? "(opcional)" : "(obrigatório)"}
+                  </span>
+                )}
               </FormLabel>
               <FormControl>
                 <Input
                   placeholder="DD/MM/AAAA"
                   {...field}
+                  value={savedBirthday ? `${savedBirthday}/••••` : field.value}
+                  readOnly={!!savedBirthday}
                   onChange={e => field.onChange(maskDate(e.target.value))}
                 />
               </FormControl>
+              {savedBirthday && (
+                <p className="text-xs text-muted-foreground">
+                  Já está no cadastro. O ano fica oculto por segurança.
+                </p>
+              )}
               <FormMessage />
             </FormItem>
           )}
