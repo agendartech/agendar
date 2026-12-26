@@ -27,6 +27,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { deleteCustomer } from "@/http/customers/delete-customer"
 import { updateCustomer } from "@/http/customers/update-customer"
 import { canAccess } from "@/lib/employee-permissions"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
 import { formatIsoToDateBr } from "@/lib/utils"
 import { type Customer, updateCustomerSchema } from "@/lib/validations/customer"
@@ -78,7 +79,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}

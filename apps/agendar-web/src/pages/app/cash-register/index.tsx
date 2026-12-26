@@ -85,7 +85,7 @@ function CashRegisterPage() {
   })
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 pb-10 md:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 pb-10 md:p-6 lg:max-w-none">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Caixa</h1>
         <p className="text-muted-foreground">
@@ -273,7 +273,7 @@ function TabsOfTheDay() {
             : "Nenhuma comanda aqui."}
         </p>
       )}
-      <div className="space-y-3">
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0 xl:grid-cols-3">
         {list.map(tab => (
           <TabCard
             key={tab.key}
@@ -564,8 +564,10 @@ function RegisterPanel() {
       )}
 
       {state.closings.filter(c => c.id !== lastClosed?.id).length > 0 && (
-        <div className="space-y-3">
-          <h2 className="font-semibold">Fechamentos anteriores</h2>
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0 xl:grid-cols-3">
+          <h2 className="font-semibold lg:col-span-full">
+            Fechamentos anteriores
+          </h2>
           {state.closings
             .filter(c => c.id !== lastClosed?.id)
             .map(register => (

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { createCustomer } from "@/http/customers/create-customer"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
 import { requireArea } from "@/lib/route-guards"
 import {
@@ -87,7 +88,7 @@ function NewCustomer() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-8 max-w-md"
+          className={WIDE_FORM}
         >
           <FormField
             control={form.control}

@@ -123,7 +123,7 @@ export function UpdateEmployeeServices({
   }
 
   return (
-    <div className="space-y-6 max-w-xl">
+    <div className="max-w-xl space-y-6 lg:max-w-none">
       <form
         onSubmit={event => {
           event.preventDefault()

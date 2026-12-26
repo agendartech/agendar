@@ -55,8 +55,8 @@ function RouteComponent() {
     })
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl pb-8">
-      <div className="flex items-center gap-1 border-b bg-card px-2 py-2">
+    <div className="mx-auto w-full min-w-0 max-w-3xl pb-8 lg:max-w-none">
+      <div className="flex items-center gap-1 border-b bg-card px-2 py-2 lg:px-4">
         <Button
           variant="ghost"
           className="shrink-0 px-2"

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getAvailability } from "@/http/public/get-public-availability"
-import { toISODateString } from "@/lib/utils"
+import { cn, toISODateString } from "@/lib/utils"
 import { BookingCalendar } from "./booking-calendar"
 
 interface CalendarBookingProps {
@@ -14,6 +14,8 @@ interface CalendarBookingProps {
   employeeId: string | null
   serviceId: string | null
   establishmentId: string | null
+  /** No painel: calendário e horários lado a lado no computador. */
+  wide?: boolean
 }
 
 export function CalendarBooking({
@@ -24,6 +26,7 @@ export function CalendarBooking({
   setSelectedDate,
   selectedTime,
   setSelectedTime,
+  wide = false,
 }: CalendarBookingProps) {
   const { data: rawTimeSlots, isLoading } = useQuery({
     queryKey: [
@@ -80,9 +83,9 @@ export function CalendarBooking({
 
   return (
     <div ref={calendarRef} className="scroll-mt-4 space-y-4">
-      <Card className="w-full max-w-4xl mx-auto">
+      <Card className={cn("w-full max-w-4xl mx-auto", wide && "lg:max-w-none")}>
         <CardContent className="p-0">
-          <div className="flex flex-col">
+          <div className={cn("flex flex-col", wide && "lg:flex-row")}>
             <div className="flex-1 p-4">
               <BookingCalendar
                 selected={selectedDate}
@@ -94,7 +97,13 @@ export function CalendarBooking({
               />
             </div>
 
-            <div ref={slotsRef} className="w-full scroll-my-4 border-t">
+            <div
+              ref={slotsRef}
+              className={cn(
+                "w-full scroll-my-4 border-t",
+                wide && "lg:w-1/2 lg:border-t-0 lg:border-l"
+              )}
+            >
               <div className="p-4">
                 <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                   {isLoading && (

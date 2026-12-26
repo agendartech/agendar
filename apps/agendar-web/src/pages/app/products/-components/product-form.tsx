@@ -19,7 +19,9 @@ import { MaskInput } from "@/components/ui/mask-input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { Product, ProductInput } from "@/http/products/products"
+import { WIDE_FORM } from "@/lib/form-layout"
 import {
+  cn,
   convertCentsToUnmasked,
   convertUnmaskedToCents,
   formatPriceFromCents,
@@ -96,7 +98,7 @@ export function ProductForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleSubmit)}
-        className="max-w-md space-y-6"
+        className={cn(WIDE_FORM, "space-y-6")}
       >
         <FormField
           control={form.control}

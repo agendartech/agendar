@@ -41,7 +41,7 @@ function Expenses() {
   const monthLabel = format(month, "MMMM 'de' yyyy", { locale: ptBR })
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-2xl space-y-4 p-4 md:p-6 lg:max-w-none">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Despesas</h1>
         <Button onClick={() => setEditing("new")}>
@@ -78,8 +78,8 @@ function Expenses() {
           Não foi possível carregar as despesas
         </p>
       ) : (
-        <>
-          <div className="space-y-1 rounded-2xl bg-muted p-4">
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+          <div className="space-y-1 rounded-2xl bg-muted p-4 lg:col-span-full">
             <p className="text-sm text-muted-foreground">
               Total de despesas do mês
             </p>
@@ -134,7 +134,7 @@ function Expenses() {
               </>
             }
           />
-        </>
+        </div>
       )}
 
       {editing && (

@@ -87,7 +87,7 @@ export function OnlinePayments({
   const { account, available, store } = settings
 
   return (
-    <div ref={contentRef} className="max-w-lg scroll-mt-32 space-y-8">
+    <div ref={contentRef} className="max-w-lg scroll-mt-32 space-y-8 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
       <section className="space-y-3">
         <p className="text-sm text-muted-foreground">
           Escolha como o cliente paga os <b>pacotes</b> e as <b>assinaturas</b>{" "}

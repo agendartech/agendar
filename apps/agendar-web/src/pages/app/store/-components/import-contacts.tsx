@@ -66,7 +66,7 @@ export function ImportContacts() {
   })
 
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="max-w-xl space-y-4 lg:max-w-none">
       <p className="text-sm text-muted-foreground">
         Traga os contatos da agenda do celular para a lista de clientes, todos
         de uma vez. Quem já é cliente (mesmo celular) não é duplicado.

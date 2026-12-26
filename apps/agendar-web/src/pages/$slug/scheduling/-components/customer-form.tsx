@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { customerVerify } from "@/http/public/customer-verify"
 import { maskDate, maskPhone } from "@/lib/masks"
-import { onlyNumbers } from "@/lib/utils"
+import { cn, onlyNumbers } from "@/lib/utils"
 import {
   type CreateCustomerRequest,
   type CustomerSignupMode,
@@ -140,7 +140,11 @@ export function CreateCustomerForm({
       <form
         ref={formElementRef}
         onSubmit={form.handleSubmit(onSubmit)}
-        className="scroll-mt-4 space-y-4"
+        className={cn(
+          "scroll-mt-4 space-y-4",
+          staff &&
+            "lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0"
+        )}
       >
         <FormField
           control={form.control}
