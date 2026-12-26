@@ -122,7 +122,7 @@ Axios configurado em `src/http/` com interceptors para:
 - `/app/store?tab=pagamentos` (só dono; `online-payments-guide.tsx` traz os passos para conectar e, com o online ligado, para começar a vender): formas aceitas e conta do Mercado Pago, no fim da aba Geral. O que foi recebido (Pix, crédito, débito) e as devoluções ficam em `/app/dashboard?tab=online`, também só do dono. `/app/mercado-pago` é a volta da autorização da conta
 - `/app/store?tab=mensagens` (só dono, `store/-components/customer-messages.tsx`): liga, desliga e edita as mensagens de WhatsApp ao cliente, com prévia. `/$slug/avisos?c=&k=` é a página do "Não quer mais receber?" que vai nas mensagens
 - "Meus agendamentos" (`$slug/-components/customer-search.tsx`): abas Agendamentos, Pacotes, Fidelidade e Assinatura (`customer-club-tab.tsx`, via `GET /public/:slug/club/me`), com ícone em cima do nome no celular
-- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo. A tela desce sozinha até o calendário e, escolhido o dia, até os horários (`scheduling/-components/calendar-booking.tsx`)
+- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo. A tela desce sozinha até o calendário e, escolhido o dia, até os horários (`scheduling/-components/calendar-booking.tsx`). Os horários livres nunca vêm do cache e são buscados de novo a cada 30 segundos: horário cancelado volta sozinho
 
 ## Painel do administrador (`admin/`)
 
