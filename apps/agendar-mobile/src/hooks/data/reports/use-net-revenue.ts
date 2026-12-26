@@ -11,7 +11,7 @@ export function useNetRevenue(params: GetNetRevenueParams) {
     queryFn: async () => {
       const { data, error } = await getNetRevenue(params)
       if (error) throw error
-      return data ?? { value: 0 }
+      return data ?? { value: 0, includesExpenses: true }
     },
     enabled: !!params.startDate && !!params.endDate,
     staleTime: 5 * 60 * 1000,

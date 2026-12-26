@@ -12,8 +12,9 @@ const toCents = (reais: string | undefined) =>
   Math.round(Number.parseFloat(reais ?? "0") * 100)
 
 /**
- * Receitas, custo dos produtos e comissões do período, em centavos. É a base
- * da Receita Líquida e do lucro depois das despesas, para os dois baterem.
+ * Receitas, custo dos produtos e comissões do período, em centavos. O
+ * `netRevenue` daqui ainda não desconta despesas nem folha: quem desconta é o
+ * relatório de despesas (routes/expenses/get-report.ts).
  */
 export async function getRevenueTotals(
   establishmentId: string,
