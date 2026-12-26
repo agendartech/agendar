@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/hooks/use-auth"
 import { getProducts } from "@/http/products/products"
+import { canAccess } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
 
@@ -26,6 +28,7 @@ function normalize(text: string) {
 
 function Products() {
   const navigate = useNavigate()
+  const auth = useAuth()
   const [search, setSearch] = useState("")
   const { data, isLoading } = useQuery({
     queryKey: ["products"],
@@ -55,11 +58,13 @@ function Products() {
           <Button asChild>
             <Link to="/app/products/new">Adicionar</Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link to="/app/products/sell">
-              <ShoppingBag className="size-4" /> Vender
-            </Link>
-          </Button>
+          {canAccess(auth, "vender_produtos") && (
+            <Button asChild variant="outline">
+              <Link to="/app/products/sell">
+                <ShoppingBag className="size-4" /> Vender
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

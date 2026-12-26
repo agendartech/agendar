@@ -78,7 +78,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 ### Rotas protegidas:
 - `requirePartner`: employees, expenses, packages, loyalty-programs e sub-rotas (só o dono)
-- `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
+- `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, products/sell (vender_produtos), my-blocks (bloquear_horarios), club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
 
 ## Cadastro de profissional (`app/employees`)
 
@@ -89,7 +89,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 ## Agenda (`app/agenda`)
 
-- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Marcar como pronto, Comanda, WhatsApp, Cancelar). Não há check-out avulso: "Pronto" só avisa que o serviço foi feito (sem pagamento) e o atendimento é concluído ao fechar a comanda, onde os prontos já vêm selecionados e os outros ficam em aberto ou são excluídos com motivo (é o mesmo cancelamento). Cancelar e Excluir só aparecem para o dono e para quem tem a permissão "Excluir serviços". O dono vê quem cancelou, quando e o motivo no cartão, em "Cancelados"
+- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Marcar como pronto, Comanda, WhatsApp, Cancelar). Não há check-out avulso: "Pronto" só avisa que o serviço foi feito (sem pagamento) e o atendimento é concluído ao fechar a comanda, onde os prontos já vêm selecionados e os outros ficam em aberto ou são excluídos com motivo (é o mesmo cancelamento). Cancelar e Excluir só aparecem para o dono e para quem tem a permissão "Excluir serviços"; Comanda, com "Fechar comanda e receber" ou "Caixa"; WhatsApp, com "Telefone dos clientes" ou "Clientes" (a API manda o celular vazio). O dono vê quem cancelou, quando e o motivo no cartão, em "Cancelados"
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
 - "+ Incluir na agenda" (no topo, não flutua) abre `app/agenda/new`: só a lista de serviços do link e, depois, o `SchedulingFromService` com a prop `staff`. Nesse modo os dados do cliente começam em branco, o cliente lembrado no aparelho não é usado nem trocado, o nascimento é opcional e os avisos do cliente não são ativados neste aparelho
 

@@ -15,6 +15,7 @@ import {
   services,
 } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { canSeeCustomerPhone } from "@/utils/employee-permissions"
 
 const appointmentStatusSchema = z.enum(appointmentStatusValues)
 
@@ -93,6 +94,7 @@ export async function listAppointments(app: FastifyInstance) {
           establishmentId,
           employeeId: currentEmployeeId,
           actorEmployeeId,
+          employeePermissions,
         } = await request.getCurrentEstablishmentId()
         const {
           page,
@@ -104,6 +106,8 @@ export async function listAppointments(app: FastifyInstance) {
           customerId,
         } = request.query
         const employeeId = currentEmployeeId ?? request.query.employeeId
+
+        const showPhone = canSeeCustomerPhone(employeePermissions)
 
         const offset = (page - 1) * perPage
 
@@ -145,7 +149,7 @@ export async function listAppointments(app: FastifyInstance) {
                 id: customers.id,
                 name: customers.name,
                 // Excluído não tem celular (utils/archive.ts).
-                phoneNumber: sql<string>`CASE WHEN ${customers.deletedAt} IS NULL THEN ${customers.phoneNumber} ELSE '' END`,
+                phoneNumber: sql<string>`CASE WHEN ${customers.deletedAt} IS NULL AND ${showPhone}::boolean THEN ${customers.phoneNumber} ELSE '' END`,
               },
               customerServicePackageId: appointments.customerServicePackageId,
               package: {

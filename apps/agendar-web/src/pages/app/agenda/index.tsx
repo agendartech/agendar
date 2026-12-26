@@ -34,7 +34,7 @@ import {
 } from "@/http/appointments/get-appointments"
 import { setServiceDone } from "@/http/appointments/set-service-done"
 import { getEmployees } from "@/http/employees/get-employees"
-import { canAccess } from "@/lib/employee-permissions"
+import { canAccess, canAccessAny } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
 import { cn } from "@/lib/utils"
 import { SHOW_ALL } from "../-components/appointments-filters"
@@ -555,6 +555,12 @@ function AppointmentCard({
   const minutes = Math.round(
     (new Date(appointment.endTime).getTime() - start.getTime()) / 60000
   )
+  const { role, employee } = useAuth()
+  // O dono libera por profissional; a API confere de novo.
+  const canCloseTab = canAccessAny({ role, employee }, [
+    "fechar_comanda",
+    "caixa",
+  ])
   const phone = appointment.customer.phoneNumber?.replace(/\D/g, "")
 
   return (
@@ -628,9 +634,11 @@ function AppointmentCard({
           )}
         {appointment.status === "scheduled" && (
           <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5 [&>*]:w-full [&>*]:px-2">
-            <Button variant="outline" size="sm" onClick={onOpenTab}>
-              <Receipt className="size-4" /> Comanda
-            </Button>
+            {canCloseTab && (
+              <Button variant="outline" size="sm" onClick={onOpenTab}>
+                <Receipt className="size-4" /> Comanda
+              </Button>
+            )}
             {phone && (
               <Button variant="outline" size="sm" asChild>
                 <a

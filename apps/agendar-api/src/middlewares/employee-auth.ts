@@ -42,6 +42,7 @@ export const employeeAuth = fastifyPlugin(async (app: FastifyInstance) => {
           throw new ForbiddenError("Only employees can access this resource")
         }
 
+        let employeePermissions: string[] = []
         const url = request.routeOptions.url ?? ""
         if (!ALWAYS_ALLOWED.has(`${request.method} ${url}`)) {
           const employee = await db.query.employees.findFirst({
@@ -58,9 +59,10 @@ export const employeeAuth = fastifyPlugin(async (app: FastifyInstance) => {
           ) {
             throw new ForbiddenError("You do not have access to this resource")
           }
+          employeePermissions = employee.permissions
         }
 
-        return { employeeId: sub, establishmentId }
+        return { employeeId: sub, establishmentId, employeePermissions }
       } catch (error) {
         if (error instanceof ForbiddenError) throw error
         throw new UnauthorizedError("Invalid token")

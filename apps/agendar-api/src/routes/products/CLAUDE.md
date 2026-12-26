@@ -8,19 +8,25 @@ do cliente.
 | Rota | Quem | O que faz |
 |---|---|---|
 | `GET /products` | dono | Lista com preço de venda, custo e estoque |
-| `GET /products/for-sale` | dono e profissional | Só ativos, sem custo (para a comanda) |
+| `GET /products/for-sale` | dono e "vender_produtos" | Só ativos, sem custo (para a comanda) |
 | `GET /products/:id` | dono | Detalhe |
 | `POST /products` | dono | Cadastra |
 | `PUT /products/:id` | dono | Edita, inclusive o estoque |
 | `DELETE /products/:id` | dono | Apaga; o histórico de vendas fica |
-| `GET /products/sales/customers?search=` | dono e profissional | Busca enxuta de cliente (nome, celular) |
-| `POST /products/sales` | dono e profissional | Venda no balcão: `paid:false` lança na comanda, `paid:true` recebe na hora |
-| `GET /products/sales/open?customerId=` | dono e profissional | Itens lançados na comanda e ainda não pagos |
-| `DELETE /products/sales/:id` | dono e profissional | Tira item não pago da comanda e devolve o que saiu do estoque |
-| `POST /products/sales/pay` | dono e profissional | Recebe no balcão tudo que está em aberto do cliente |
+| `GET /products/sales/customers?search=` | dono e "vender_produtos" | Busca enxuta de cliente (nome, celular) |
+| `POST /products/sales` | dono e "vender_produtos" | Venda no balcão: `paid:false` lança na comanda, `paid:true` recebe na hora |
+| `GET /products/sales/open?customerId=` | dono e "vender_produtos" | Itens lançados na comanda e ainda não pagos |
+| `DELETE /products/sales/:id` | dono e "vender_produtos" | Tira item não pago da comanda e devolve o que saiu do estoque |
+| `POST /products/sales/pay` | dono e "vender_produtos" | Recebe no balcão tudo que está em aberto do cliente |
 | `GET /public/:slug/products` | link público | Produtos ativos com estoque, para o cliente |
 | `GET /public/:slug/products/tab?phone=` | link público | Itens em aberto na comanda do cliente |
 | `POST /public/:slug/products/tab` | link público | Cliente lança produtos na própria comanda (nome + celular; cria o cliente se não existir) |
+
+As rotas do dono também valem para o profissional com a permissão "produtos"
+(cadastro e estoque). Além de "vender_produtos": agenda e caixa leem
+`sales/open`, caixa usa `DELETE /products/sales/:id` e `sales/pay`, e
+assinaturas usa `sales/customers`. Produto novo em `close-tab` exige
+"vender_produtos" (403).
 
 Preço e custo trafegam em centavos (`"3500"`) e ficam em reais no banco, como
 em `services`.

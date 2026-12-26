@@ -8,10 +8,12 @@ import { paymentTypeValues } from "@/db/schema/appointments"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { ForbiddenError } from "@/routes/_erros/forbidden-request-error"
 import { completeOrUpdateAppointment } from "@/routes/appointments/update-appointment-status"
 import { findPendingMembership, registerClubPayment } from "@/routes/club"
 import { getClubCoverage } from "@/routes/club/coverage"
 import { payOpenSales, sellProducts } from "@/routes/products/sell-products"
+import { canSellProducts } from "@/utils/employee-permissions"
 import { paymentAmountSchema } from "@/utils/schemas/money"
 
 /**
@@ -65,14 +67,25 @@ export async function closeTab(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId, actorEmployeeId } =
-          await request.getCurrentEstablishmentId()
+        const {
+          establishmentId,
+          employeeId,
+          actorEmployeeId,
+          employeePermissions,
+        } = await request.getCurrentEstablishmentId()
         const {
           items,
           products: soldProducts,
           productPaymentType,
           paymentNote,
         } = request.body
+
+        // O que já estava lançado na comanda é recebido de qualquer forma.
+        if (soldProducts.length > 0 && !canSellProducts(employeePermissions)) {
+          throw new ForbiddenError(
+            "Você não tem permissão para vender produtos"
+          )
+        }
 
         const ids = new Set(items.map(item => item.appointmentId))
         if (ids.size !== items.length) {
