@@ -67,7 +67,7 @@ Não use a mesma instância em dev e produção se houver clientes reais.
 ## Mercado Pago
 
 Uma aplicação do Agendar serve a todos os ambientes; cada loja conecta a
-própria conta depois, em Minha loja > Pagamentos.
+própria conta depois, em Minha loja, na parte de baixo (Pagamentos).
 
 1. Em https://www.mercadopago.com.br/developers/panel/app, crie a aplicação:
    pagamentos online, Checkout Pro, modelo marketplace.

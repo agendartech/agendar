@@ -45,7 +45,7 @@ const KINDS: Record<
     icon: CalendarX,
     title: "Horário cancelado",
     description:
-      "Sai quando a loja cancela um horário que ainda não passou. O motivo não aparece para o cliente.",
+      "Sai quando você ou sua equipe cancela um horário que ainda não passou. O motivo não aparece para o cliente.",
   },
   birthday: {
     icon: Gift,
@@ -61,8 +61,8 @@ const FIELDS: Record<string, { label: string; example: string }> = {
   profissional: { label: "Profissional", example: "Ana" },
   data: { label: "Data", example: "20/01/2027" },
   hora: { label: "Hora", example: "14:00" },
-  loja: { label: "Nome da loja", example: "" },
-  link: { label: "Link da loja", example: "" },
+  loja: { label: "Nome do negócio", example: "" },
+  link: { label: "Link do negócio", example: "" },
 }
 
 /** Mensagens que o cliente recebe no WhatsApp: ligar, desligar e editar. */
@@ -97,7 +97,7 @@ export function CustomerMessages({
       <p className="text-sm text-muted-foreground">
         Mensagens automáticas para o WhatsApp do cliente, sem custo para você.
         Elas saem do número do Agendar, e o final de cada uma mostra o nome e o
-        telefone da sua loja.
+        telefone do seu negócio.
       </p>
       {data.status !== "on" && (
         <p className="flex gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">

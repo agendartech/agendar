@@ -17,7 +17,7 @@ desligado e as lojas seguem só com pagamento no salão.
 | `POST /online-payments/connect` | dono | Endereço de autorização no Mercado Pago |
 | `POST /online-payments/connect/finish` | dono | Troca o `code` pelo acesso à conta e liga o online |
 | `DELETE /online-payments/connect` | dono | Para as mensalidades automáticas e desconecta |
-| `GET /online-payments/history` | dono | Pagamentos recebidos, taxa e devoluções |
+| `GET /online-payments/history` | dono | Pagamentos do período (`startDate`, `endDate`, dia de São Paulo), taxa e devoluções; `openRefunds` traz as pendentes de qualquer período |
 | `POST /online-payments/:id/refund` e `/refund/retry` | dono | Devolve valor escolhido / tenta de novo |
 | `POST /public/:slug/online-payments` | público | Abre o pagamento (`package`, `club`, `club-auto`) |
 | `GET /public/:slug/online-payments/:id?key` | público | Situação da compra |
@@ -35,6 +35,9 @@ desligado e as lojas seguem só com pagamento no salão.
   a assinatura e lança em `club_payments`, tudo com a linha travada: avisos
   repetidos não ativam duas vezes. Pagamento que não pode ser usado (em dobro,
   valor errado, já pago na loja) volta inteiro.
+- **Ainda não aprovado**: `attempt` guarda a última tentativa (`waiting` Pix
+  gerado, `review` em análise, `refused` recusado). Null: voltou sem pagar. O
+  link do cliente mostra uma mensagem para cada caso.
 - **Mensalidade automática**: `online_subscriptions` espelha a assinatura do
   Mercado Pago; cada cobrança vira uma linha em `online_payments`.
 - **Pix ou um mês só**: `jobs/online-payments.ts` avisa 3 dias antes e no dia
@@ -44,6 +47,9 @@ desligado e as lojas seguem só com pagamento no salão.
 
 ## Regras de Negócio
 
+- A fatura do cartão mostra o nome da loja (`statement_descriptor`, até 13
+  caracteres). O Mercado Pago não aceita isso na mensalidade automática: ali,
+  e na página de pagamento, vale o nome da conta conectada.
 - O aviso do Mercado Pago **nunca** é tratado como prova: ele só diz qual id
   reler com o token da loja. Por isso não há segredo de webhook.
 - O cliente não tem login: a compra é gerida com `key` (HMAC do id), que vai

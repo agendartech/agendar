@@ -29,7 +29,8 @@ export async function deleteEmployeeRecurringBlock(app: FastifyInstance) {
       },
       async (request, reply) => {
         const { blockId } = request.params
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, actorEmployeeId } =
+          await request.getCurrentEstablishmentId()
 
         const block = await db
           .select({
@@ -48,7 +49,12 @@ export async function deleteEmployeeRecurringBlock(app: FastifyInstance) {
           where: eq(employees.id, block.employeeId),
         })
 
-        if (!employee || employee.establishmentId !== establishmentId) {
+        // Profissional logado só mexe nos próprios bloqueios.
+        if (
+          !employee ||
+          employee.establishmentId !== establishmentId ||
+          (actorEmployeeId && actorEmployeeId !== employee.id)
+        ) {
           return reply.status(403).send({ message: "Unauthorized" })
         }
 

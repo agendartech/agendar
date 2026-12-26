@@ -117,7 +117,7 @@ export function CancelDialog({
             <strong>{data.service.name}</strong> de{" "}
             <strong>{data.customer.name}</strong> não será cobrado e vai para os
             cancelados da agenda. O motivo, seu nome e a hora ficam guardados
-            para o dono do salão.
+            para o dono do negócio.
           </DialogDescription>
         </DialogHeader>
 

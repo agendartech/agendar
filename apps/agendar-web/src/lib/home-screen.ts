@@ -1,4 +1,5 @@
 import React from "react"
+import { env } from "@/env"
 
 /** Como o atalho é salvo neste celular. */
 export type HomeScreenMode = "install" | "iphone" | "open-in-browser" | "menu"
@@ -37,16 +38,22 @@ function openedAsApp() {
   )
 }
 
+export function isIphoneOrIpad() {
+  const ua = navigator.userAgent
+  // O iPad se apresenta como Mac, mas tem tela de toque.
+  return (
+    /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  )
+}
+
 function currentMode(): HomeScreenMode | null {
   if (typeof window === "undefined" || installed || openedAsApp()) return null
   if (installPrompt) return "install"
   const ua = navigator.userAgent
   // Navegador de dentro do Instagram/Facebook não cria atalho.
   if (/Instagram|FBAN|FBAV|Line\//i.test(ua)) return "open-in-browser"
-  const iphone =
-    /iPhone|iPad|iPod/.test(ua) ||
-    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
-  if (iphone) return "iphone"
+  if (isIphoneOrIpad()) return "iphone"
   return "menu"
 }
 
@@ -80,6 +87,44 @@ export function setHomeScreenHead({ manifest, icon, title }: HomeScreenHead) {
   return () => {
     for (const element of elements) element.remove()
   }
+}
+
+interface PanelStore {
+  slug: string
+  name: string
+  logoUrl: string | null
+}
+
+/**
+ * Atalho do painel (dono e profissional), com o nome e a logo da loja. Sem
+ * logo cadastrada fica o ícone do Agendar. No login ainda não se sabe a loja:
+ * o atalho sai como "Agendar" e abre o painel do mesmo jeito.
+ *
+ * `undefined` é loja ainda carregando: nada vai para o <head>, para o celular
+ * não guardar o nome "Agendar" antes do nome da loja.
+ */
+export function usePanelHomeScreen(store: PanelStore | null | undefined) {
+  const loading = store === undefined
+  const { slug, name, logoUrl } = store ?? {}
+
+  React.useEffect(() => {
+    if (loading) return
+    const api = env.VITE_API_URL.replace(/\/+$/, "")
+    const removeHead = setHomeScreenHead({
+      manifest: slug
+        ? `${api}/public/${slug}/painel.webmanifest`
+        : "/app.webmanifest",
+      // Mudou a imagem: aumente o v, senão o celular usa a guardada.
+      icon: logoUrl || "/app-icon.png?v=2",
+      title: name || "Agendar",
+    })
+    // O Safari também sugere o título da página como nome do atalho.
+    document.title = name || "Agendar"
+    return () => {
+      removeHead()
+      document.title = "Agendar"
+    }
+  }, [loading, slug, name, logoUrl])
 }
 
 /**

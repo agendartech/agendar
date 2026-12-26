@@ -5,9 +5,11 @@ import React from "react"
 import { AppointmentAlerts } from "@/components/appointment-alerts"
 
 import { useAuth } from "@/hooks/use-auth"
+import { useEstablishment } from "@/hooks/use-establishment"
 import { useSubscription } from "@/hooks/use-subscription"
 import { api } from "@/lib/api-client"
 import { clearToken } from "@/lib/auth"
+import { usePanelHomeScreen } from "@/lib/home-screen"
 import { requireAuth } from "@/lib/route-guards"
 import { AppHeader } from "./-components/app-header"
 import { PlanExpiredWarning } from "./-components/plan-expired-warning"
@@ -23,6 +25,12 @@ function RouteComponent() {
   const { isLoading: authIsLoading, role } = useAuth()
   const { hasActiveSubscription, isLoading: subscriptionIsLoading } =
     useSubscription()
+  const { establishment, isLoading: establishmentIsLoading } =
+    useEstablishment()
+  usePanelHomeScreen(
+    establishment ??
+      (authIsLoading || establishmentIsLoading ? undefined : null)
+  )
 
   React.useLayoutEffect(() => {
     const interceptorId = api.interceptors.response.use(

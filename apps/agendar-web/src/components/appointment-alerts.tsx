@@ -57,16 +57,10 @@ export function AppointmentAlerts() {
   )
   const homeScreenHint = needsHomeScreen()
 
-  // Painel salvo na tela de início vira app (manifesto) e, com permissão
-  // dada, este aparelho recebe os avisos mesmo com o painel fechado.
+  // Com permissão dada, este aparelho recebe os avisos mesmo com o painel
+  // fechado.
   React.useEffect(() => {
     if (!watching) return
-    if (!document.querySelector('link[rel="manifest"]')) {
-      const link = document.createElement("link")
-      link.rel = "manifest"
-      link.href = "/app.webmanifest"
-      document.head.appendChild(link)
-    }
     if (webPushSupported() && Notification.permission === "granted") {
       enablePanelPush().catch(() => {})
     }

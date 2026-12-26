@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Check, Loader2, Share2 } from "lucide-react"
+import { Check, Loader2, QrCode, Share2 } from "lucide-react"
 import React from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -20,7 +20,10 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
+import { downloadFile } from "@/lib/download-file"
+import { isIphoneOrIpad } from "@/lib/home-screen"
 import { maskPhone } from "@/lib/masks"
+import { createStoreQrCode } from "@/lib/store-qr-code"
 import { uploadImage } from "@/lib/upload-image"
 import { slugify } from "@/lib/utils"
 import {
@@ -84,6 +87,7 @@ export function UpdateStoreForm({
       theme: establishment.theme,
       customerSignupMode: establishment.customerSignupMode ?? "simple",
       packagesEnabled: establishment.packagesEnabled ?? false,
+      productsEnabled: establishment.productsEnabled ?? false,
       clubEnabled: establishment.clubEnabled ?? false,
     },
   })
@@ -94,6 +98,7 @@ export function UpdateStoreForm({
       toast.success("Alterações salvas com sucesso!")
       queryClient.invalidateQueries({ queryKey: ["establishment"] })
       queryClient.invalidateQueries({ queryKey: ["club"] })
+      queryClient.invalidateQueries({ queryKey: ["products"] })
       setIsLoading(false)
     },
     onError: (error: any) => {
@@ -114,6 +119,40 @@ export function UpdateStoreForm({
       setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error("Erro ao copiar link")
+    }
+  }
+
+  const handleDownloadQrCode = async () => {
+    // O QR Code vai impresso: só sai com o link definitivo, já salvo.
+    if (
+      DEFAULT_SLUG.test(establishment.slug) ||
+      form.getValues("slug") !== establishment.slug
+    ) {
+      toast.error("Salve o link da loja antes de baixar o QR Code.")
+      return
+    }
+
+    try {
+      const file = createStoreQrCode({
+        name: establishment.name,
+        slug: establishment.slug,
+        url: `${window.location.origin}/${establishment.slug}`,
+      })
+
+      // No iPhone o download não vai para as Fotos, e no atalho da tela de
+      // início pode nem abrir: a lista de compartilhar tem "Salvar Imagem".
+      if (isIphoneOrIpad() && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] })
+        return
+      }
+
+      downloadFile(file)
+      toast.success("QR Code baixado!")
+    } catch (error) {
+      // Fechar a lista sem escolher também cai aqui.
+      if ((error as Error).name !== "AbortError") {
+        toast.error("Não foi possível baixar o QR Code. Tente de novo.")
+      }
     }
   }
 
@@ -240,6 +279,20 @@ export function UpdateStoreForm({
                 </div>
               </FormControl>
               <FormMessage />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleDownloadQrCode}
+                >
+                  <QrCode className="h-4 w-4" />
+                  Baixar QR Code
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Imagem para imprimir ou postar. O cliente aponta a câmera e
+                  abre o link da loja.
+                </p>
+              </div>
             </FormItem>
           )}
         />
@@ -388,7 +441,7 @@ export function UpdateStoreForm({
 
         <div className="space-y-3">
           <div>
-            <h3 className="font-medium">Planos para os clientes</h3>
+            <h3 className="font-medium">O que a loja vende</h3>
             <p className="text-sm text-muted-foreground">
               Ligue o que a loja for usar. Ligado, aparece no painel e no link
               do cliente. Desligar não apaga nada.
@@ -423,6 +476,27 @@ export function UpdateStoreForm({
                   <FormLabel>Pacotes de serviços</FormLabel>
                   <p className="text-sm text-muted-foreground">
                     O cliente compra várias sessões de uma vez e usa aos poucos.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="productsEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 rounded-md border p-3">
+                <div className="space-y-1">
+                  <FormLabel>Venda de produtos</FormLabel>
+                  <p className="text-sm text-muted-foreground">
+                    Pomada, shampoo e outros. O cliente vê no link e pede na
+                    comanda.
                   </p>
                 </div>
                 <FormControl>

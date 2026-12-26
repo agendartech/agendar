@@ -8,6 +8,10 @@ import { paymentTypeValues } from "@/db/schema/payment-type"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import {
+  canSeeCustomerPhone,
+  maskCustomerPhone,
+} from "@/utils/employee-permissions"
 import { reaisToCents } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { payOpenSales, sellProducts } from "./sell-products"
@@ -66,9 +70,13 @@ export async function productSalesRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, employeePermissions } =
+          await request.getCurrentEstablishmentId()
+        const showPhone = canSeeCustomerPhone(employeePermissions)
         const search = request.query.search
         const digits = search?.replace(/\D/g, "")
+        // Sem ver o celular, só acha por ele quem já sabe o número inteiro.
+        const searchPhone = digits && (showPhone || digits.length >= 10)
         const result = await db
           .select({
             id: customers.id,
@@ -83,7 +91,7 @@ export async function productSalesRoutes(app: FastifyInstance) {
               search
                 ? or(
                     ilike(customers.name, `%${search}%`),
-                    digits
+                    searchPhone
                       ? ilike(customers.phoneNumber, `%${digits}%`)
                       : undefined
                   )
@@ -92,7 +100,14 @@ export async function productSalesRoutes(app: FastifyInstance) {
           )
           .orderBy(asc(customers.name))
           .limit(30)
-        return reply.send(result)
+        return reply.send(
+          showPhone
+            ? result
+            : result.map(customer => ({
+                ...customer,
+                phoneNumber: maskCustomerPhone(customer.phoneNumber),
+              }))
+        )
       }
     )
 

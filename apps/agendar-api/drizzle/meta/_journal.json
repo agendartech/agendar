@@ -201,8 +201,29 @@
     {
       "idx": 28,
       "version": "7",
-      "when": 1798042974218,
-      "tag": "0028_customer_messages",
+      "when": 1798060003570,
+      "tag": "0028_online_payment_attempt",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798081907712,
+      "tag": "0029_products_enabled",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798298367635,
+      "tag": "0030_split_employee_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798300247610,
+      "tag": "0031_customer_messages",
       "breakpoints": true
     }
   ]

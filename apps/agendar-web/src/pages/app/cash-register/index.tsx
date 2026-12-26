@@ -67,7 +67,7 @@ const dayName = (day: string) =>
 const dateTime = (iso: string) => format(new Date(iso), "dd/MM HH:mm")
 const diffText = (cents: number) =>
   cents === 0
-    ? "Bateu"
+    ? "Conferido"
     : cents > 0
       ? `Sobrou ${money(cents)}`
       : `Faltou ${money(-cents)}`

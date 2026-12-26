@@ -25,6 +25,10 @@ function Store() {
     defaultValue: "geral",
   })
 
+  // Avisos e a volta do Mercado Pago abrem direto nos pagamentos, que ficam
+  // no fim da aba Geral.
+  const openPayments = tab === "pagamentos"
+
   const { establishment, isLoading } = useEstablishment()
   // Dinheiro e conta do Mercado Pago são só do dono.
   const { role } = useAuth()
@@ -38,7 +42,7 @@ function Store() {
   return (
     <div className="p-6">
       <Tabs
-        value={tab || "geral"}
+        value={openPayments ? "geral" : tab || "geral"}
         onValueChange={value => {
           setTab(value)
         }}
@@ -52,17 +56,12 @@ function Store() {
           </Button>
           <TabsList
             className={cn(
-              "h-auto w-full md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm",
-              isPartner
-                ? "grid grid-cols-3 sm:grid-cols-[repeat(5,auto)]"
-                : "grid grid-cols-3"
+              "grid h-auto w-full md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm",
+              isPartner ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
             )}
           >
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
-            {isPartner && (
-              <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
-            )}
             {isPartner && (
               <TabsTrigger value="mensagens">Mensagens</TabsTrigger>
             )}
@@ -87,7 +86,17 @@ function Store() {
               </div>
             </div>
           ) : establishment ? (
-            <UpdateStoreForm establishment={establishment} />
+            <>
+              <UpdateStoreForm establishment={establishment} />
+              {isPartner && (
+                <section className="mt-8 border-t pt-6">
+                  <h2 className="mb-4 text-xl font-bold text-foreground">
+                    Pagamentos
+                  </h2>
+                  <OnlinePayments scrollTo={openPayments} />
+                </section>
+              )}
+            </>
           ) : null}
         </TabsContent>
         <TabsContent value="availability">
@@ -110,14 +119,6 @@ function Store() {
             <UpdateAvailabilityForm availabilities={availabilities ?? []} />
           )}
         </TabsContent>
-        {isPartner && (
-          <TabsContent value="pagamentos">
-            <div className="my-4">
-              <h1 className="text-2xl font-bold text-foreground">Pagamentos</h1>
-            </div>
-            <OnlinePayments />
-          </TabsContent>
-        )}
         {isPartner && (
           <TabsContent value="mensagens">
             <div className="my-4">

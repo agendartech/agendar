@@ -112,7 +112,8 @@ export function messageFooter(
   const lines = [
     `_Mensagem automática de ${shop.name}, enviada pelo Agendar. Não responda por aqui._`,
   ]
-  if (shop.phone) lines.push(`Fale com a loja: ${displayPhone(shop.phone)}`)
+  if (shop.phone)
+    lines.push(`Fale com o estabelecimento: ${displayPhone(shop.phone)}`)
   if (kind === "confirmation" || kind === "birthday") {
     lines.push(`Não quer mais receber? ${optOutUrl}`)
   }

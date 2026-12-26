@@ -19,6 +19,7 @@ import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
 import { getPublicProducts } from "@/http/public/products"
 import { useSavedCustomer } from "@/lib/customer-session"
+import { canonicalLink } from "@/lib/seo"
 import { cn } from "@/lib/utils"
 import { useClubIncluded, usePlanBalance } from "./-components/club-included"
 import { EstablishmentClubList } from "./-components/establishment-club-list"
@@ -35,6 +36,10 @@ import { PaymentReturn } from "./-components/payment-return"
 
 export const Route = createFileRoute("/$slug/")({
   component: RouteComponent,
+  // Só ao entrar na página. Lembrar o cliente muda o endereço (?cliente=) bem
+  // na hora de ir para o Mercado Pago, e no iPhone recarregar a loja nesse
+  // momento falhava e mostrava a tela de erro.
+  shouldReload: ({ cause }) => cause === "enter",
   loader: async ({ params }) => {
     const slug = params.slug
 
@@ -44,12 +49,14 @@ export const Route = createFileRoute("/$slug/")({
       ...data,
     }
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     return {
       meta: [
         {
           name: "description",
-          content: loaderData?.about ?? "",
+          content:
+            loaderData?.about ||
+            `Agende seu horário online${loaderData ? ` em ${loaderData.name}` : ""}.`,
         },
         {
           title: loaderData?.name ?? "Agendar",
@@ -60,6 +67,8 @@ export const Route = createFileRoute("/$slug/")({
           rel: "icon",
           href: "/favicon.ico",
         },
+        // Sem o "?cliente=", que leva o celular do cliente.
+        canonicalLink(`/${params.slug}`),
       ],
     }
   },

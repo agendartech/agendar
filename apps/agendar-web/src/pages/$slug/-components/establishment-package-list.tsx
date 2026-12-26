@@ -61,7 +61,7 @@ export function EstablishmentPackagesList({
             ? payment.store
               ? "Escolha o pacote e pague agora, no Pix ou cartão, ou na loja no primeiro atendimento."
               : "Escolha o pacote e pague agora, no Pix ou cartão."
-            : "Escolha o pacote e agende o primeiro serviço normalmente. O valor do pacote é pago no salão nesse atendimento."}{" "}
+            : "Escolha o pacote e agende o primeiro serviço normalmente. O valor do pacote é pago no estabelecimento nesse atendimento."}{" "}
           Você acompanha seu saldo de serviços em Meus agendamentos.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function EstablishmentPackagesList({
               <p className="font-semibold text-foreground">{item.name}</p>
               <p className="text-muted-foreground">
                 Agende os serviços normalmente. O valor do pacote é pago no
-                salão no primeiro atendimento.
+                estabelecimento no primeiro atendimento.
               </p>
               <div className="flex flex-wrap items-end gap-2">
                 {payment.online && (

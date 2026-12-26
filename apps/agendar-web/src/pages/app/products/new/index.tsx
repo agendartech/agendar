@@ -49,7 +49,7 @@ function NewProduct() {
       <div className="my-4">
         <h1 className="text-2xl font-bold text-foreground">Novo produto</h1>
         <p className="text-muted-foreground">
-          Cadastre um produto que o salão vende
+          Cadastre um produto que o seu negócio vende
         </p>
       </div>
 

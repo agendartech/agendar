@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/hooks/use-auth"
 import { getProducts } from "@/http/products/products"
+import { canAccess } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
 
@@ -26,6 +28,7 @@ function normalize(text: string) {
 
 function Products() {
   const navigate = useNavigate()
+  const auth = useAuth()
   const [search, setSearch] = useState("")
   const { data, isLoading } = useQuery({
     queryKey: ["products"],
@@ -48,18 +51,20 @@ function Products() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Produtos</h1>
           <p className="text-muted-foreground">
-            Produtos que o salão vende, com estoque e custo
+            Produtos que o seu negócio vende, com estoque e custo
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <Button asChild>
             <Link to="/app/products/new">Adicionar</Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link to="/app/products/sell">
-              <ShoppingBag className="size-4" /> Vender
-            </Link>
-          </Button>
+          {canAccess(auth, "vender_produtos") && (
+            <Button asChild variant="outline">
+              <Link to="/app/products/sell">
+                <ShoppingBag className="size-4" /> Vender
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -169,7 +174,7 @@ function Products() {
             Nenhum produto cadastrado
           </h3>
           <p className="text-muted-foreground">
-            Cadastre os produtos que o salão vende para lançar na comanda
+            Cadastre os produtos que o seu negócio vende para lançar na comanda
           </p>
         </div>
       )}

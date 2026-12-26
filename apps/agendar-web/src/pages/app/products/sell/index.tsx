@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { useDeferredValue, useState } from "react"
 import { toast } from "sonner"
+import { AreaGate } from "@/components/area-gate"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -34,10 +35,16 @@ import {
   sellProducts,
 } from "@/http/products/sales"
 import { getErrorMessage } from "@/lib/error-message"
+import { requireArea } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
 
 export const Route = createFileRoute("/app/products/sell/")({
-  component: SellProducts,
+  beforeLoad: requireArea("vender_produtos"),
+  component: () => (
+    <AreaGate areas={["vender_produtos"]}>
+      <SellProducts />
+    </AreaGate>
+  ),
 })
 
 const today = () => format(new Date(), "yyyy-MM-dd")

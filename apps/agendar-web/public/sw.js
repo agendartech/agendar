@@ -31,7 +31,11 @@ self.addEventListener("notificationclick", event => {
       .matchAll({ type: "window", includeUncontrolled: true })
       .then(list => {
         for (const client of list) {
-          if (client.url === url && "focus" in client) return client.focus()
+          if (client.url === url && "focus" in client) {
+            // Sem isto, a volta depois de muito tempo cairia no início.
+            client.postMessage({ type: "agendar.notification-opened", url })
+            return client.focus()
+          }
         }
         return self.clients.openWindow(url)
       })

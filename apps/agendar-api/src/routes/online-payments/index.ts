@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm"
+import { and, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -33,6 +33,29 @@ import { isSignedValue, signValue } from "@/utils/secret-box"
 
 const STATE_PURPOSE = "mercado-pago-state"
 const STATE_TTL_MS = 30 * 60 * 1000
+const day = z.string().date("Formato deve ser YYYY-MM-DD")
+
+const onlinePaymentSchema = z.object({
+  id: z.string().uuid(),
+  customerName: z.string(),
+  kind: z.enum(["package", "club"]),
+  description: z.string(),
+  automatic: z.boolean(),
+  paidAt: z.string(),
+  paymentType: z.enum(["pix", "credit_card", "debit_card", "other"]).nullable(),
+  // Centavos.
+  amount: z.string(),
+  netAmount: z.string().nullable(),
+  refundedAmount: z.string(),
+  refund: z
+    .object({
+      status: z.enum(["pending", "failed", "done"]),
+      amount: z.string(),
+      error: z.string().nullable(),
+    })
+    .nullable(),
+})
+
 /** Página do painel para onde o Mercado Pago devolve o dono. */
 const redirectUri = () => `${env.FRONTEND_URL}/app/mercado-pago`
 
@@ -54,7 +77,8 @@ function readState(state: string) {
 }
 
 /**
- * Pagamento online da loja (aba Pagamentos de Minha loja). Só o dono: as
+ * Pagamento online da loja: configuração em Minha loja e recebimentos nos
+ * relatórios. Só o dono: as
  * rotas não estão em nenhuma área liberada ao profissional.
  */
 export async function onlinePaymentsRoutes(app: FastifyInstance) {
@@ -286,51 +310,37 @@ export async function onlinePaymentsRoutes(app: FastifyInstance) {
       {
         schema: {
           tags: ["Online payments"],
-          summary: "Últimos pagamentos online e devoluções",
+          summary: "Pagamentos online do período e devoluções pendentes",
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
+          querystring: z.object({ startDate: day, endDate: day }),
           response: {
-            200: z.array(
-              z.object({
-                id: z.string().uuid(),
-                customerName: z.string(),
-                kind: z.enum(["package", "club"]),
-                description: z.string(),
-                automatic: z.boolean(),
-                paidAt: z.string(),
-                paymentType: z.string().nullable(),
-                // Centavos.
-                amount: z.string(),
-                netAmount: z.string().nullable(),
-                refundedAmount: z.string(),
-                refund: z
-                  .object({
-                    status: z.enum(["pending", "failed", "done"]),
-                    amount: z.string(),
-                    error: z.string().nullable(),
-                  })
-                  .nullable(),
-              })
-            ),
+            200: z.object({
+              payments: z.array(onlinePaymentSchema),
+              // Devoluções por concluir, de qualquer período.
+              openRefunds: z.array(onlinePaymentSchema),
+            }),
           },
         },
       },
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
-        const rows = await db
-          .select({ payment: onlinePayments, customerName: customers.name })
-          .from(onlinePayments)
-          .innerJoin(customers, eq(onlinePayments.customerId, customers.id))
-          .where(
-            and(
-              eq(onlinePayments.establishmentId, establishmentId),
-              eq(onlinePayments.status, "approved")
+        const { startDate, endDate } = request.query
+        const paidOn = sql`(${onlinePayments.paidAt} at time zone 'America/Sao_Paulo')::date`
+        const list = async (filter: SQL | undefined) => {
+          const rows = await db
+            .select({ payment: onlinePayments, customerName: customers.name })
+            .from(onlinePayments)
+            .innerJoin(customers, eq(onlinePayments.customerId, customers.id))
+            .where(
+              and(
+                eq(onlinePayments.establishmentId, establishmentId),
+                eq(onlinePayments.status, "approved"),
+                filter
+              )
             )
-          )
-          .orderBy(desc(onlinePayments.paidAt))
-          .limit(100)
-        return reply.send(
-          rows.map(({ payment, customerName }) => ({
+            .orderBy(desc(onlinePayments.paidAt))
+          return rows.map(({ payment, customerName }) => ({
             id: payment.id,
             customerName,
             kind: payment.kind,
@@ -349,7 +359,12 @@ export async function onlinePaymentsRoutes(app: FastifyInstance) {
               error: payment.refundError,
             },
           }))
-        )
+        }
+        const [payments, openRefunds] = await Promise.all([
+          list(sql`${paidOn} between ${startDate} and ${endDate}`),
+          list(inArray(onlinePayments.refundStatus, ["pending", "failed"])),
+        ])
+        return reply.send({ payments, openRefunds })
       }
     )
 

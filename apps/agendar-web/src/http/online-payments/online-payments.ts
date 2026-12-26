@@ -22,7 +22,7 @@ export interface OnlinePayment {
   description: string
   automatic: boolean
   paidAt: string
-  paymentType: string | null
+  paymentType: "pix" | "credit_card" | "debit_card" | "other" | null
   amount: string
   netAmount: string | null
   refundedAmount: string
@@ -62,8 +62,17 @@ export async function disconnectMercadoPago() {
   await api.delete("/online-payments/connect")
 }
 
-export async function getOnlinePayments() {
-  const response = await api.get<OnlinePayment[]>("/online-payments/history")
+export interface OnlinePaymentsParams {
+  startDate: string
+  endDate: string
+}
+
+export async function getOnlinePayments(params: OnlinePaymentsParams) {
+  const response = await api.get<{
+    payments: OnlinePayment[]
+    /** Devoluções por concluir, de qualquer período. */
+    openRefunds: OnlinePayment[]
+  }>("/online-payments/history", { params })
   return response.data
 }
 

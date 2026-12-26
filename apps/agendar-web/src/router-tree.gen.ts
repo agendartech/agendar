@@ -35,6 +35,7 @@ import { Route as AppServicesIndexRouteImport } from './pages/app/services/index
 import { Route as AppProductsIndexRouteImport } from './pages/app/products/index'
 import { Route as AppPackagesIndexRouteImport } from './pages/app/packages/index'
 import { Route as AppMyDashboardIndexRouteImport } from './pages/app/my-dashboard/index'
+import { Route as AppMyBlocksIndexRouteImport } from './pages/app/my-blocks/index'
 import { Route as AppMercadoPagoIndexRouteImport } from './pages/app/mercado-pago/index'
 import { Route as AppLoyaltyProgramsIndexRouteImport } from './pages/app/loyalty-programs/index'
 import { Route as AppExpensesIndexRouteImport } from './pages/app/expenses/index'
@@ -192,6 +193,11 @@ const AppPackagesIndexRoute = AppPackagesIndexRouteImport.update({
 const AppMyDashboardIndexRoute = AppMyDashboardIndexRouteImport.update({
   id: '/my-dashboard/',
   path: '/my-dashboard/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppMyBlocksIndexRoute = AppMyBlocksIndexRouteImport.update({
+  id: '/my-blocks/',
+  path: '/my-blocks/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
 const AppMercadoPagoIndexRoute = AppMercadoPagoIndexRouteImport.update({
@@ -385,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/mercado-pago/': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks/': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
   '/app/products/': typeof AppProductsIndexRoute
@@ -437,6 +444,7 @@ export interface FileRoutesByTo {
   '/app/expenses': typeof AppExpensesIndexRoute
   '/app/loyalty-programs': typeof AppLoyaltyProgramsIndexRoute
   '/app/mercado-pago': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard': typeof AppMyDashboardIndexRoute
   '/app/packages': typeof AppPackagesIndexRoute
   '/app/products': typeof AppProductsIndexRoute
@@ -495,6 +503,7 @@ export interface FileRoutesById {
   '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
   '/app/mercado-pago/': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks/': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
   '/app/products/': typeof AppProductsIndexRoute
@@ -553,6 +562,7 @@ export interface FileRouteTypes {
     | '/app/expenses/'
     | '/app/loyalty-programs/'
     | '/app/mercado-pago/'
+    | '/app/my-blocks/'
     | '/app/my-dashboard/'
     | '/app/packages/'
     | '/app/products/'
@@ -605,6 +615,7 @@ export interface FileRouteTypes {
     | '/app/expenses'
     | '/app/loyalty-programs'
     | '/app/mercado-pago'
+    | '/app/my-blocks'
     | '/app/my-dashboard'
     | '/app/packages'
     | '/app/products'
@@ -662,6 +673,7 @@ export interface FileRouteTypes {
     | '/app/expenses/'
     | '/app/loyalty-programs/'
     | '/app/mercado-pago/'
+    | '/app/my-blocks/'
     | '/app/my-dashboard/'
     | '/app/packages/'
     | '/app/products/'
@@ -875,6 +887,13 @@ declare module '@tanstack/react-router' {
       path: '/my-dashboard'
       fullPath: '/app/my-dashboard/'
       preLoaderRoute: typeof AppMyDashboardIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/my-blocks/': {
+      id: '/app/my-blocks/'
+      path: '/my-blocks'
+      fullPath: '/app/my-blocks/'
+      preLoaderRoute: typeof AppMyBlocksIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/app/mercado-pago/': {
@@ -1155,6 +1174,7 @@ interface AppLayoutRouteChildren {
   AppExpensesIndexRoute: typeof AppExpensesIndexRoute
   AppLoyaltyProgramsIndexRoute: typeof AppLoyaltyProgramsIndexRoute
   AppMercadoPagoIndexRoute: typeof AppMercadoPagoIndexRoute
+  AppMyBlocksIndexRoute: typeof AppMyBlocksIndexRoute
   AppMyDashboardIndexRoute: typeof AppMyDashboardIndexRoute
   AppPackagesIndexRoute: typeof AppPackagesIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
@@ -1188,6 +1208,7 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppExpensesIndexRoute: AppExpensesIndexRoute,
   AppLoyaltyProgramsIndexRoute: AppLoyaltyProgramsIndexRoute,
   AppMercadoPagoIndexRoute: AppMercadoPagoIndexRoute,
+  AppMyBlocksIndexRoute: AppMyBlocksIndexRoute,
   AppMyDashboardIndexRoute: AppMyDashboardIndexRoute,
   AppPackagesIndexRoute: AppPackagesIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,

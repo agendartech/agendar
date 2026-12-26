@@ -62,7 +62,7 @@ export function EstablishmentClubList({
             ? payment.store
               ? "e pague agora, no Pix ou cartão, ou na loja no primeiro atendimento."
               : "e pague agora, no Pix ou cartão."
-            : "e agende o primeiro serviço normalmente. A primeira mensalidade é paga no salão nesse atendimento."}{" "}
+            : "e agende o primeiro serviço normalmente. A primeira mensalidade é paga no estabelecimento nesse atendimento."}{" "}
           Você acompanha sua assinatura em Meus agendamentos.
         </p>
       </div>
@@ -76,12 +76,12 @@ export function EstablishmentClubList({
           </p>
           <p className="text-muted-foreground">
             {membership.status === "pending" || !membership.paidUntil
-              ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no salão no primeiro atendimento.`
+              ? `Agende normalmente: a 1ª mensalidade (${formatPriceFromCents(membership.price)}) é paga no estabelecimento no primeiro atendimento.`
               : membership.paidUntil >= today
                 ? `Ativa até ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}.`
                 : membership.autoRenew
                   ? "Renovando no cartão."
-                  : `Venceu em ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}. ${payment.online ? "Pague para renovar." : "Renove no salão."}`}
+                  : `Venceu em ${format(parseISO(membership.paidUntil), "dd/MM/yyyy")}. ${payment.online ? "Pague para renovar." : "Renove no estabelecimento."}`}
           </p>
           {canPay && (
             <Button

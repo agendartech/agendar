@@ -1,9 +1,6 @@
-import { inArray } from "drizzle-orm"
 import type { FastifyBaseLogger } from "fastify"
-import { messaging } from "@/clients/firebase"
-import { db } from "@/db"
-import { fcmTokens } from "@/db/schema"
 import { env } from "@/env"
+import { sendAppPush } from "@/utils/app-push"
 import { sendAppointmentMessage } from "@/utils/customer-messages"
 import { sendWebPush } from "@/utils/web-push"
 
@@ -55,46 +52,29 @@ async function sendPushes(
   const ownerIds = [establishment.ownerId, establishment.id]
   const userIds = employee ? [...ownerIds, employee.id] : ownerIds
 
-  const tokens = await db.query.fcmTokens.findMany({
-    where: inArray(fcmTokens.userId, userIds),
-  })
-  if (tokens.length === 0) return
-
-  const data = {
-    type: "new_appointment",
-    appointmentId: notice.appointmentId,
-    establishmentId: establishment.id,
-    customerName: customer.name,
-    service: serviceName,
-    date: when,
-  }
-
-  const sent = new Set<string>()
-  await Promise.all(
-    tokens.map(async record => {
-      if (sent.has(record.token)) return
-      sent.add(record.token)
-
-      const isEmployee = employee && record.userId === employee.id
-      const title = isEmployee
-        ? "Novo agendamento para você"
-        : `Novo agendamento em ${establishment.name}`
-      const body = isEmployee
-        ? `${customer.name} agendou ${serviceName} para ${when}.`
-        : `${customer.name} agendou ${serviceName}${
-            employee ? ` com ${employee.name}` : ""
-          } para ${when}.`
-
-      try {
-        await messaging.send({
-          token: record.token,
-          notification: { title, body },
-          data,
-        })
-      } catch (err) {
-        log.error(err, "Erro ao enviar notificação FCM")
-      }
-    })
+  await sendAppPush(
+    userIds,
+    userId =>
+      userId === employee?.id
+        ? {
+            title: "Novo agendamento para você",
+            body: `${customer.name} agendou ${serviceName} para ${when}.`,
+          }
+        : {
+            title: `Novo agendamento em ${establishment.name}`,
+            body: `${customer.name} agendou ${serviceName}${
+              employee ? ` com ${employee.name}` : ""
+            } para ${when}.`,
+          },
+    {
+      type: "new_appointment",
+      appointmentId: notice.appointmentId,
+      establishmentId: establishment.id,
+      customerName: customer.name,
+      service: serviceName,
+      date: when,
+    },
+    log
   )
 }
 

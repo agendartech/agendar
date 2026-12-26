@@ -1,5 +1,5 @@
 {
-  "id": "e4fe91c3-67cb-4ed2-9af2-11a11fd7d604",
+  "id": "47a7c834-1e2d-47e2-93e9-90abc37bf96c",
   "prevId": "70570efb-7797-4401-8a0a-d25687e9a808",
   "version": "7",
   "dialect": "postgresql",
@@ -1875,79 +1875,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.customer_messages": {
-      "name": "customer_messages",
-      "schema": "",
-      "columns": {
-        "establishment_id": {
-          "name": "establishment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "current_timestamp"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "customer_messages_establishment_id_establishments_id_fk": {
-          "name": "customer_messages_establishment_id_establishments_id_fk",
-          "tableFrom": "customer_messages",
-          "tableTo": "establishments",
-          "columnsFrom": [
-            "establishment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "customer_messages_establishment_id_kind_pk": {
-          "name": "customer_messages_establishment_id_kind_pk",
-          "columns": [
-            "establishment_id",
-            "kind"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.customers": {
       "name": "customers",
       "schema": "",
@@ -2016,18 +1943,6 @@
         "notes": {
           "name": "notes",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "whatsapp_opt_out": {
-          "name": "whatsapp_opt_out",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "birthday_message_year": {
-          "name": "birthday_message_year",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -2834,6 +2749,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
+        },
+        "attempt": {
+          "name": "attempt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "activated": {
           "name": "activated",

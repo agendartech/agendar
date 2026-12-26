@@ -66,7 +66,9 @@ function Customers() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
-          <p className="text-muted-foreground">Quem já agendou no seu salão</p>
+          <p className="text-muted-foreground">
+            Quem já agendou no seu negócio
+          </p>
         </div>
         <Button asChild>
           <Link to="/app/customers/new">Adicionar</Link>

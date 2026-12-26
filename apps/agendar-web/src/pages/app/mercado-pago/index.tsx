@@ -27,7 +27,7 @@ function MercadoPagoReturn() {
       toast.success("Mercado Pago conectado!")
       navigate({
         to: "/app/store",
-        search: { tab: "pagamentos" } as never,
+        search: { tab: "pagamentos", guia: "inicio" } as never,
         replace: true,
       })
     },

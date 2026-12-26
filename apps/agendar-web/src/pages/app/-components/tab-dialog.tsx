@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { useAuth } from "@/hooks/use-auth"
 import type { PaymentType } from "@/http/appointments/checkin"
 import {
   type CloseTabItem,
@@ -53,6 +54,7 @@ import { getClubCoverage } from "@/http/club/club"
 import { checkBonus } from "@/http/loyalty/check-bonus"
 import { getProductsForSale } from "@/http/products/products"
 import { getOpenSales, removeOpenSale } from "@/http/products/sales"
+import { canAccess } from "@/lib/employee-permissions"
 import { cn, convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
 import { CancelDialog } from "./cancel-dialog"
 
@@ -93,6 +95,10 @@ export function TabDialog({
    */
   onClose?: () => void
 }) {
+  const { role, employee } = useAuth()
+  // O dono libera por profissional; a API confere de novo.
+  const canSell = canAccess({ role, employee }, "vender_produtos")
+  const canRemoveSale = canSell || canAccess({ role, employee }, "caixa")
   const [open, setOpen] = useState(!!onClose)
   const [paymentType, setPaymentType] = useState<PaymentType>("pix")
   // Dinheiro: quanto o cliente entregou, para mostrar o troco.
@@ -141,7 +147,7 @@ export function TabDialog({
   const { data: catalog = [] } = useQuery({
     queryKey: ["products", "for-sale"],
     queryFn: getProductsForSale,
-    enabled: open,
+    enabled: open && canSell,
   })
 
   // Assinatura do clube: cobre os serviços (sem pacote) até o limite do mês.
@@ -355,8 +361,8 @@ export function TabDialog({
           <DialogDescription>
             Serviços em aberto em{" "}
             {format(new Date(data.startTime), "dd/MM/yyyy", { locale: ptBR })} e
-            produtos vendidos no salão. Só os serviços selecionados são cobrados
-            e concluídos; os outros continuam em aberto.
+            produtos vendidos no seu negócio. Só os serviços selecionados são
+            cobrados e concluídos; os outros continuam em aberto.
           </DialogDescription>
         </DialogHeader>
 
@@ -472,17 +478,19 @@ export function TabDialog({
                         String(Number(sale.unitPrice) * sale.quantity)
                       )}
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-6"
-                      aria-label={`Tirar ${sale.productName} da comanda`}
-                      disabled={removeSale.isPending}
-                      onClick={() => removeSale.mutate(sale.id)}
-                    >
-                      <X className="size-3.5" />
-                    </Button>
+                    {canRemoveSale && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6"
+                        aria-label={`Tirar ${sale.productName} da comanda`}
+                        disabled={removeSale.isPending}
+                        onClick={() => removeSale.mutate(sale.id)}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -604,7 +612,7 @@ export function TabDialog({
               </div>
             )}
 
-            {catalog.length > 0 && (
+            {canSell && catalog.length > 0 && (
               <Select
                 value=""
                 onValueChange={productId =>

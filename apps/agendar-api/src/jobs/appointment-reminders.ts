@@ -25,8 +25,9 @@ const hourFormat = new Intl.DateTimeFormat("pt-BR", {
 /**
  * Lembrete 1 hora antes do atendimento: aviso no celular (Web Push) para o
  * cliente e para o profissional, e WhatsApp para o cliente (se a Z-API
- * estiver configurada e a loja não desligou). Marca `reminder_sent_at` antes de enviar, num UPDATE
- * só, para nunca lembrar duas vezes (nem com mais de uma instância da API).
+ * estiver configurada e a loja não desligou). Marca `reminder_sent_at` antes
+ * de enviar, num UPDATE só, para nunca lembrar duas vezes (nem com mais de
+ * uma instância da API).
  */
 export async function sendDueReminders(log: FastifyBaseLogger) {
   const now = new Date()

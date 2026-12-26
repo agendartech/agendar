@@ -10,6 +10,7 @@ import {
   services,
 } from "@/db/schema"
 import { employeeAuth } from "@/middlewares/employee-auth"
+import { canSeeCustomerPhone } from "@/utils/employee-permissions"
 import { reaisToCents } from "@/utils/price"
 
 const appointmentStatusSchema = z.enum(appointmentStatusValues)
@@ -62,7 +63,7 @@ export async function getMyAppointments(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { employeeId, establishmentId } =
+        const { employeeId, establishmentId, employeePermissions } =
           await request.getCurrentEmployeeEstablishmentId()
         const { page, perPage, startDate, endDate, status } = request.query
 
@@ -96,7 +97,9 @@ export async function getMyAppointments(app: FastifyInstance) {
               customer: {
                 id: customers.id,
                 name: customers.name,
-                phoneNumber: customers.phoneNumber,
+                phoneNumber: canSeeCustomerPhone(employeePermissions)
+                  ? customers.phoneNumber
+                  : sql<string>`''`,
               },
             })
             .from(appointments)

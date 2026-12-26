@@ -73,9 +73,12 @@ Axios configurado em `src/http/` com interceptors para:
 - **Partner**: Agenda, Relatórios gerenciais, Profissionais, Categorias, Serviços, Clientes, Pacotes, Fidelidade, Loja
 - **Employee**: Minha Agenda (`/app`), Meus Relatórios (`/app/my-dashboard`)
 
+### Volta ao painel (`lib/open-at-dashboard.ts`):
+- Aba em `/app/*` reaberta na mesma tela após 30 min fora volta para `/app` (o Safari guarda o último endereço). Não vale com campo preenchido ou janela aberta, nem para link novo ou aviso tocado (`public/sw.js` manda uma mensagem à aba)
+
 ### Rotas protegidas:
 - `requirePartner`: employees, expenses, packages, loyalty-programs e sub-rotas (só o dono)
-- `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
+- `requireArea(...areas)` (basta uma): agenda (minha_agenda, agenda ou caixa), my-dashboard (meus_relatorios), dashboard, services, categories, customers, products, products/sell (vender_produtos), my-blocks (bloquear_horarios), club, cash-register e store. O dono sempre entra; o profissional entra se o dono liberou a área na aba "Permissões" do cadastro dele (`lib/employee-permissions.ts`, mesma lista da API). Com "agenda" ou "caixa", a agenda do profissional mostra o salão todo. As páginas também usam `components/area-gate.tsx`, que confere depois que o login carrega
 
 ## Cadastro de profissional (`app/employees`)
 
@@ -86,9 +89,15 @@ Axios configurado em `src/http/` com interceptors para:
 
 ## Agenda (`app/agenda`)
 
-- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Marcar como pronto, Comanda, WhatsApp, Cancelar). Não há check-out avulso: "Pronto" só avisa que o serviço foi feito (sem pagamento) e o atendimento é concluído ao fechar a comanda, onde os prontos já vêm selecionados e os outros ficam em aberto ou são excluídos com motivo (é o mesmo cancelamento). Cancelar e Excluir só aparecem para o dono e para quem tem a permissão "Excluir serviços". O dono vê quem cancelou, quando e o motivo no cartão, em "Cancelados"
+- Cartões do dia: faixa de dias (ou "Outra" data), botões de status com contagem (padrão "A atender"; concluídos e cancelados ficam em botões próprios), profissionais por cor, sem valores financeiros, linha "Agora" e ações no cartão (Marcar como pronto, Comanda, WhatsApp, Cancelar). Não há check-out avulso: "Pronto" só avisa que o serviço foi feito (sem pagamento) e o atendimento é concluído ao fechar a comanda, onde os prontos já vêm selecionados e os outros ficam em aberto ou são excluídos com motivo (é o mesmo cancelamento). Cancelar e Excluir só aparecem para o dono e para quem tem a permissão "Excluir serviços"; Comanda, com "Fechar comanda e receber" ou "Caixa"; WhatsApp, com "Telefone dos clientes" ou "Clientes" (a API manda o celular vazio). O dono vê quem cancelou, quando e o motivo no cartão, em "Cancelados"
 - Busca o dia inteiro (`perPage` 500) a cada 10s e filtra status, profissional e busca no próprio front
 - "+ Incluir na agenda" (no topo, não flutua) abre `app/agenda/new`: só a lista de serviços do link e, depois, o `SchedulingFromService` com a prop `staff`. Nesse modo os dados do cliente começam em branco, o cliente lembrado no aparelho não é usado nem trocado, o nascimento é opcional e os avisos do cliente não são ativados neste aparelho
+
+## Planilha do profissional (`components/employee-services-dialog.tsx`)
+
+- Abre ao tocar em um nome de "Receita por Profissional" (`/app/dashboard?tab=employees`), no período do filtro
+- "Baixar PDF": `lib/employee-services-pdf.ts` (jsPDF), carregado só ao abrir a planilha e antes do toque, porque o iPhone recusa compartilhar arquivo que demora a ficar pronto
+- "Enviar por WhatsApp": no celular compartilha o PDF e a pessoa escolhe o contato; no computador abre a conversa com o profissional (`lib/whatsapp.ts`) com o resumo e baixa o PDF para anexar
 
 ## Despesas (`app/expenses`)
 
@@ -104,10 +113,11 @@ Axios configurado em `src/http/` com interceptors para:
 - `$slug/-components/save-to-home-screen.tsx`: botão "Salvar no celular" (manifesto em `GET /public/:slug/manifest.webmanifest`)
 - Aba "Produtos" (`$slug/-components/establishment-products-list.tsx`): o cliente escolhe quantidades e lança na própria comanda com nome e celular (`POST /public/:slug/products/tab`); paga no salão. A fidelidade aparece nos cards dos serviços, não tem aba própria
 - Pagamento online: `$slug/-components/plan-payment-dialog.tsx` pergunta "Pagar agora" ou "Pagar na loja" ao contratar pacote ou assinatura (sem pergunta quando a loja só aceita uma forma) e leva ao Mercado Pago. A volta (`?pagamento=&chave=`) abre `payment-return.tsx`. `online-purchases.tsx` lista as compras deste aparelho (`lib/online-purchases.ts`, `localStorage`) com cancelamento e devolução. `?aba=club` abre direto na assinatura
-- `/app/store?tab=pagamentos` (só dono): formas aceitas, conta do Mercado Pago, recebimentos e devoluções. `/app/mercado-pago` é a volta da autorização da conta
+- QR Code do link da loja: botão em `/app/store` (aba Geral). `lib/store-qr-code.ts` desenha o PNG no aparelho, com nome e link. Só baixa com o link já salvo; no iPhone abre a lista de compartilhar ("Salvar Imagem")
+- `/app/store?tab=pagamentos` (só dono; `online-payments-guide.tsx` traz os passos para conectar e, com o online ligado, para começar a vender): formas aceitas e conta do Mercado Pago, no fim da aba Geral. O que foi recebido (Pix, crédito, débito) e as devoluções ficam em `/app/dashboard?tab=online`, também só do dono. `/app/mercado-pago` é a volta da autorização da conta
 - `/app/store?tab=mensagens` (só dono, `store/-components/customer-messages.tsx`): liga, desliga e edita as mensagens de WhatsApp ao cliente, com prévia. `/$slug/avisos?c=&k=` é a página do "Não quer mais receber?" que vai nas mensagens
 - "Meus agendamentos" (`$slug/-components/customer-search.tsx`): abas Agendamentos, Pacotes, Fidelidade e Assinatura (`customer-club-tab.tsx`, via `GET /public/:slug/club/me`), com ícone em cima do nome no celular
-- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo
+- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo. A tela desce sozinha até o calendário e, escolhido o dia, até os horários (`scheduling/-components/calendar-booking.tsx`)
 
 ## Painel do administrador (`admin/`)
 
@@ -116,7 +126,14 @@ Axios configurado em `src/http/` com interceptors para:
 - `/admin/partners`: lista de donos com plano e status
 - `/admin/managers` (Gestores): só o administrador (`superadmin`) vê. Cadastra gestores com e-mail e senha, edita, desativa e remove. O gestor entra pelo mesmo login e só consulta Visão geral e Parceiros
 - Engrenagem no topo (`-components/admin-settings-menu.tsx`): "Salvar atalho neste celular" (só em tela de toque, some quando já aberto pelo atalho) e "Sair". O atalho usa `public/admin.webmanifest`, que abre `/admin`
-- `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente
+- `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente. O painel usa `usePanelHomeScreen` com o nome e a logo da loja (manifesto em `GET /public/:slug/painel.webmanifest`). Loja sem logo e telas de login ficam com a do Agendar (`public/app.webmanifest` e `public/app-icon.png`, em fundo azul, sem transparência porque o iPhone a pinta de preto; `app-icon-maskable.png` tem a logo menor, para o Android não cortar no recorte redondo)
+
+## Google (SEO)
+
+- Título e descrição: `index.html` (lido sem JavaScript, igual em todas as páginas) e o `head` de cada rota. Os itens `data-static` do `index.html` saem quando o React monta (`pages/__root.tsx`), senão o título da rota não vale. Os textos da página inicial estão nos dois lugares
+- `public/robots.txt` deixa painel, admin e checkout fora da busca; `public/sitemap.xml` lista as páginas fixas (as lojas não entram)
+- `lib/seo.ts`: endereço oficial (`canonical`) sempre em `agendar.tec.br`
+- `nginx.conf` manda `noindex` nos ambientes de teste (`dev.` e `*.onrender.com`). Endereço de teste novo precisa entrar na lista. Não bloquear esses ambientes no `robots.txt`: o Google deixaria de ler o `noindex`
 
 ## Temas
 
