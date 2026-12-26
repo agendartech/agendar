@@ -218,6 +218,13 @@
       "when": 1798298367635,
       "tag": "0030_split_employee_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798300247610,
+      "tag": "0031_customer_messages",
+      "breakpoints": true
     }
   ]
 }

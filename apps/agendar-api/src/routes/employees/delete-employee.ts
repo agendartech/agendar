@@ -7,6 +7,7 @@ import { employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { archiveEmployee } from "@/utils/archive"
+import { sendCancellationMessages } from "@/utils/customer-messages"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -48,9 +49,13 @@ export async function deleteEmployee(app: FastifyInstance) {
           throw new BadRequestError("Employee not found")
         }
 
-        await db.transaction(tx => archiveEmployee(tx, employee))
+        const canceled = await db.transaction(tx =>
+          archiveEmployee(tx, employee)
+        )
 
-        return reply.status(204).send(null)
+        reply.status(204).send(null)
+
+        sendCancellationMessages(canceled, request.log)
       }
     )
   })

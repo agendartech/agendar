@@ -218,6 +218,7 @@ export async function sendRenewalNotices(log: FastifyBaseLogger) {
         customerId: customers.id,
         customerName: customers.name,
         phone: customers.phoneNumber,
+        whatsappOptOut: customers.whatsappOptOut,
         planName: clubPlans.name,
         price: clubPlans.price,
         shopName: establishments.name,
@@ -275,6 +276,7 @@ export async function sendRenewalNotices(log: FastifyBaseLogger) {
           },
           log
         )
+        if (row.whatsappOptOut === "all") return
         await sendWhatsAppMessage({
           phone: row.phone,
           message: `👑 *Sua assinatura ${when}*

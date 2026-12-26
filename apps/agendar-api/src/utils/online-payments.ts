@@ -710,9 +710,10 @@ async function notifyPaid(order: OnlinePayment, log: FastifyBaseLogger) {
         },
         log
       ),
-      sendWhatsAppMessage({
-        phone: customer.phoneNumber,
-        message: `✅ *Pagamento confirmado*
+      customer.whatsappOptOut !== "all" &&
+        sendWhatsAppMessage({
+          phone: customer.phoneNumber,
+          message: `✅ *Pagamento confirmado*
 
 Olá, ${customer.name}! Recebemos ${value} em *${establishment.name}*.
 ${item} está ativo e você já pode agendar.
@@ -720,7 +721,7 @@ ${item} está ativo e você já pode agendar.
 Para acompanhar ou cancelar: ${url}
 
 _Mensagem automática - Agendar_`,
-      }),
+        }),
     ])
   } catch (err) {
     log.error(err, "Erro ao avisar pagamento online")

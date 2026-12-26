@@ -1,9 +1,9 @@
 import { and, eq, gt, isNull, lte, sql } from "drizzle-orm"
 import type { FastifyBaseLogger } from "fastify"
-import { sendWhatsAppMessage } from "@/clients/zapi"
 import { db } from "@/db"
 import { appointments, establishments } from "@/db/schema"
 import { env } from "@/env"
+import { sendAppointmentMessage } from "@/utils/customer-messages"
 import { sendWebPush } from "@/utils/web-push"
 
 /** Quanto antes do horário o lembrete sai. */
@@ -25,8 +25,9 @@ const hourFormat = new Intl.DateTimeFormat("pt-BR", {
 /**
  * Lembrete 1 hora antes do atendimento: aviso no celular (Web Push) para o
  * cliente e para o profissional, e WhatsApp para o cliente (se a Z-API
- * estiver configurada). Marca `reminder_sent_at` antes de enviar, num UPDATE
- * só, para nunca lembrar duas vezes (nem com mais de uma instância da API).
+ * estiver configurada e a loja não desligou). Marca `reminder_sent_at` antes
+ * de enviar, num UPDATE só, para nunca lembrar duas vezes (nem com mais de
+ * uma instância da API).
  */
 export async function sendDueReminders(log: FastifyBaseLogger) {
   const now = new Date()
@@ -96,27 +97,7 @@ async function remind(appointmentId: string, log: FastifyBaseLogger) {
     log
   )
 
-  if (customer.phoneNumber) {
-    try {
-      await sendWhatsAppMessage({
-        phone: customer.phoneNumber,
-        message: `⏰ *Lembrete do seu horário*
-
-Olá, ${customer.name}! Seu atendimento é daqui a 1 hora:
-
-📍 *${establishment.name}*
-💇 *Serviço:* ${service.name}
-👤 *Profissional:* ${employee.name}
-🕐 *Hoje às ${hour}*
-
-Até já!
-
-_Mensagem automática - Agendar_`,
-      })
-    } catch (err) {
-      log.error(err, "Erro ao enviar lembrete por WhatsApp")
-    }
-  }
+  await sendAppointmentMessage("reminder", appointment.id, log)
 }
 
 /** Liga a verificação periódica dos lembretes (chamado no boot da API). */

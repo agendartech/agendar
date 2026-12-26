@@ -1,5 +1,15 @@
-import { pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
+import {
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { establishments } from "@/db/schema/establishments"
+
+/** O que o cliente deixou de receber no WhatsApp. Null = recebe tudo. */
+export const whatsappOptOutValues = ["birthday", "all"] as const
 
 export const customers = pgTable(
   "customers",
@@ -17,6 +27,9 @@ export const customers = pgTable(
     city: text("city"),
     address: text("address"),
     notes: text("notes"),
+    whatsappOptOut: text("whatsapp_opt_out", { enum: whatsappOptOutValues }),
+    // Ano do último parabéns enviado: um por ano.
+    birthdayMessageYear: integer("birthday_message_year"),
     // Excluído pelo dono: fica só para os atendimentos já feitos seguirem nos
     // relatórios, sem nenhum dado pessoal (utils/archive.ts).
     deletedAt: timestamp("deleted_at"),
