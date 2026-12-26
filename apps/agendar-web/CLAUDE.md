@@ -56,6 +56,9 @@ Axios configurado em `src/http/` com interceptors para:
 - Formulários de página usam `WIDE_FORM` (`lib/form-layout.ts`): duas colunas no computador, botões no último filho. Em janelas (Dialog), coluna simples
 - O agendamento e a lista de serviços do link do cliente são os mesmos do painel: só alargam com `staff` ou `onSelect`
 
+### Janelas e teclado do celular (`lib/dialogs-above-keyboard.ts`):
+- Com o teclado aberto, `DialogContent` e `AlertDialogContent` sobem para a parte visível e rolam por dentro (`html[data-keyboard]` em `index.css`). Vale para toda janela nova que use esses componentes
+
 ### Feedback ao usuário (toast):
 - `Toaster` (sonner) montado em `app.tsx`. Tocar no aviso fecha: no celular o toque pausaria o tempo dele para sempre
 - Erro de mutation: o `QueryClient` mostra toast global via `getErrorMessage()` (`lib/error-message.ts`)

@@ -6,6 +6,7 @@ import { I18nProvider } from "react-aria-components"
 
 import { toast } from "sonner"
 
+import { keepDialogsAboveKeyboard } from "@/lib/dialogs-above-keyboard"
 import { getErrorMessage } from "@/lib/error-message"
 import { restoreAtDashboard, returnToDashboard } from "@/lib/open-at-dashboard"
 import { openPagesAtTop } from "@/lib/open-pages-at-top"
@@ -17,6 +18,7 @@ import { useAdminAuth } from "./hooks/use-admin-auth"
 import { useAuth } from "./hooks/use-auth"
 
 restoreAtDashboard()
+keepDialogsAboveKeyboard()
 
 const router = createRouter({
   routeTree,
