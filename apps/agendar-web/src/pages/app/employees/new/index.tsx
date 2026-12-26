@@ -28,6 +28,7 @@ import { createEmployee } from "@/http/employees/create-employee"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getPlan } from "@/http/payments/get-plan"
 import { getErrorMessage } from "@/lib/error-message"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
 import { requirePartner } from "@/lib/route-guards"
@@ -155,7 +156,7 @@ function NewEmployee() {
           </p>
         </div>
 
-        <Alert variant="destructive" className="max-w-md">
+        <Alert variant="destructive" className="max-w-md lg:max-w-none">
           <AlertTitle>Limite de funcionários atingido</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>
@@ -201,7 +202,7 @@ function NewEmployee() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-8 max-w-md"
+          className={WIDE_FORM}
         >
           <FormField
             control={form.control}

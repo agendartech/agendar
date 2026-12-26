@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { downloadFile } from "@/lib/download-file"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { isIphoneOrIpad } from "@/lib/home-screen"
 import { maskPhone } from "@/lib/masks"
 import { createStoreQrCode } from "@/lib/store-qr-code"
@@ -204,7 +205,7 @@ export function UpdateStoreForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-lg"
+        className={WIDE_FORM}
       >
         <div className="grid grid-cols-2 gap-4">
           <FormItem>

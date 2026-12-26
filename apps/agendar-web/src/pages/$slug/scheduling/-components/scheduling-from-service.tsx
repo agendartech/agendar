@@ -203,7 +203,9 @@ export function SchedulingFromService({
         !staff && "min-h-screen items-center bg-muted/30"
       )}
     >
-      <Card className="w-full max-w-md shadow-lg">
+      <Card
+        className={cn("w-full max-w-md shadow-lg", staff && "lg:max-w-none")}
+      >
         <CardHeader className="flex flex-col items-center gap-4 pb-4">
           {staff ? null : establishment.logoUrl ? (
             <img
@@ -285,7 +287,12 @@ export function SchedulingFromService({
               <h3 className="font-medium text-center">
                 Escolha o profissional
               </h3>
-              <div className="space-y-3">
+              <div
+                className={cn(
+                  "space-y-3",
+                  staff && "lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0"
+                )}
+              >
                 {professionals?.map(p => (
                   <div
                     key={p.id}
@@ -331,6 +338,7 @@ export function SchedulingFromService({
               setSelectedDate={setSelectedDate}
               selectedTime={selectedTime}
               setSelectedTime={chooseTime}
+              wide={!!staff}
             />
           )}
 

@@ -61,7 +61,13 @@ export function EstablishmentServicesList({
         />
       </div>
 
-      <div className="space-y-4">
+      <div
+        className={cn(
+          "space-y-4",
+          // No painel, duas colunas no computador; no link do cliente, uma.
+          onSelect && "lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0"
+        )}
+      >
         {filteredServices.map(service => (
           <ServiceItem
             key={service.id}
@@ -73,7 +79,7 @@ export function EstablishmentServicesList({
           />
         ))}
         {filteredServices.length === 0 && searchTerm.trim() && (
-          <div className="text-center py-8 text-muted-foreground">
+          <div className="text-center py-8 text-muted-foreground lg:col-span-full">
             Nenhum serviço encontrado para "{searchTerm}"
           </div>
         )}

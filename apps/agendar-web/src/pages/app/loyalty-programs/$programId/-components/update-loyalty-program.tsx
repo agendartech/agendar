@@ -28,6 +28,7 @@ import { activateLoyaltyProgram } from "@/http/loyalty/activate-loyalty-program"
 import { deleteLoyaltyProgram } from "@/http/loyalty/delete-loyalty-program"
 import { desactiveLoyaltyProgram } from "@/http/loyalty/desactive-loyalty-program"
 import { updateLoyaltyProgram } from "@/http/loyalty/update-loyalty-program"
+import { WIDE_FORM } from "@/lib/form-layout"
 import {
   type LoyaltyProgram,
   updateLoyaltyProgramSchema,
@@ -131,7 +132,7 @@ export function UpdateLoyaltyProgram({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-lg"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}

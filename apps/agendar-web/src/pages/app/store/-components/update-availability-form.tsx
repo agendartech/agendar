@@ -103,7 +103,7 @@ export function UpdateAvailabilityForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6 max-w-3xl">
+    <form onSubmit={onSubmit} className="max-w-3xl space-y-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-6 lg:space-y-0">
       <DayAvailabilityCard
         weekdayLabel="Domingo"
         availability={sunday}
@@ -140,7 +140,7 @@ export function UpdateAvailabilityForm({
         onUpdate={setSaturday}
       />
 
-      <div className="flex justify-end pt-4">
+      <div className="flex justify-end pt-4 lg:col-span-full">
         <Button type="submit" disabled={isPending} className="min-w-32">
           {isPending ? "Salvando..." : "Salvar Horários"}
         </Button>
