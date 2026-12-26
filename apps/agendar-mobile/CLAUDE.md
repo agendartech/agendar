@@ -1,6 +1,6 @@
 # Mobile - Agendar
 
-App React Native para gestão do estabelecimento.
+App das lojas (Play Store e App Store) para gestão do estabelecimento. Mostra o painel da web (`/app`) em um WebView: telas novas são feitas em `apps/agendar-web`, não aqui.
 
 ## Comandos
 
@@ -14,74 +14,35 @@ bun run ios      # Run no iOS
 
 - **Framework**: React Native 0.81 + Expo 54
 - **Router**: Expo Router (file-based)
-- **State/Data**: TanStack Query
-- **Forms**: React Hook Form + Zod
+- **Painel**: `react-native-webview`
 - **Styling**: NativeWind (Tailwind para RN)
 - **Push Notifications**: React Native Firebase
-- **Storage**: Async Storage + Secure Store
+- **Storage**: Secure Store
 
-## Rotas (Expo Router)
+## O que é nativo
 
-File-based routing em `src/app/`:
-- `(tabs)/` - Tabs principais do app
-- `(tabs)/establishment/` - Gestão do estabelecimento (partner only)
-- `(tabs)/dashboard` - Relatórios gerenciais (partner only)
-- `(tabs)/my-dashboard` - Meus Relatórios (employee only)
-- `(tabs)/settings/` - Configurações (partner only)
+- `src/app/login.tsx` e `register.tsx`: entrada na conta. O cadastro abre o site e não aparece no iPhone (App Store 3.1.1)
+- `src/app/index.tsx`: logado, escolhe entre painel, "Nenhum plano ativo" e "Sem conexão"
+- `src/components/panel.tsx`: o painel. Botão voltar do Android, teclado, avisos tocados (abrem a agenda), links externos (WhatsApp, link da loja) fora do app
+- `src/components/delete-account-dialog.tsx`: exclusão de conta, aberta pelo menu do painel
 
-### Permissionamento por Tabs:
-- **Partner**: Agenda, Relatórios, Loja, Configurações
-- **Employee**: Minha Agenda, Meus Relatórios
-- Tabs ocultos via `href: null` no `_layout.tsx` baseado no role
+## Conversa com a web (`src/lib/panel-bridge.ts`)
 
-## Padrões
+- O login vai para a web nos cookies `token` e `role`, gravados antes de a página carregar, só no endereço do Agendar
+- A web reconhece o app pelo user agent (`AgendarApp/1`) e manda mensagens: `login-needed`, `sign-out`, `delete-account`, `theme`, `copy`, `print`, `share-file`. A lista é a mesma de `apps/agendar-web/src/lib/store-app.ts`: mudar nos dois
+- **Não remover mensagens nem mudar o formato**: quem não atualizou o app continua mandando e recebendo as antigas
+- Só o endereço do Agendar e a autorização do Mercado Pago abrem dentro do app. Planos, checkout e site voltam para o painel: as lojas não permitem compra externa
 
-### Data Fetching:
-Hooks customizados em `src/hooks/data/`:
-```typescript
-// hooks/data/appointment/use-appointments.ts
-export function useAppointments() {
-  return useQuery({
-    queryKey: ["appointments"],
-    queryFn: fetchAppointments
-  })
-}
-```
+## Autenticação
 
-### Validações:
-Schemas Zod em `src/lib/validations/`:
-```typescript
-// lib/validations/appointment.ts
-export const appointmentSchema = z.object({...})
-```
-
-### HTTP Client:
-Axios em `src/http/api-client.ts` com:
-- Base URL da API
-- Token automático
-- Header establishment
-
-## Autenticação e Permissionamento
-
-- Token JWT + role armazenados em Secure Store
-- `useSession()` retorna `{ session, partner, employee, role, signIn, signOut }`
-- `signIn(token, role)` — armazena token e role
-- Role `"partner"`: carrega partner via `GET /partner`, verifica subscription
-- Role `"employee"`: carrega employee via `GET /employee/me`, skip subscription check
+- `useSession()` retorna `{ session, role, status, signIn, signOut, checkSession }`
+- `checkSession()` confere em `GET /partner` ou `GET /employee/me`. Só sai da conta com 401, 403 ou 404; sem internet mostra "Sem conexão"
+- `status`: `checking`, `ready`, `no-plan`, `offline`
 
 ## Push Notifications
 
-Firebase Cloud Messaging:
-- Token FCM enviado para API ao fazer login
-- Notificações de novos agendamentos
+Token FCM enviado para `PUT /fcm/register` ao abrir o app logado. No iPhone, a permissão é pedida nessa hora.
 
-## Armazenamento
+## Publicação
 
-- **Secure Store**: Token JWT, dados sensíveis
-- **Async Storage**: Cache, preferências
-
-## Upload de Imagens
-
-Utilitário em `src/lib/upload-image.ts`:
-- Usa Firebase Storage
-- Retorna URL pública
+A web precisa estar publicada **antes** desta versão do app: sem o `store-app.ts` no ar, os planos aparecem no app e "Sair" não funciona.

@@ -31,6 +31,7 @@ import { getErrorMessage } from "@/lib/error-message"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
 import { requirePartner } from "@/lib/route-guards"
+import { inStoreApp } from "@/lib/store-app"
 import { uploadImage } from "@/lib/upload-image"
 import { convertUnmaskedToCents, suggestEmployeeColor } from "@/lib/utils"
 import { createEmployeeSchema } from "@/lib/validations/employees"
@@ -162,19 +163,23 @@ function NewEmployee() {
               Você atingiu o limite de {maxEmployees} funcionário(s) permitidos
               no plano {currentSubscription?.plan.name}.
             </p>
-            <p>
-              Para adicionar mais profissionais, faça o upgrade do seu plano
-              para uma opção que suporte mais funcionários.
-            </p>
-            <Button
-              className="w-full mt-2"
-              onClick={() => {
-                navigate({ to: "/", href: "/#plans" })
-              }}
-            >
-              <ArrowUp className="h-4 w-4 mr-2" />
-              Fazer Upgrade de Plano
-            </Button>
+            {!inStoreApp && (
+              <>
+                <p>
+                  Para adicionar mais profissionais, faça o upgrade do seu plano
+                  para uma opção que suporte mais funcionários.
+                </p>
+                <Button
+                  className="w-full mt-2"
+                  onClick={() => {
+                    navigate({ to: "/", href: "/#plans" })
+                  }}
+                >
+                  <ArrowUp className="h-4 w-4 mr-2" />
+                  Fazer Upgrade de Plano
+                </Button>
+              </>
+            )}
           </AlertDescription>
         </Alert>
       </div>

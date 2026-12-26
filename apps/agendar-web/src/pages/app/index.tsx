@@ -27,6 +27,7 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { canAccess, type EmployeeArea } from "@/lib/employee-permissions"
 import { getErrorMessage } from "@/lib/error-message"
+import { inStoreApp } from "@/lib/store-app"
 import { formatPrice } from "@/lib/utils"
 
 export const Route = createFileRoute("/app/")({
@@ -326,6 +327,7 @@ function TrialCard() {
       <p className="text-sm text-muted-foreground">
         Seu teste vai até {format(end, "dd/MM/yyyy")}.
         {price > 0 &&
+          !inStoreApp &&
           ` Depois, a assinatura de ${formatPrice(price)} por mês é necessária para continuar recebendo agendamentos.`}
       </p>
     </div>

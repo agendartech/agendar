@@ -46,6 +46,7 @@ import {
 import { type CounterPaymentType, payOpenSales } from "@/http/products/sales"
 import { getErrorMessage } from "@/lib/error-message"
 import { requireArea } from "@/lib/route-guards"
+import { inStoreApp, sendToStoreApp } from "@/lib/store-app"
 import { cn, convertUnmaskedToCents, formatPriceFromCents } from "@/lib/utils"
 import { TabDialog } from "../-components/tab-dialog"
 
@@ -892,7 +893,11 @@ function printClosing(
 <p><b>${diffText(register.difference?.totalCents ?? 0)}</b></p>
 ${register.note ? `<p>Obs.: ${esc(register.note)}</p>` : ""}
 <p style="margin-top:16px;color:#666">Impresso por ${esc(operatorName ?? "")} em ${format(new Date(), "dd/MM/yyyy HH:mm")}</p>
-<script>window.onload=()=>window.print()</script></body></html>`
+${inStoreApp ? "" : "<script>window.onload=()=>window.print()</script>"}</body></html>`
+  if (inStoreApp) {
+    sendToStoreApp({ type: "print", html })
+    return
+  }
   const win = window.open("", "_blank")
   if (!win) {
     toast.error("Libere as janelas pop-up para imprimir")

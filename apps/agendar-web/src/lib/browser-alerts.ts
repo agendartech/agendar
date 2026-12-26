@@ -1,3 +1,5 @@
+import { inStoreApp } from "@/lib/store-app"
+
 /**
  * Avisos enquanto a página está aberta (mesma ideia do PedeA): notificação do
  * sistema, se a pessoa permitir, e um "plim-plim" para chamar a atenção de
@@ -6,7 +8,9 @@
  */
 
 export function notificationsSupported() {
-  return typeof window !== "undefined" && "Notification" in window
+  return (
+    typeof window !== "undefined" && !inStoreApp && "Notification" in window
+  )
 }
 
 /** A pessoa ainda não respondeu se aceita notificações. */

@@ -120,6 +120,23 @@ identidade** do usuário e usados apenas para **Funcionalidade do app**:
 **Criptografia (Export Compliance):** usa apenas HTTPS padrão →
 `ITSAppUsesNonExemptEncryption = false`.
 
+## Versão 1.1.0: painel da web no aplicativo
+
+O aplicativo passa a mostrar o painel da web, com login, avisos e exclusão de
+conta nativos.
+
+- **Ordem:** publicar a web (`main`) primeiro e só depois enviar o app.
+- **Risco na Apple (Guideline 4.2, Minimum Functionality):** a Apple recusa
+  aplicativos que são só um site. Nas notas para o revisor, citar os avisos de
+  agendamento, a impressão, o compartilhamento de PDF e o login nativo.
+- **Capturas de tela:** refazer, o visual mudou.
+- **Testar antes em aparelho real** (perfil `preview`): login, aviso recebido e
+  tocado, foto do logo, PDF, impressão, Mercado Pago, teclado e botão voltar.
+
+**Novidades desta versão:**
+O aplicativo agora tem tudo o que a versão web tem: caixa e comandas, produtos,
+assinaturas, despesas e relatórios completos.
+
 ## Screenshots
 
 Imagens prontas em `docs/lojas/`: `icone-512.png` (ícone Google Play

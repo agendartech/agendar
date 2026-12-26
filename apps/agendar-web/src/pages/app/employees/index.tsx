@@ -1,10 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import {
-  createFileRoute,
-  Link,
-  useNavigate,
-} from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
   ArrowRight,
   ArrowUp,
@@ -26,6 +21,8 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getPlan } from "@/http/payments/get-plan"
 import { queryKeys } from "@/lib/query-keys"
+import { requirePartner } from "@/lib/route-guards"
+import { inStoreApp } from "@/lib/store-app"
 
 export const Route = createFileRoute("/app/employees/")({
   beforeLoad: requirePartner,
@@ -112,19 +109,23 @@ function Employees() {
                     .
                   </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Para adicionar mais profissionais, faça o upgrade do seu
-                  plano.
-                </p>
-                <Button
-                  className="w-full"
-                  onClick={() => {
-                    navigate({ to: "/", href: "/#plans" })
-                  }}
-                >
-                  <ArrowUp className="h-4 w-4 mr-2" />
-                  Fazer Upgrade de Plano
-                </Button>
+                {!inStoreApp && (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      Para adicionar mais profissionais, faça o upgrade do seu
+                      plano.
+                    </p>
+                    <Button
+                      className="w-full"
+                      onClick={() => {
+                        navigate({ to: "/", href: "/#plans" })
+                      }}
+                    >
+                      <ArrowUp className="h-4 w-4 mr-2" />
+                      Fazer Upgrade de Plano
+                    </Button>
+                  </>
+                )}
               </div>
             </PopoverContent>
           </Popover>

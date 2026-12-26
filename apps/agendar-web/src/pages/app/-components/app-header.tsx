@@ -8,8 +8,10 @@ import {
   Monitor,
   Moon,
   Settings,
+  ShieldCheck,
   Store,
   Sun,
+  Trash2,
 } from "lucide-react"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
@@ -29,6 +31,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { useSubscription } from "@/hooks/use-subscription"
 import { clearToken } from "@/lib/auth"
+import { inStoreApp, sendToStoreApp } from "@/lib/store-app"
 
 /**
  * Topo do painel no formato do PedeA: "Olá, Nome" de quem está logado ao
@@ -97,6 +100,10 @@ function SettingsMenu() {
   function logout() {
     queryClient.clear()
     clearToken()
+    if (inStoreApp) {
+      sendToStoreApp({ type: "sign-out" })
+      return
+    }
     navigate({ to: "/login", replace: true, search: { redirect: undefined } })
   }
 
@@ -137,15 +144,17 @@ function SettingsMenu() {
                 </a>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem
-              onClick={() => navigate({ to: "/", href: "/#plans" })}
-            >
-              <ArrowUp />
-              <span className="flex-1">Plano</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {currentSubscription?.plan.name}
-              </span>
-            </DropdownMenuItem>
+            {!inStoreApp && (
+              <DropdownMenuItem
+                onClick={() => navigate({ to: "/", href: "/#plans" })}
+              >
+                <ArrowUp />
+                <span className="flex-1">Plano</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {currentSubscription?.plan.name}
+                </span>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
           </>
         )}
@@ -165,10 +174,28 @@ function SettingsMenu() {
           Igual ao celular
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        {inStoreApp && (
+          <DropdownMenuItem asChild>
+            <a href="/privacidade" target="_blank" rel="noreferrer">
+              <ShieldCheck />
+              Política de privacidade
+            </a>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem variant="destructive" onClick={logout}>
           <LogOut />
           Sair
         </DropdownMenuItem>
+        {/* A Apple e o Google exigem a exclusão dentro do aplicativo. */}
+        {inStoreApp && !isEmployee && (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => sendToStoreApp({ type: "delete-account" })}
+          >
+            <Trash2 />
+            Excluir conta
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
