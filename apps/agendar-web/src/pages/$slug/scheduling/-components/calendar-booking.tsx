@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getAvailability } from "@/http/public/get-public-availability"
@@ -47,6 +48,21 @@ export function CalendarBooking({
     ),
   })
 
+  const calendarRef = useRef<HTMLDivElement>(null)
+  const slotsRef = useRef<HTMLDivElement>(null)
+
+  // Acabou de escolher o profissional: desce até o calendário.
+  useEffect(() => {
+    calendarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [])
+
+  // Escolheu o dia: desce até os horários, só se não estiverem todos à vista.
+  const slotsLoaded = !!rawTimeSlots
+  useEffect(() => {
+    if (!selectedDate || !slotsLoaded) return
+    slotsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  }, [selectedDate, slotsLoaded])
+
   const now = new Date()
 
   const timeSlots = rawTimeSlots
@@ -63,7 +79,7 @@ export function CalendarBooking({
     })
 
   return (
-    <div className="space-y-4">
+    <div ref={calendarRef} className="scroll-mt-4 space-y-4">
       <Card className="w-full max-w-4xl mx-auto">
         <CardContent className="p-0">
           <div className="flex flex-col">
@@ -78,7 +94,7 @@ export function CalendarBooking({
               />
             </div>
 
-            <div className="w-full border-t">
+            <div ref={slotsRef} className="w-full scroll-my-4 border-t">
               <div className="p-4">
                 <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                   {isLoading && (
