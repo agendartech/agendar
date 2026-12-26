@@ -4,6 +4,7 @@ import { Bell, BellRing, X } from "lucide-react"
 import React from "react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth"
+import { APPOINTMENT_CANCELED } from "@/http/appointments/cancel-appointment"
 import {
   getRecentAppointments,
   type RecentAppointment,
@@ -36,8 +37,8 @@ function body(a: RecentAppointment, forEmployee: boolean) {
  * Fica ligado em todas as telas do painel (dono e profissional), como o aviso
  * de pedidos do PedeA: quando um cliente agenda pelo link, toca um som,
  * mostra a notificação do navegador e deixa uma faixa no topo até alguém
- * fechar ou abrir a agenda. O profissional só é avisado dos próprios
- * agendamentos (a API já filtra).
+ * fechar, abrir a agenda ou o agendamento ser cancelado ou concluído. O
+ * profissional só é avisado dos próprios agendamentos (a API já filtra).
  */
 export function AppointmentAlerts() {
   const { role, employee, isAuthenticated } = useAuth()
@@ -75,6 +76,15 @@ export function AppointmentAlerts() {
     try {
       const list = await getRecentAppointments()
       const scheduled = list.filter(a => a.status === "scheduled")
+      // Cancelado ou concluído depois do aviso: sai da faixa.
+      const closed = new Set(
+        list.filter(a => a.status !== "scheduled").map(a => a.id)
+      )
+      setFresh(current =>
+        current.some(a => closed.has(a.id))
+          ? current.filter(a => !closed.has(a.id))
+          : current
+      )
       // Na primeira consulta só anota o que já existia: avisa o que chegar depois.
       const arrived = known.current
         ? scheduled.filter(a => !known.current!.has(a.id))
@@ -111,9 +121,11 @@ export function AppointmentAlerts() {
       if (document.visibilityState === "visible") check()
     }
     document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener(APPOINTMENT_CANCELED, check)
     return () => {
       window.clearInterval(id)
       document.removeEventListener("visibilitychange", onVisible)
+      window.removeEventListener(APPOINTMENT_CANCELED, check)
     }
   }, [watching, check])
 
