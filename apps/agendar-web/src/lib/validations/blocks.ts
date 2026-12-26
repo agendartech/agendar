@@ -32,6 +32,12 @@ export const blockFormSchema = z.object({
   reason: z.string(),
 })
 
+/** Hora em branco usa a da loja no dia da semana escolhido. */
+export const recurringBlockFormSchema = createRecurringBlockSchema.partial({
+  startTime: true,
+  endTime: true,
+})
+
 export type EmployeeRecurringBlock = z.infer<typeof recurringBlockSchema>
 export type EmployeeBlock = z.infer<typeof blockSchema>
 

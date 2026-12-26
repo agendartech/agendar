@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Clock2Icon, Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -24,10 +24,12 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 
 import { createEmployeeRecurringBlock } from "@/http/employees/create-employee-recurring-block"
+import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
+import { storeHoursOn } from "@/lib/store-hours"
 import { convertLocalTimeToUTC, weekdays } from "@/lib/utils"
-import { createRecurringBlockSchema } from "@/lib/validations/blocks"
+import { recurringBlockFormSchema } from "@/lib/validations/blocks"
 
-type Inputs = z.infer<typeof createRecurringBlockSchema>
+type Inputs = z.infer<typeof recurringBlockFormSchema>
 
 export function CreateEmployeeRecurringBlock({
   employeeId,
@@ -39,25 +41,46 @@ export function CreateEmployeeRecurringBlock({
   const queryClient = useQueryClient()
 
   const form = useForm<Inputs>({
-    resolver: zodResolver(createRecurringBlockSchema),
+    resolver: zodResolver(recurringBlockFormSchema),
     defaultValues: {
-      endTime: "",
       reason: "",
-      startTime: "",
       weekday: 0,
     },
   })
+
+  const { data: availabilities } = useQuery({
+    queryKey: ["availabilities"],
+    queryFn: getEstablishmentAvailability,
+  })
+
+  // Horário não mexido acompanha o da loja no dia da semana escolhido.
+  const storeHours = storeHoursOn(form.watch("weekday"), availabilities)
+  const startTime = form.watch("startTime") ?? storeHours?.opensAt ?? ""
+  const endTime = form.watch("endTime") ?? storeHours?.closesAt ?? ""
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: createEmployeeRecurringBlock,
   })
 
   async function onSubmit(values: Inputs) {
+    if (!startTime) {
+      form.setError("startTime", { message: "Informe a hora" })
+      return
+    }
+    if (!endTime) {
+      form.setError("endTime", { message: "Informe a hora" })
+      return
+    }
+    if (endTime <= startTime) {
+      form.setError("endTime", { message: "O fim deve ser depois do início" })
+      return
+    }
+
     await mutateAsync({
       ...values,
       employeeId,
-      startTime: convertLocalTimeToUTC(values.startTime),
-      endTime: convertLocalTimeToUTC(values.endTime),
+      startTime: convertLocalTimeToUTC(startTime),
+      endTime: convertLocalTimeToUTC(endTime),
     })
 
     queryClient.invalidateQueries({
@@ -108,17 +131,17 @@ export function CreateEmployeeRecurringBlock({
           render={({ field }) => (
             <FormItem className="w-full">
               <FormLabel>Hora de Início</FormLabel>
-              <FormControl>
-                <div className="relative flex w-full items-center gap-2">
-                  <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
+              <div className="relative flex w-full items-center gap-2">
+                <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
+                <FormControl>
                   <Input
                     type="time"
                     className="appearance-none pl-8 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                    value={field.value}
+                    value={startTime}
                     onChange={e => field.onChange(e.target.value)}
                   />
-                </div>
-              </FormControl>
+                </FormControl>
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -130,17 +153,17 @@ export function CreateEmployeeRecurringBlock({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Hora de Fim</FormLabel>
-              <FormControl>
-                <div className="relative flex w-full items-center gap-2">
-                  <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
+              <div className="relative flex w-full items-center gap-2">
+                <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
+                <FormControl>
                   <Input
                     type="time"
                     className="appearance-none pl-8 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                    value={field.value}
+                    value={endTime}
                     onChange={e => field.onChange(e.target.value)}
                   />
-                </div>
-              </FormControl>
+                </FormControl>
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -153,10 +176,7 @@ export function CreateEmployeeRecurringBlock({
             <FormItem>
               <FormLabel>Motivo</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
