@@ -1,6 +1,9 @@
 import { and, eq } from "drizzle-orm"
 import type { db as database } from "@/db"
-import { establishmentAvailability } from "@/db/schema"
+import {
+  type EstablishmentAvailability,
+  establishmentAvailability,
+} from "@/db/schema"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
 
 /**
@@ -61,8 +64,17 @@ export async function getBusinessHours(
       eq(establishmentAvailability.weekday, weekdayOf(day))
     ),
   })
-  if (!availability) return null
+  return availability ? businessHoursOn(availability, day) : null
+}
 
+/** Expediente cadastrado para o dia da semana, aplicado ao dia. */
+export function businessHoursOn(
+  availability: Pick<
+    EstablishmentAvailability,
+    "opensAt" | "closesAt" | "breakStart" | "breakEnd"
+  >,
+  day: string
+) {
   const { opensAt, closesAt, breakStart, breakEnd } = availability
   const { start, end } = utcRangeOnLocalDay(day, opensAt, closesAt)
   // Depois da meia-noite o agendamento seria de outro dia: a agenda vai até lá.

@@ -253,6 +253,11 @@ export function SchedulingFromProfessional({
                       : "hover:border-primary/50"
                   }`}
                   onClick={() => {
+                    // Outra agenda: volta a abrir no primeiro dia livre.
+                    if (service.id !== selectedServiceId) {
+                      setSelectedDate(undefined)
+                      setSelectedTime(null)
+                    }
                     setSelectedServiceId(service.id)
                     setStep("calendar")
                   }}
