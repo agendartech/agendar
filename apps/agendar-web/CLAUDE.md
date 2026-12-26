@@ -127,6 +127,13 @@ Axios configurado em `src/http/` com interceptors para:
 - Engrenagem no topo (`-components/admin-settings-menu.tsx`): "Salvar atalho neste celular" (só em tela de toque, some quando já aberto pelo atalho) e "Sair". O atalho usa `public/admin.webmanifest`, que abre `/admin`
 - `lib/home-screen.ts` e `components/home-screen-help.tsx`: lógica e passo a passo do atalho, usados pelo admin e pelo link do cliente. O painel usa `usePanelHomeScreen` com o nome e a logo da loja (manifesto em `GET /public/:slug/painel.webmanifest`). Loja sem logo e telas de login ficam com a do Agendar (`public/app.webmanifest` e `public/app-icon.png`, em fundo azul, sem transparência porque o iPhone a pinta de preto; `app-icon-maskable.png` tem a logo menor, para o Android não cortar no recorte redondo)
 
+## Aplicativo das lojas (`lib/store-app.ts`)
+
+- O app da Play Store e da App Store mostra este mesmo painel (`/app`) em um WebView: o que muda aqui muda nele, sem nova versão nas lojas
+- `inStoreApp` diz se a página está no aplicativo. Nele **não pode aparecer** plano, preço, upgrade nem checkout do Agendar (regra da Apple e do Google). Tela nova com isso precisa conferir `inStoreApp`
+- `window.print()`, download de arquivo, `navigator.share` e `navigator.clipboard` não funcionam bem no WebView: usar `sendToStoreApp`, `shareFileInStoreApp` e `copyText`
+- Login, avisos (Firebase) e a janela de excluir conta são do aplicativo. `/login` só pede o login a ele
+
 ## Google (SEO)
 
 - Título e descrição: `index.html` (lido sem JavaScript, igual em todas as páginas) e o `head` de cada rota. Os itens `data-static` do `index.html` saem quando o React monta (`pages/__root.tsx`), senão o título da rota não vale. Os textos da página inicial estão nos dois lugares

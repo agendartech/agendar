@@ -23,6 +23,7 @@ import { updateEstablishment } from "@/http/establishment/update-establishment"
 import { downloadFile } from "@/lib/download-file"
 import { isIphoneOrIpad } from "@/lib/home-screen"
 import { maskPhone } from "@/lib/masks"
+import { copyText, inStoreApp, shareFileInStoreApp } from "@/lib/store-app"
 import { createStoreQrCode } from "@/lib/store-qr-code"
 import { uploadImage } from "@/lib/upload-image"
 import { slugify } from "@/lib/utils"
@@ -113,7 +114,7 @@ export function UpdateStoreForm({
   const handleCopyLink = async () => {
     try {
       const storeUrl = `${window.location.origin}/${establishment.slug}`
-      await navigator.clipboard.writeText(storeUrl)
+      await copyText(storeUrl)
       setCopied(true)
       toast.success("Link da loja copiado!")
       setTimeout(() => setCopied(false), 2000)
@@ -138,6 +139,11 @@ export function UpdateStoreForm({
         slug: establishment.slug,
         url: `${window.location.origin}/${establishment.slug}`,
       })
+
+      if (inStoreApp) {
+        await shareFileInStoreApp(file)
+        return
+      }
 
       // No iPhone o download não vai para as Fotos, e no atalho da tela de
       // início pode nem abrir: a lista de compartilhar tem "Salvar Imagem".

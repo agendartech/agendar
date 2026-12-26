@@ -22,6 +22,7 @@ import { useEmployeeServices } from "@/hooks/use-employee-services"
 import type { GetEmployeeServices } from "@/http/reports/get-employee-services"
 import { downloadFile } from "@/lib/download-file"
 import type { ServicesSheet } from "@/lib/employee-services-pdf"
+import { inStoreApp, shareFileInStoreApp } from "@/lib/store-app"
 import { formatPriceFromCents } from "@/lib/utils"
 import { whatsappLink } from "@/lib/whatsapp"
 
@@ -183,6 +184,10 @@ function SheetActions({
   async function sendByWhatsApp() {
     const file = createFile()
     if (!file) return
+    if (inStoreApp) {
+      await shareFileInStoreApp(file)
+      return
+    }
 
     // No celular o PDF vai anexado, e a pessoa escolhe o WhatsApp e o contato.
     const isPhone = window.matchMedia("(pointer: coarse)").matches
@@ -223,7 +228,9 @@ function SheetActions({
         disabled={!pdf}
         onClick={() => {
           const file = createFile()
-          if (file) downloadFile(file)
+          if (!file) return
+          if (inStoreApp) shareFileInStoreApp(file)
+          else downloadFile(file)
         }}
       >
         <Download className="size-4" /> Baixar PDF

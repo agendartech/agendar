@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useEstablishment } from "@/hooks/use-establishment"
+import { copyText } from "@/lib/store-app"
 
 const NEW_ACCOUNT_URL = "https://www.mercadopago.com.br/conta"
 
@@ -110,7 +111,7 @@ export function StartSellingGuide({ onClose }: { onClose: () => void }) {
   async function copyLink() {
     if (!url) return
     try {
-      await navigator.clipboard.writeText(url)
+      await copyText(url)
       toast.success("Link copiado")
     } catch {
       toast.error("Não foi possível copiar o link")

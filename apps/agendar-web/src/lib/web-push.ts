@@ -1,4 +1,5 @@
 import { api } from "@/lib/api-client"
+import { inStoreApp } from "@/lib/store-app"
 
 /**
  * Notificações do navegador (Web Push): avisam mesmo com a página fechada.
@@ -8,6 +9,8 @@ import { api } from "@/lib/api-client"
 export function webPushSupported() {
   return (
     typeof window !== "undefined" &&
+    // O aplicativo das lojas tem os próprios avisos (Firebase).
+    !inStoreApp &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
     "Notification" in window
@@ -16,7 +19,7 @@ export function webPushSupported() {
 
 /** iPhone/iPad fora do app salvo na tela de início: sem Web Push. */
 export function needsHomeScreen() {
-  if (typeof window === "undefined") return false
+  if (typeof window === "undefined" || inStoreApp) return false
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const standalone =
     window.matchMedia?.("(display-mode: standalone)").matches ||

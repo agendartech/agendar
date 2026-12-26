@@ -1,4 +1,3 @@
-import { handleApiError } from "@/utils"
 import { api } from "../api-client"
 
 export type EmployeeProfile = {
@@ -20,23 +19,9 @@ interface GetEmployeeProfileResponse {
   establishment: EmployeeEstablishment
 }
 
+/** Lança o erro do axios: quem chama separa acesso vencido de falta de rede. */
 export async function getEmployeeProfile() {
-  try {
-    const response =
-      await api.get<GetEmployeeProfileResponse>(
-        "/employee/me"
-      )
+  const response = await api.get<GetEmployeeProfileResponse>("/employee/me")
 
-    return {
-      data: response.data,
-      error: null,
-    }
-  } catch (err) {
-    const { error } = handleApiError(err)
-
-    return {
-      data: null,
-      error,
-    }
-  }
+  return response.data
 }
