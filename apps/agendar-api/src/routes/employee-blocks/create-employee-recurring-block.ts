@@ -40,7 +40,8 @@ export async function createEmployeeRecurringBlock(app: FastifyInstance) {
       async (request, reply) => {
         const { id: employeeId } = request.params
         const { weekday, startTime, endTime, reason } = request.body
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, actorEmployeeId } =
+          await request.getCurrentEstablishmentId()
 
         // Horas em UTC: um bloqueio até as 21h ou depois termina "antes" do
         // começo se comparado direto. Compara no dia do salão.
@@ -58,7 +59,12 @@ export async function createEmployeeRecurringBlock(app: FastifyInstance) {
           where: eq(employees.id, employeeId),
         })
 
-        if (!employee || employee.establishmentId !== establishmentId) {
+        // Profissional logado só mexe nos próprios bloqueios.
+        if (
+          !employee ||
+          employee.establishmentId !== establishmentId ||
+          (actorEmployeeId && actorEmployeeId !== employee.id)
+        ) {
           return reply.status(403).send({ message: "Unauthorized" })
         }
 

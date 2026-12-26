@@ -5,6 +5,7 @@ import {
   Activity,
   Box,
   CalendarDays,
+  CalendarOff,
   Crown,
   FolderTree,
   Gift,
@@ -172,7 +173,7 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
           {
             ...item,
             title: "Agenda",
-            hint: "Agenda do negócio, pronto e comanda",
+            hint: "Atendimentos de todo o negócio",
           },
         ]
       }
@@ -180,6 +181,9 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
     }
     if (item.to === "/app/my-dashboard") {
       return canAccess(auth, "meus_relatorios") ? [...extras, item] : extras
+    }
+    if (item.to === "/app/my-blocks") {
+      return canAccess(auth, "bloquear_horarios") ? [item] : []
     }
     if (item.to === "/app/products/sell") {
       return canAccess(auth, "vender_produtos") ? [item] : []
@@ -191,10 +195,17 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
 const EMPLOYEE_SHORTCUTS: Shortcut[] = [
   {
     title: "Minha agenda",
-    hint: "Seus atendimentos e comanda",
+    hint: "Seus atendimentos do dia",
     to: "/app/agenda",
     icon: CalendarDays,
     color: "#E8590C",
+  },
+  {
+    title: "Meus bloqueios",
+    hint: "Folgas, almoço e compromissos",
+    to: "/app/my-blocks",
+    icon: CalendarOff,
+    color: "#E03131",
   },
   {
     title: "Vender produto",

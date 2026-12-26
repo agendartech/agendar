@@ -16,6 +16,10 @@ import { paymentTypeValues } from "@/db/schema/payment-type"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
 import type { DbTransaction } from "@/utils/appointment-conflicts"
+import {
+  canSeeCustomerPhone,
+  maskCustomerPhone,
+} from "@/utils/employee-permissions"
 import { assertNoAutoRenewals, cancelMembership } from "@/utils/online-payments"
 import { centsToReais, reaisToCents } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
@@ -251,7 +255,9 @@ export async function clubRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, employeePermissions } =
+          await request.getCurrentEstablishmentId()
+        const showPhone = canSeeCustomerPhone(employeePermissions)
         const rows = await db
           .select({
             id: clubMemberships.id,
@@ -281,7 +287,9 @@ export async function clubRoutes(app: FastifyInstance) {
             customer: {
               id: row.customerId,
               name: row.customerName,
-              phoneNumber: row.customerPhone,
+              phoneNumber: showPhone
+                ? row.customerPhone
+                : maskCustomerPhone(row.customerPhone),
             },
             plan: {
               id: row.planId,

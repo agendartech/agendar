@@ -34,6 +34,8 @@ declare module "fastify" {
     getCurrentEmployeeEstablishmentId(): Promise<{
       employeeId: string
       establishmentId: string
+      /** Vazio em GET /employee/me, que não confere permissão. */
+      employeePermissions: string[]
     }>
     getCurrentAdminId(): string
     getCurrentAdminRole(): string | null

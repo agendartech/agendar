@@ -27,6 +27,7 @@ import {
 } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { canSeeCustomerPhone } from "@/utils/employee-permissions"
 import { operatorName } from "@/utils/operator-name"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 
@@ -411,7 +412,9 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, employeePermissions } =
+          await request.getCurrentEstablishmentId()
+        const showPhone = canSeeCustomerPhone(employeePermissions)
         const { date } = request.query
 
         const [rows, sales, club] = await Promise.all([
@@ -512,7 +515,9 @@ export async function cashRegisterRoutes(app: FastifyInstance) {
             tab = {
               key,
               customer:
-                id && name ? { id, name, phoneNumber: phone ?? "" } : null,
+                id && name
+                  ? { id, name, phoneNumber: (showPhone && phone) || "" }
+                  : null,
               items: [],
               firstTime: null,
             }

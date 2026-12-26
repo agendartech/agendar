@@ -215,8 +215,8 @@
     {
       "idx": 30,
       "version": "7",
-      "when": 1798297235388,
-      "tag": "0030_sell_products_permission",
+      "when": 1798298367635,
+      "tag": "0030_split_employee_permissions",
       "breakpoints": true
     }
   ]

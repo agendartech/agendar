@@ -8,10 +8,14 @@
 export const EMPLOYEE_AREAS = [
   "minha_agenda",
   "agenda",
+  "fechar_comanda",
   "excluir_servicos",
+  "telefone_clientes",
+  "bloquear_horarios",
   "meus_relatorios",
   "caixa",
   "clientes",
+  "excluir_clientes",
   "vender_produtos",
   "produtos",
   "servicos",
@@ -25,11 +29,15 @@ const APPOINTMENT_ROUTES = [
   "GET /establishments/appointments",
   "GET /establishments/appointments/recent",
   "GET /employees",
-  "PATCH /partner/appointments/:id/status",
   "PATCH /partner/appointments/:id/done",
-  "POST /partner/appointments/close-tab",
   // Ver o que já está na comanda; incluir ou tirar produto é outra área.
   "GET /products/sales/open",
+]
+
+// Concluir o atendimento recebendo o pagamento.
+const CLOSE_TAB_ROUTES = [
+  "PATCH /partner/appointments/:id/status",
+  "POST /partner/appointments/close-tab",
 ]
 
 const REMOVE_OPEN_SALE = "DELETE /products/sales/:id"
@@ -60,16 +68,36 @@ const AREA_ROUTES: Record<EmployeeArea, string[]> = {
   // Sem agenda/caixa, a API filtra pelo próprio profissional.
   minha_agenda: APPOINTMENT_ROUTES,
   agenda: APPOINTMENT_ROUTES,
+  fechar_comanda: CLOSE_TAB_ROUTES,
   // Cancelar na agenda e excluir na comanda são a mesma rota.
   excluir_servicos: ["PATCH /partner/appointments/:id/cancel"],
+  // Não libera rota: sem ela o celular sai vazio ou mascarado.
+  telefone_clientes: [],
+  // As rotas recusam o bloqueio de outro profissional.
+  bloquear_horarios: [
+    "GET /employees/:id/blocks",
+    "POST /employees/:id/blocks",
+    "DELETE /blocks/:blockId",
+    "GET /employees/:id/recurring-blocks",
+    "POST /employees/:id/recurring-blocks",
+    "DELETE /recurring-blocks/:blockId",
+  ],
   meus_relatorios: ["GET /employee/earnings", "GET /employee/appointments"],
   caixa: [
     ...APPOINTMENT_ROUTES,
+    ...CLOSE_TAB_ROUTES,
     "* /cash-register",
     REMOVE_OPEN_SALE,
     PAY_OPEN_SALES,
   ],
-  clientes: ["* /customers"],
+  clientes: [
+    "GET /customers",
+    "POST /customers",
+    "GET /customers/:id",
+    "PUT /customers/:id",
+    "POST /customers/import",
+  ],
+  excluir_clientes: ["DELETE /customers/:id"],
   // Produto novo na comanda também passa por aqui (close-tab.ts).
   vender_produtos: [
     "GET /products/for-sale",
@@ -121,6 +149,21 @@ export function employeeCanAccess(
 /** Dono (sem lista de permissões) sempre pode. */
 export function canSellProducts(areas: readonly string[] | undefined) {
   return !areas || areas.includes("vender_produtos")
+}
+
+/**
+ * Celular do cliente. Quem tem "clientes" já vê e edita o cadastro. Dono (sem
+ * lista de permissões) sempre vê.
+ */
+export function canSeeCustomerPhone(areas: readonly string[] | undefined) {
+  return (
+    !areas || areas.includes("telefone_clientes") || areas.includes("clientes")
+  )
+}
+
+/** Só o final, para distinguir clientes de mesmo nome. */
+export function maskCustomerPhone(phone: string) {
+  return `•••• ${phone.slice(-4)}`
 }
 
 /** Com agenda ou caixa, o profissional trabalha com a agenda do salão todo. */

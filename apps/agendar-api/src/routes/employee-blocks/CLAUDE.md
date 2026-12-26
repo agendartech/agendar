@@ -40,6 +40,7 @@ Exemplo: "Toda segunda-feira das 12:00 às 13:00 (almoço)"
 
 ### Ownership:
 - Funcionário deve pertencer ao estabelecimento do token
+- Profissional logado (permissão "bloquear_horarios") só vê e muda os próprios
 
 ## Impacto no Agendamento
 
