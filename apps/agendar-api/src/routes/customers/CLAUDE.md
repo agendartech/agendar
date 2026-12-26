@@ -46,6 +46,16 @@ Retorna:
 - `remainingSessions > 0`
 - `expiresAt > now` ou `expiresAt = null`
 
+## Horários livres em tempo real
+
+`GET /availability/stream?employeeId=&establishmentId=` (público, SSE) manda
+`data: changed` quando a lista de `GET /availability` pode ter mudado; não leva
+dado nenhum. A origem são gatilhos no Postgres (migration 0032) em
+`appointments`, bloqueios e horário de funcionamento, escutados por
+`utils/schedule-events.ts`. Rota nova que mexa na agenda não precisa avisar.
+Limite de 2.000 telas por instância; acima disso a web fica só com a busca a
+cada 30 segundos.
+
 ## Autenticação
 
 ### Rotas do Partner (admin):

@@ -11,6 +11,7 @@ import { importCustomers } from "@/routes/customers/import-customers"
 import { listCustomerAppointments } from "@/routes/customers/list-customer-appointments"
 import { listCustomerLoyaltyPrograms } from "@/routes/customers/list-customer-loyalty-programs"
 import { listCustomerPackages } from "@/routes/customers/list-customer-packages"
+import { streamAvailability } from "@/routes/customers/stream-establishment-availability"
 import { updateCustomer } from "@/routes/customers/update-customer"
 import { verifyCustomerByPhone } from "@/routes/customers/verify-customer-by-phone"
 
@@ -22,6 +23,7 @@ export async function customersRoutes(app: FastifyInstance) {
   await importCustomers(app)
   await updateCustomer(app)
   await getAvailability(app)
+  await streamAvailability(app)
   await listCustomerPackages(app)
   await verifyCustomerByPhone(app)
   await checkCustomerActivePackage(app)

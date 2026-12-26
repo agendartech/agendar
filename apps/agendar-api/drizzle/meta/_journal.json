@@ -225,6 +225,13 @@
       "when": 1798300247610,
       "tag": "0031_customer_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798302823645,
+      "tag": "0032_schedule_changed_notify",
+      "breakpoints": true
     }
   ]
 }

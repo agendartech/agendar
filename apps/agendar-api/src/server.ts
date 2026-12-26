@@ -49,6 +49,7 @@ import { subscriptionRoutes } from "@/routes/subscription"
 import { stripeWebhook } from "@/routes/subscription/stripe-webhook"
 import { ensureAdminFromEnv } from "@/utils/ensure-admin"
 import { errorHandler } from "@/utils/error-handler"
+import { startScheduleEvents } from "@/utils/schedule-events"
 
 const isProduction = env.NODE_ENV === "production"
 
@@ -165,4 +166,5 @@ app.listen({ port: env.PORT, host: "0.0.0.0" }).then(() => {
   startAppointmentReminders(app.log)
   startBirthdayMessages(app.log)
   startOnlinePaymentsJob(app.log)
+  startScheduleEvents(app.log)
 })

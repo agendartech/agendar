@@ -1,12 +1,15 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { getAvailability } from "@/http/public/get-public-availability"
+import {
+  getAvailability,
+  watchAvailability,
+} from "@/http/public/get-public-availability"
 import { cn, toISODateString } from "@/lib/utils"
 import { BookingCalendar } from "./booking-calendar"
 
-/** Com a tela aberta, busca os horários de novo neste intervalo. */
+/** Reserva, caso o aviso em tempo real não chegue. */
 const SLOTS_REFRESH_MS = 30_000
 
 interface CalendarBookingProps {
@@ -31,6 +34,16 @@ export function CalendarBooking({
   setSelectedTime,
   wide = false,
 }: CalendarBookingProps) {
+  const queryClient = useQueryClient()
+
+  // Tempo real: alguém agendou, cancelou ou bloqueou, a lista muda na hora.
+  useEffect(() => {
+    if (!employeeId || !establishmentId) return
+    return watchAvailability({ employeeId, establishmentId }, () => {
+      queryClient.invalidateQueries({ queryKey: ["public", "time-slots"] })
+    })
+  }, [employeeId, establishmentId, queryClient])
+
   const { data: rawTimeSlots, isLoading } = useQuery({
     queryKey: [
       "public",
