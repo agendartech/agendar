@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import React from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -62,9 +62,11 @@ export function UpdateAvailabilityForm({
     getInitialAvailability(6)
   )
 
+  const queryClient = useQueryClient()
   const { mutateAsync, isPending } = useMutation({
     mutationFn: updateEstablishmentAvailability,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["availabilities"] })
       toast.success("Horários salvos com sucesso!")
     },
     onError: () => {

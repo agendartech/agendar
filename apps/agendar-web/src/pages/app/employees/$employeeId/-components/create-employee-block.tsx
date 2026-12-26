@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { format, setHours, setMinutes } from "date-fns"
-import { ptBR } from "date-fns/locale"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { format, parse } from "date-fns"
 import { CalendarIcon, Clock2Icon, Loader2 } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { useState } from "react"
+import { type Control, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import type z from "zod"
 
@@ -25,10 +25,16 @@ import {
 } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { createEmployeeBlock } from "@/http/employees/create-employee-block"
+import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
+import { storeHoursOn } from "@/lib/store-hours"
 import { cn, convertLocalDateToUTC } from "@/lib/utils"
-import { createBlockSchema } from "@/lib/validations/blocks"
+import { blockFormSchema } from "@/lib/validations/blocks"
 
-type Inputs = z.infer<typeof createBlockSchema>
+type Inputs = z.infer<typeof blockFormSchema>
+
+function atTime(day: Date, time: string) {
+  return parse(time, "HH:mm", day)
+}
 
 export function CreateEmployeeBlock({
   employeeId,
@@ -39,24 +45,52 @@ export function CreateEmployeeBlock({
 }) {
   const queryClient = useQueryClient()
   const form = useForm<Inputs>({
-    resolver: zodResolver(createBlockSchema),
-    defaultValues: {
-      startsAt: undefined,
-      endsAt: undefined,
-      reason: "",
-    },
+    resolver: zodResolver(blockFormSchema),
+    defaultValues: { reason: "" },
+  })
+
+  const { data: availabilities } = useQuery({
+    queryKey: ["availabilities"],
+    queryFn: getEstablishmentAvailability,
   })
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: createEmployeeBlock,
   })
 
+  // Horário não mexido acompanha o da loja no dia escolhido.
+  const startDay = form.watch("startDay") as Date | undefined
+  const endDay = form.watch("endDay") ?? startDay
+  const startTime =
+    form.watch("startTime") ??
+    storeHoursOn(startDay ?? new Date(), availabilities)?.opensAt ??
+    ""
+  const endTime =
+    form.watch("endTime") ??
+    storeHoursOn(endDay ?? new Date(), availabilities)?.closesAt ??
+    ""
+
   async function onSubmit(values: Inputs) {
+    if (!startTime) {
+      form.setError("startTime", { message: "Informe a hora" })
+      return
+    }
+    if (!endTime) {
+      form.setError("endTime", { message: "Informe a hora" })
+      return
+    }
+    const startsAt = atTime(values.startDay, startTime)
+    const endsAt = atTime(values.endDay ?? values.startDay, endTime)
+    if (endsAt <= startsAt) {
+      form.setError("endTime", { message: "O fim deve ser depois do início" })
+      return
+    }
+
     await mutateAsync({
-      ...values,
       employeeId,
-      startsAt: convertLocalDateToUTC(values.startsAt),
-      endsAt: convertLocalDateToUTC(values.endsAt),
+      reason: values.reason,
+      startsAt: convertLocalDateToUTC(startsAt),
+      endsAt: convertLocalDateToUTC(endsAt),
     })
     queryClient.invalidateQueries({
       queryKey: ["employee", employeeId, "blocks"],
@@ -70,152 +104,38 @@ export function CreateEmployeeBlock({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className="space-y-6 max-w-md"
       >
-        <FormField
-          control={form.control}
-          name="startsAt"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Hora de Início</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {field.value
-                        ? format(field.value, "PPP HH:mm", { locale: ptBR })
-                        : "Selecione a data e hora de início"}
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={date => {
-                      if (date) {
-                        const existingDate = field.value || new Date()
-                        const newDateTime = setMinutes(
-                          setHours(date, existingDate.getHours()),
-                          existingDate.getMinutes()
-                        )
-                        field.onChange(newDateTime)
-                      } else {
-                        field.onChange(undefined)
-                      }
-                    }}
-                    locale={ptBR}
-                  />
-                  <div className="p-3 border-t border-border">
-                    <div className="relative flex w-full items-center gap-2">
-                      <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
-                      <Input
-                        type="time"
-                        className="appearance-none pl-8 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                        value={field.value ? format(field.value, "HH:mm") : ""}
-                        onChange={e => {
-                          if (!e.target.value) return
-                          const [hours, minutes] = e.target.value
-                            .split(":")
-                            .map(Number)
-                          if (Number.isNaN(hours) || Number.isNaN(minutes))
-                            return
-                          const existingDate = field.value || new Date()
-                          const newDateTime = setMinutes(
-                            setHours(existingDate, hours),
-                            minutes
-                          )
-                          field.onChange(newDateTime)
-                        }}
-                      />
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="endsAt"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Hora de Fim</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {field.value
-                        ? format(field.value, "PPP HH:mm", { locale: ptBR })
-                        : "Selecione a data e hora de fim"}
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={date => {
-                      if (date) {
-                        const existingDate = field.value || new Date()
-                        const newDateTime = setMinutes(
-                          setHours(date, existingDate.getHours()),
-                          existingDate.getMinutes()
-                        )
-                        field.onChange(newDateTime)
-                      } else {
-                        field.onChange(undefined)
-                      }
-                    }}
-                    initialFocus
-                    locale={ptBR}
-                  />
-                  <div className="p-3 border-t border-border">
-                    <div className="relative flex w-full items-center gap-2">
-                      <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 size-4 select-none" />
-                      <Input
-                        type="time"
-                        className="appearance-none pl-8 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                        value={field.value ? format(field.value, "HH:mm") : ""}
-                        onChange={e => {
-                          if (!e.target.value) return
-                          const [hours, minutes] = e.target.value
-                            .split(":")
-                            .map(Number)
-                          if (Number.isNaN(hours) || Number.isNaN(minutes))
-                            return
-                          const existingDate = field.value || new Date()
-                          const newDateTime = setMinutes(
-                            setHours(existingDate, hours),
-                            minutes
-                          )
-                          field.onChange(newDateTime)
-                        }}
-                      />
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-start gap-x-3 gap-y-6">
+          <DayField
+            control={form.control}
+            name="startDay"
+            label="Início"
+            day={startDay}
+            onSelect={day => {
+              if (endDay && endDay < day) form.setValue("endDay", undefined)
+            }}
+          />
+          <TimeField
+            control={form.control}
+            name="startTime"
+            label="Hora de início"
+            time={startTime}
+          />
+          <DayField
+            control={form.control}
+            name="endDay"
+            label="Fim"
+            day={endDay}
+            minDay={startDay}
+          />
+          <TimeField
+            control={form.control}
+            name="endTime"
+            label="Hora de fim"
+            time={endTime}
+          />
+        </div>
 
         <FormField
           control={form.control}
@@ -224,10 +144,7 @@ export function CreateEmployeeBlock({
             <FormItem>
               <FormLabel>Motivo</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -240,5 +157,105 @@ export function CreateEmployeeBlock({
         </Button>
       </form>
     </Form>
+  )
+}
+
+function DayField({
+  control,
+  name,
+  label,
+  day,
+  minDay,
+  onSelect,
+}: {
+  control: Control<Inputs>
+  name: "startDay" | "endDay"
+  label: string
+  day: Date | undefined
+  minDay?: Date
+  onSelect?: (day: Date) => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <FormControl>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !day && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {day ? format(day, "dd/MM/yyyy") : "Escolha o dia"}
+                </Button>
+              </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+              <Calendar
+                mode="single"
+                required
+                selected={day}
+                defaultMonth={day}
+                disabled={minDay ? { before: minDay } : undefined}
+                onSelect={selected => {
+                  field.onChange(selected)
+                  onSelect?.(selected)
+                  setOpen(false)
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+}
+
+function TimeField({
+  control,
+  name,
+  label,
+  time,
+}: {
+  control: Control<Inputs>
+  name: "startTime" | "endTime"
+  label: string
+  time: string
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="min-w-0 grid-cols-1">
+          <FormLabel>
+            <span className="sr-only">{label}</span>
+            <span aria-hidden>Hora</span>
+          </FormLabel>
+          <div className="relative">
+            <Clock2Icon className="text-muted-foreground pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2" />
+            <FormControl>
+              <Input
+                {...field}
+                type="time"
+                className="min-w-0 appearance-none pr-2 pl-8 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+                value={time}
+              />
+            </FormControl>
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   )
 }

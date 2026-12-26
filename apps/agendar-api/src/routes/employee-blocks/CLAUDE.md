@@ -17,6 +17,9 @@ Indisponibilidades específicas com data/hora exata:
 
 Exemplo: "Consulta médica dia 15/01 das 14:00 às 16:00"
 
+A tela já sugere a abertura e o fechamento da loja no dia escolhido; por isso
+"bloquear_horarios" libera também `GET /establishments/availability`.
+
 ### Bloqueios Recorrentes (`employeeRecurringBlocks`)
 Indisponibilidades semanais que se repetem:
 ```typescript
