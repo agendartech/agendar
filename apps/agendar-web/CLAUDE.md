@@ -116,7 +116,7 @@ Axios configurado em `src/http/` com interceptors para:
 - QR Code do link da loja: botão em `/app/store` (aba Geral). `lib/store-qr-code.ts` desenha o PNG no aparelho, com nome e link. Só baixa com o link já salvo; no iPhone abre a lista de compartilhar ("Salvar Imagem")
 - `/app/store?tab=pagamentos` (só dono; `online-payments-guide.tsx` traz os passos para conectar e, com o online ligado, para começar a vender): formas aceitas e conta do Mercado Pago, no fim da aba Geral. O que foi recebido (Pix, crédito, débito) e as devoluções ficam em `/app/dashboard?tab=online`, também só do dono. `/app/mercado-pago` é a volta da autorização da conta
 - "Meus agendamentos" (`$slug/-components/customer-search.tsx`): abas Agendamentos, Pacotes, Fidelidade e Assinatura (`customer-club-tab.tsx`, via `GET /public/:slug/club/me`), com ícone em cima do nome no celular
-- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo
+- No agendamento, escolher profissional, serviço ou horário já abre o próximo passo. A tela desce sozinha até o calendário e, escolhido o dia, até os horários (`scheduling/-components/calendar-booking.tsx`)
 
 ## Painel do administrador (`admin/`)
 
