@@ -63,11 +63,11 @@ export function CreateEmployeeBlock({
   const endDay = form.watch("endDay") ?? startDay
   const startTime =
     form.watch("startTime") ??
-    storeHoursOn(startDay ?? new Date(), availabilities)?.opensAt ??
+    storeHoursOn((startDay ?? new Date()).getDay(), availabilities)?.opensAt ??
     ""
   const endTime =
     form.watch("endTime") ??
-    storeHoursOn(endDay ?? new Date(), availabilities)?.closesAt ??
+    storeHoursOn((endDay ?? new Date()).getDay(), availabilities)?.closesAt ??
     ""
 
   async function onSubmit(values: Inputs) {
