@@ -6,6 +6,9 @@ import { getAvailability } from "@/http/public/get-public-availability"
 import { cn, toISODateString } from "@/lib/utils"
 import { BookingCalendar } from "./booking-calendar"
 
+/** Com a tela aberta, busca os horários de novo neste intervalo. */
+const SLOTS_REFRESH_MS = 30_000
+
 interface CalendarBookingProps {
   selectedDate: Date | undefined
   setSelectedDate: (date: Date | undefined) => void
@@ -49,6 +52,12 @@ export function CalendarBooking({
     enabled: Boolean(
       selectedDate && employeeId && establishmentId && serviceId
     ),
+    // Um cancelamento ou uma reserva em outro aparelho muda a lista: não usar
+    // a guardada, senão o horário liberado continua sumido.
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: SLOTS_REFRESH_MS,
+    refetchOnWindowFocus: true,
   })
 
   const calendarRef = useRef<HTMLDivElement>(null)
