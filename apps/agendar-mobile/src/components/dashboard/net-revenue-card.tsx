@@ -18,7 +18,7 @@ export function NetRevenueCard({ startDate, endDate }: NetRevenueCardProps) {
     <MetricCard
       title="Receita Líquida"
       value={formatPriceFromCents(data?.value ?? 0)}
-      subtitle="Receita Total - Comissões"
+      subtitle="Receita total - custos"
       icon={TrendingUp}
       isLoading={isLoading}
       isError={isError}

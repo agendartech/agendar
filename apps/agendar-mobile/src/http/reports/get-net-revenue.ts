@@ -3,6 +3,8 @@ import { api } from "../api-client"
 
 export type GetNetRevenueResponse = {
   value: number
+  /** false para o profissional: sem despesas nem salários no valor. */
+  includesExpenses: boolean
 }
 
 export type GetNetRevenueParams = {

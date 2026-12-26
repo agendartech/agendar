@@ -24,5 +24,6 @@ nas áreas do profissional, porque a resposta traz salários.
   inteiro. Variáveis entram pelo dia.
 - `revenueBySource` separa a receita em serviços, produtos, assinaturas e
   pacotes; as partes somam `revenue`.
-- Lucro = receita líquida (`utils/revenue-totals.ts`, que já desconta
-  comissões e custo dos produtos vendidos) − fixas − variáveis − folha.
+- Lucro = `netRevenue` de `utils/revenue-totals.ts` (que já desconta comissões
+  e custo dos produtos vendidos) − fixas − variáveis − folha. É o valor do
+  cartão Receita Líquida do dono (`GET /establishments/net-revenue`).
