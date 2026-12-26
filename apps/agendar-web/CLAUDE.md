@@ -57,7 +57,7 @@ Axios configurado em `src/http/` com interceptors para:
 - O agendamento e a lista de serviços do link do cliente são os mesmos do painel: só alargam com `staff` ou `onSelect`
 
 ### Feedback ao usuário (toast):
-- `Toaster` (sonner) montado em `app.tsx`
+- `Toaster` (sonner) montado em `app.tsx`. Tocar no aviso fecha: no celular o toque pausaria o tempo dele para sempre
 - Erro de mutation: o `QueryClient` mostra toast global via `getErrorMessage()` (`lib/error-message.ts`)
 - **Armadilha**: um `onError` definido no próprio `useMutation` **substitui** o global. Se definir um, chame `toast.error(getErrorMessage(error))` dentro dele
 - Ação concluída (criar, editar, excluir): `toast.success("... com sucesso!")` logo após o `await mutateAsync(...)`
@@ -112,7 +112,7 @@ Axios configurado em `src/http/` com interceptors para:
 
 ## Avisos e link do cliente
 
-- `components/appointment-alerts.tsx`: no painel (dono e profissional), consulta `/establishments/appointments/recent` a cada 20s; agendamento novo toca som, mostra notificação do navegador e faixa laranja no topo
+- `components/appointment-alerts.tsx`: no painel (dono e profissional), consulta `/establishments/appointments/recent` a cada 20s; agendamento novo toca som, mostra notificação do navegador e faixa laranja no topo. A faixa some quando o agendamento é cancelado ou concluído
 - `lib/customer-session.ts`: "login automático" do cliente no link público. O telefone fica no `localStorage` por slug depois do primeiro agendamento ou consulta; no próximo agendamento a etapa "Seus dados" é pulada. "Não é você?" apaga
 - `lib/use-customer-appointment-watcher.ts`: com o link aberto, avisa o cliente quando o salão cancela, conclui ou marca horário
 - `$slug/-components/save-to-home-screen.tsx`: botão "Salvar no celular" (manifesto em `GET /public/:slug/manifest.webmanifest`)
