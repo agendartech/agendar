@@ -81,6 +81,8 @@ const AREA_ROUTES: Record<EmployeeArea, string[]> = {
     "GET /employees/:id/recurring-blocks",
     "POST /employees/:id/recurring-blocks",
     "DELETE /recurring-blocks/:blockId",
+    // O bloqueio já vem com a abertura e o fechamento da loja.
+    "GET /establishments/availability",
   ],
   meus_relatorios: ["GET /employee/earnings", "GET /employee/appointments"],
   caixa: [
