@@ -12,13 +12,7 @@ import { employeeCanAccess, seesWholeSalon } from "@/utils/employee-permissions"
 const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "GET /establishments",
   "GET /services",
-  "GET /products/for-sale",
   "GET /club/coverage",
-  "GET /products/sales/customers",
-  "GET /products/sales/open",
-  "POST /products/sales",
-  "POST /products/sales/pay",
-  "DELETE /products/sales/:id",
   "GET /check-bonus",
   "POST /push/subscribe",
 ])
@@ -100,6 +94,7 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
             ? undefined
             : token.sub,
           actorEmployeeId: token.sub,
+          employeePermissions: employeePermissions ?? [],
         }
       }
 

@@ -160,7 +160,11 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
   const extras = PARTNER_SHORTCUTS.filter(item => {
     const area = SHORTCUT_AREA[item.to]
     return area && canAccess(auth, area)
-  })
+  }).map(item =>
+    item.to === "/app/products" && !canAccess(auth, "vender_produtos")
+      ? { ...item, hint: "Cadastro e estoque" }
+      : item
+  )
   return EMPLOYEE_SHORTCUTS.flatMap(item => {
     if (item.to === "/app/agenda") {
       if (wholeAgenda) {
@@ -176,6 +180,9 @@ function employeeShortcuts(auth: Parameters<typeof canAccess>[0]) {
     }
     if (item.to === "/app/my-dashboard") {
       return canAccess(auth, "meus_relatorios") ? [...extras, item] : extras
+    }
+    if (item.to === "/app/products/sell") {
+      return canAccess(auth, "vender_produtos") ? [item] : []
     }
     return [item]
   })

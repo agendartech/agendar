@@ -12,6 +12,7 @@ export const EMPLOYEE_AREAS = [
   "meus_relatorios",
   "caixa",
   "clientes",
+  "vender_produtos",
   "produtos",
   "servicos",
   "assinaturas",
@@ -43,7 +44,14 @@ export const AREA_LABEL: Record<EmployeeArea, { label: string; hint: string }> =
       hint: "Receber comandas, abrir e fechar o caixa",
     },
     clientes: { label: "Clientes", hint: "Ver e cadastrar clientes" },
-    produtos: { label: "Produtos", hint: "Cadastro e estoque de produtos" },
+    vender_produtos: {
+      label: "Vender produtos",
+      hint: "Vender no balcão e incluir ou tirar produtos da comanda",
+    },
+    produtos: {
+      label: "Produtos",
+      hint: "Cadastro e estoque. Para vender, marque Vender produtos",
+    },
     servicos: { label: "Serviços", hint: "Serviços, preços e categorias" },
     assinaturas: { label: "Assinaturas", hint: "Planos e assinantes do clube" },
     relatorios: {

@@ -82,7 +82,7 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
 
 - `employees.permissions` (text[]): áreas que o dono libera no cadastro
   (`utils/employee-permissions.ts`): minha_agenda, agenda, excluir_servicos, meus_relatorios,
-  caixa, clientes, produtos, servicos, assinaturas, relatorios, loja.
+  caixa, clientes, vender_produtos, produtos, servicos, assinaturas, relatorios, loja.
 - "minha_agenda" (agenda e comanda só dos próprios atendimentos) e
   "meus_relatorios" (`/employee/earnings` e `/employee/appointments`) não
   vêm marcadas: o dono escolhe; sem elas o profissional não vê esses dados.
@@ -90,6 +90,11 @@ Endpoints exclusivos para employees autenticados (usa `employee-auth` middleware
   `GET /employee/me`.
 - A migration 0022 deu essas duas áreas a quem já estava cadastrado sem
   nenhuma, para não perder o acesso que tinha antes das permissões.
+- "vender_produtos" é vender no balcão e incluir ou tirar produto da comanda.
+  Sem ela a comanda ainda mostra e recebe o que já estava lançado. "produtos"
+  é só cadastro e estoque. "caixa" também tira e recebe itens já lançados. A
+  migration 0030 deu "vender_produtos" a quem já estava cadastrado, porque
+  antes todo profissional podia vender.
 - `middlewares/auth.ts` libera ao profissional as rotas fixas
   (`EMPLOYEE_ALLOWED_ROUTES`) mais as rotas das áreas dele.
 - Com "agenda" ou "caixa", `getCurrentEstablishmentId` não devolve

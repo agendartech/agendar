@@ -12,6 +12,7 @@ export const EMPLOYEE_AREAS = [
   "meus_relatorios",
   "caixa",
   "clientes",
+  "vender_produtos",
   "produtos",
   "servicos",
   "assinaturas",
@@ -27,7 +28,13 @@ const APPOINTMENT_ROUTES = [
   "PATCH /partner/appointments/:id/status",
   "PATCH /partner/appointments/:id/done",
   "POST /partner/appointments/close-tab",
+  // Ver o que já está na comanda; incluir ou tirar produto é outra área.
+  "GET /products/sales/open",
 ]
+
+const REMOVE_OPEN_SALE = "DELETE /products/sales/:id"
+const PAY_OPEN_SALES = "POST /products/sales/pay"
+const SALE_CUSTOMERS = "GET /products/sales/customers"
 
 const REPORT_ROUTES = [
   "appointments-metrics",
@@ -56,11 +63,33 @@ const AREA_ROUTES: Record<EmployeeArea, string[]> = {
   // Cancelar na agenda e excluir na comanda são a mesma rota.
   excluir_servicos: ["PATCH /partner/appointments/:id/cancel"],
   meus_relatorios: ["GET /employee/earnings", "GET /employee/appointments"],
-  caixa: [...APPOINTMENT_ROUTES, "* /cash-register"],
+  caixa: [
+    ...APPOINTMENT_ROUTES,
+    "* /cash-register",
+    REMOVE_OPEN_SALE,
+    PAY_OPEN_SALES,
+  ],
   clientes: ["* /customers"],
-  produtos: ["* /products"],
+  // Produto novo na comanda também passa por aqui (close-tab.ts).
+  vender_produtos: [
+    "GET /products/for-sale",
+    "POST /products/sales",
+    "GET /products/sales/open",
+    SALE_CUSTOMERS,
+    REMOVE_OPEN_SALE,
+    PAY_OPEN_SALES,
+  ],
+  // Só cadastro e estoque: vender é "vender_produtos".
+  produtos: [
+    "GET /products",
+    "POST /products",
+    "GET /products/:id",
+    "PUT /products/:id",
+    "DELETE /products/:id",
+  ],
   servicos: ["* /services", "* /categories"],
-  assinaturas: ["* /club"],
+  // A busca de cliente da venda também serve para incluir assinante.
+  assinaturas: ["* /club", SALE_CUSTOMERS],
   relatorios: REPORT_ROUTES,
   loja: [
     "PUT /establishments",
@@ -87,6 +116,11 @@ export function employeeCanAccess(
       return rule === `${method} ${url}`
     })
   )
+}
+
+/** Dono (sem lista de permissões) sempre pode. */
+export function canSellProducts(areas: readonly string[] | undefined) {
+  return !areas || areas.includes("vender_produtos")
 }
 
 /** Com agenda ou caixa, o profissional trabalha com a agenda do salão todo. */

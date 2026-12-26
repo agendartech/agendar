@@ -10,6 +10,8 @@ declare module "fastify" {
       employeeId?: string
       /** Profissional logado, mesmo com a visão do salão todo. */
       actorEmployeeId?: string
+      /** Acessos do profissional logado; ausente quando é o dono. */
+      employeePermissions?: string[]
     }>
     getCurrentCustomerId(): Promise<string>
     getCurrentCustomerEstablishmentId(): Promise<{
