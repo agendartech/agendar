@@ -19,6 +19,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
+  Users,
   X,
 } from "lucide-react"
 import { parseAsString, useQueryStates } from "nuqs"
@@ -27,6 +28,13 @@ import { toast } from "sonner"
 import { AreaGate } from "@/components/area-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { useAuth } from "@/hooks/use-auth"
 import {
   type Appointment,
@@ -45,6 +53,8 @@ import { TabDialog } from "../-components/tab-dialog"
 const LIVE_REFRESH_MS = 10_000
 /** Período máximo de uma consulta, para a lista não ficar enorme. */
 const MAX_RANGE_DAYS = 62
+/** Valor da lista de profissionais quando não há filtro. */
+const ALL_EMPLOYEES = "all"
 
 type StatusFilter = "scheduled" | "completed" | "canceled" | "all"
 
@@ -107,9 +117,10 @@ export const Route = createFileRoute("/app/agenda/")({
 })
 
 /**
- * Agenda do dia em cartões: faixa de dias, filtros em botões (sem valores em R$)
- * e ações no próprio cartão. Os concluídos ficam fora da lista padrão ("A
- * atender") e aparecem no botão "Concluídos". Atualiza sozinha (ao vivo).
+ * Agenda do dia em cartões: faixa de dias, status em botões, profissional em
+ * lista (sem valores em R$) e ações no próprio cartão. Os concluídos ficam fora
+ * da lista padrão ("A atender") e aparecem no botão "Concluídos". Atualiza
+ * sozinha (ao vivo).
  */
 function RouteComponent() {
   const queryClient = useQueryClient()
@@ -324,27 +335,38 @@ function RouteComponent() {
         </div>
 
         {!isEmployee && employees && employees.length > 1 && (
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
-            <Chip
-              active={!filters.employeeId}
-              onClick={() => setFilters({ employeeId: null })}
+          <Select
+            value={filters.employeeId ?? ALL_EMPLOYEES}
+            onValueChange={value =>
+              setFilters({ employeeId: value === ALL_EMPLOYEES ? null : value })
+            }
+          >
+            <SelectTrigger
+              aria-label="Filtrar por profissional"
+              className={cn(
+                "w-full bg-card data-[size=default]:h-10 lg:w-72",
+                filters.employeeId &&
+                  "border-primary/40 bg-primary/10 font-semibold text-primary"
+              )}
             >
-              Todos os profissionais
-            </Chip>
-            {employees.map(item => (
-              <Chip
-                key={item.id}
-                active={filters.employeeId === item.id}
-                onClick={() => setFilters({ employeeId: item.id })}
-              >
-                <span
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                {item.name}
-              </Chip>
-            ))}
-          </div>
+              <SelectValue placeholder="Escolha o profissional" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_EMPLOYEES} className="py-2.5">
+                <Users className="size-4" />
+                Todos os profissionais
+              </SelectItem>
+              {employees.map(item => (
+                <SelectItem key={item.id} value={item.id} className="py-2.5">
+                  <span
+                    className="mx-1 size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </div>
 
