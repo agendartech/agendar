@@ -911,13 +911,16 @@ function MaskInput(props: MaskInputProps) {
       transform: maskPattern.transform,
       ...transformOpts,
     })
+    // Fora de edição, dinheiro aparece com os centavos: "650" vira "650,00".
+    const amount = Number.parseFloat(unmasked)
+    const showCents = mask === "currency" && !focused && !Number.isNaN(amount)
     return applyMask({
-      value: unmasked,
+      value: showCents ? amount.toFixed(2) : unmasked,
       pattern: maskPattern.pattern,
       ...transformOpts,
       mask,
     })
-  }, [value, maskPattern, withoutMask, transformOpts, mask])
+  }, [value, maskPattern, withoutMask, transformOpts, mask, focused])
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern))
