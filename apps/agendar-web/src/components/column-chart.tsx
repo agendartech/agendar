@@ -14,13 +14,6 @@ function niceStep(max: number, wholeNumbers: boolean) {
   return wholeNumbers ? Math.ceil(step) : step
 }
 
-/** Dinheiro sempre com centavos ("650,00"); contagem sem ("12"). */
-const formatNumber = (value: number, money: boolean) =>
-  value.toLocaleString("pt-BR", {
-    minimumFractionDigits: money ? 2 : 0,
-    maximumFractionDigits: 2,
-  })
-
 export interface ColumnChartItem {
   key: string
   label: string
@@ -37,8 +30,8 @@ interface ColumnChartProps {
   onSelect?: (key: string) => void
   /** Escreve o valor em cima de cada barra. */
   showValues?: boolean
-  /** Valores em reais. Sem isso, são contagens (números inteiros). */
-  money?: boolean
+  /** Casas decimais das barras e do eixo. Sem isso, são contagens. */
+  decimals?: number
 }
 
 /**
@@ -51,10 +44,17 @@ export function ColumnChart({
   selectedKey,
   onSelect,
   showValues,
-  money = false,
+  decimals = 0,
 }: ColumnChartProps) {
-  const formatValue = (value: number) => formatNumber(value, money)
-  const step = niceStep(Math.max(0, ...data.map(item => item.value)), !money)
+  const formatValue = (value: number) =>
+    value.toLocaleString("pt-BR", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
+  const step = niceStep(
+    Math.max(0, ...data.map(item => item.value)),
+    decimals === 0
+  )
   const top = step * SECTIONS
   const ticks = Array.from({ length: SECTIONS + 1 }, (_, i) => top - i * step)
   const dense = data.length > 15
