@@ -75,7 +75,6 @@ export function MonthlyServicesChart() {
         }))}
         color="#3B82F6"
         showValues
-        wholeNumbers
       />
     </ChartCard>
   )

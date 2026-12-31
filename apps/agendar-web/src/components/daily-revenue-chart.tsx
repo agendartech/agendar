@@ -110,6 +110,7 @@ export function DailyRevenueChart({ params }: DailyRevenueChartProps) {
         selectedKey={selected?.key}
         onSelect={setSelectedDay}
         showValues
+        money
       />
     </ChartCard>
   )
