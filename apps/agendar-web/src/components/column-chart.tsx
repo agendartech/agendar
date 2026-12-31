@@ -14,6 +14,13 @@ function niceStep(max: number, wholeNumbers: boolean) {
   return wholeNumbers ? Math.ceil(step) : step
 }
 
+/** Centavos só quando existem: "650", "1.234,50". */
+const formatValue = (value: number) =>
+  value.toLocaleString("pt-BR", {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+
 export interface ColumnChartItem {
   key: string
   label: string
@@ -53,6 +60,11 @@ export function ColumnChart({
   const top = step * SECTIONS
   const ticks = Array.from({ length: SECTIONS + 1 }, (_, i) => top - i * step)
   const dense = data.length > 15
+  // O maior valor escrito precisa caber na coluna sem encostar no vizinho.
+  const longestValue = showValues
+    ? Math.max(0, ...data.map(item => formatValue(item.value).length))
+    : 0
+  const minWidth = Math.max(dense || !onSelect ? 20 : 36, longestValue * 6 + 4)
 
   // As setas podem levar a um dia fora da parte visível.
   const scroller = useRef<HTMLDivElement>(null)
@@ -110,18 +122,21 @@ export function ColumnChart({
                 >
                   <span
                     className={cn(
-                      "relative transition-opacity",
-                      dense ? "w-3" : "w-[60%] max-w-10",
-                      faded && "opacity-30"
+                      "relative",
+                      dense ? "w-3" : "w-[60%] max-w-10"
                     )}
-                    style={{
-                      height: `${(item.value / top) * 100}%`,
-                      backgroundColor: color,
-                    }}
+                    style={{ height: `${(item.value / top) * 100}%` }}
                   >
+                    <span
+                      className={cn(
+                        "absolute inset-0 transition-opacity",
+                        faded && "opacity-30"
+                      )}
+                      style={{ backgroundColor: color }}
+                    />
                     {showValues && item.value > 0 && (
-                      <span className="absolute inset-x-0 -top-4 text-center font-semibold text-foreground">
-                        {item.value.toLocaleString("pt-BR")}
+                      <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap font-semibold tabular-nums text-foreground">
+                        {formatValue(item.value)}
                       </span>
                     )}
                   </span>
@@ -136,10 +151,7 @@ export function ColumnChart({
                 </span>
               </>
             )
-            const className = cn(
-              "relative flex-1",
-              dense ? "min-w-5" : onSelect ? "min-w-9" : "min-w-5"
-            )
+            const className = "relative flex-1"
             return onSelect ? (
               <button
                 key={item.key}
@@ -148,6 +160,7 @@ export function ColumnChart({
                 title={item.description}
                 aria-label={item.description}
                 aria-pressed={selectedKey === item.key}
+                style={{ minWidth }}
                 className={cn(
                   className,
                   "cursor-pointer outline-none focus-visible:bg-muted",
@@ -161,6 +174,7 @@ export function ColumnChart({
               <div
                 key={item.key}
                 title={item.description}
+                style={{ minWidth }}
                 className={className}
               >
                 {content}
