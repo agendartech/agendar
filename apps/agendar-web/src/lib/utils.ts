@@ -287,6 +287,22 @@ export function suggestEmployeeColor(usedColors: string[]) {
   )
 }
 
+/**
+ * Cor do texto sobre um fundo colorido: branco, ou escuro quando o fundo é
+ * claro demais para o branco (contraste menor que 3:1, ex.: amarelo e lima).
+ */
+export function textColorOn(background: string) {
+  const [r, g, b] = [1, 3, 5].map(start => {
+    const channel =
+      Number.parseInt(background.slice(start, start + 2), 16) / 255
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return 1.05 / (luminance + 0.05) >= 3 ? "#ffffff" : "#111827"
+}
+
 // ============================================
 // FORMATAÇÃO DE COMISSÃO
 // ============================================
