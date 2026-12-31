@@ -1,5 +1,8 @@
 # Publicação Android (Google Play)
 
+> O aplicativo já saiu para o público depois deste registro. Para a versão
+> 1.1.0, siga [`publicacao-1.1.0.md`](publicacao-1.1.0.md).
+
 Registro do que foi feito para publicar o app mobile na Google Play, como
 gerar e enviar novas versões e o que ainda falta. Textos da ficha, respostas
 de Segurança dos dados e classificação ficam em [`lojas.md`](lojas.md).

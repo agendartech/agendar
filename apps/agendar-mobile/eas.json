@@ -19,8 +19,8 @@
         "autoIncrement": true
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.dev.agendar.tec.br",
-        "EXPO_PUBLIC_WEB_URL": "https://dev.agendar.tec.br"
+        "EXPO_PUBLIC_API_URL": "https://agendar-api-dev.onrender.com",
+        "EXPO_PUBLIC_WEB_URL": "https://agendar-web-dev.onrender.com"
       }
     },
     "production": {
