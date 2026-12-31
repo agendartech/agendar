@@ -81,7 +81,7 @@ O Partner cria a conta do Employee (email + senha) ao cadastrar o profissional. 
 | Datas | String "YYYY-MM-DD" |
 | Preços | Decimal como string (ex: "10.50") |
 | Centavos | Inteiro (1050 = R$10,50) |
-| Dinheiro na tela | Sempre com duas casas (650,00), inclusive em gráficos |
+| Dinheiro na tela | Sempre com duas casas (650,00). Exceção: barras e escala da Receita Diária, com uma (650,0) |
 | Comissão | Decimal 0-1 no DB, percentual no front (0.15 ↔ "15") |
 
 ### Utilitários de Conversão
