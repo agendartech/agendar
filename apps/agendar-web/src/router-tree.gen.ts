@@ -21,6 +21,8 @@ import { Route as MarketingIndexRouteImport } from './pages/_marketing/index'
 import { Route as SlugIndexRouteImport } from './pages/$slug/index'
 import { Route as CheckoutSuccessRouteImport } from './pages/checkout/success'
 import { Route as CheckoutCancelRouteImport } from './pages/checkout/cancel'
+import { Route as AdminPartnersRouteImport } from './pages/admin/partners'
+import { Route as AdminManagersRouteImport } from './pages/admin/managers'
 import { Route as MarketingPrivacidadeRouteImport } from './pages/_marketing/privacidade'
 import { Route as AuthResetPasswordRouteImport } from './pages/_auth/reset-password'
 import { Route as AuthRegisterRouteImport } from './pages/_auth/register'
@@ -30,17 +32,30 @@ import { Route as AuthForgotPasswordRouteImport } from './pages/_auth/forgot-pas
 import { Route as AuthExcluirContaRouteImport } from './pages/_auth/excluir-conta'
 import { Route as AppStoreIndexRouteImport } from './pages/app/store/index'
 import { Route as AppServicesIndexRouteImport } from './pages/app/services/index'
+import { Route as AppProductsIndexRouteImport } from './pages/app/products/index'
 import { Route as AppPackagesIndexRouteImport } from './pages/app/packages/index'
 import { Route as AppMyDashboardIndexRouteImport } from './pages/app/my-dashboard/index'
+import { Route as AppMyBlocksIndexRouteImport } from './pages/app/my-blocks/index'
+import { Route as AppMercadoPagoIndexRouteImport } from './pages/app/mercado-pago/index'
 import { Route as AppLoyaltyProgramsIndexRouteImport } from './pages/app/loyalty-programs/index'
+import { Route as AppExpensesIndexRouteImport } from './pages/app/expenses/index'
 import { Route as AppEmployeesIndexRouteImport } from './pages/app/employees/index'
 import { Route as AppDashboardIndexRouteImport } from './pages/app/dashboard/index'
 import { Route as AppCustomersIndexRouteImport } from './pages/app/customers/index'
+import { Route as AppClubIndexRouteImport } from './pages/app/club/index'
 import { Route as AppCategoriesIndexRouteImport } from './pages/app/categories/index'
+import { Route as AppCashRegisterIndexRouteImport } from './pages/app/cash-register/index'
+import { Route as AppAgendaIndexRouteImport } from './pages/app/agenda/index'
 import { Route as SlugSchedulingIndexRouteImport } from './pages/$slug/scheduling/index'
+import { Route as SlugAvisosIndexRouteImport } from './pages/$slug/avisos/index'
+import { Route as AdminPublicResetPasswordRouteImport } from './pages/admin/_public/reset-password'
 import { Route as AdminPublicLoginRouteImport } from './pages/admin/_public/login'
+import { Route as AdminPublicForgotPasswordRouteImport } from './pages/admin/_public/forgot-password'
 import { Route as AppServicesNewIndexRouteImport } from './pages/app/services/new/index'
 import { Route as AppServicesServiceIdIndexRouteImport } from './pages/app/services/$serviceId/index'
+import { Route as AppProductsSellIndexRouteImport } from './pages/app/products/sell/index'
+import { Route as AppProductsNewIndexRouteImport } from './pages/app/products/new/index'
+import { Route as AppProductsProductIdIndexRouteImport } from './pages/app/products/$productId/index'
 import { Route as AppPackagesNewIndexRouteImport } from './pages/app/packages/new/index'
 import { Route as AppPackagesPackageIdIndexRouteImport } from './pages/app/packages/$packageId/index'
 import { Route as AppLoyaltyProgramsNewIndexRouteImport } from './pages/app/loyalty-programs/new/index'
@@ -49,6 +64,7 @@ import { Route as AppEmployeesNewIndexRouteImport } from './pages/app/employees/
 import { Route as AppEmployeesEmployeeIdIndexRouteImport } from './pages/app/employees/$employeeId/index'
 import { Route as AppCustomersNewIndexRouteImport } from './pages/app/customers/new/index'
 import { Route as AppCustomersCustomerIdIndexRouteImport } from './pages/app/customers/$customerId/index'
+import { Route as AppAgendaNewIndexRouteImport } from './pages/app/agenda/new/index'
 
 const CheckoutLayoutRoute = CheckoutLayoutRouteImport.update({
   id: '/checkout',
@@ -109,6 +125,16 @@ const CheckoutCancelRoute = CheckoutCancelRouteImport.update({
   path: '/cancel',
   getParentRoute: () => CheckoutLayoutRoute,
 } as any)
+const AdminPartnersRoute = AdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => AdminLayoutRoute,
+} as any)
+const AdminManagersRoute = AdminManagersRouteImport.update({
+  id: '/managers',
+  path: '/managers',
+  getParentRoute: () => AdminLayoutRoute,
+} as any)
 const MarketingPrivacidadeRoute = MarketingPrivacidadeRouteImport.update({
   id: '/_marketing/privacidade',
   path: '/privacidade',
@@ -154,6 +180,11 @@ const AppServicesIndexRoute = AppServicesIndexRouteImport.update({
   path: '/services/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppPackagesIndexRoute = AppPackagesIndexRouteImport.update({
   id: '/packages/',
   path: '/packages/',
@@ -164,9 +195,24 @@ const AppMyDashboardIndexRoute = AppMyDashboardIndexRouteImport.update({
   path: '/my-dashboard/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppMyBlocksIndexRoute = AppMyBlocksIndexRouteImport.update({
+  id: '/my-blocks/',
+  path: '/my-blocks/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppMercadoPagoIndexRoute = AppMercadoPagoIndexRouteImport.update({
+  id: '/mercado-pago/',
+  path: '/mercado-pago/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppLoyaltyProgramsIndexRoute = AppLoyaltyProgramsIndexRouteImport.update({
   id: '/loyalty-programs/',
   path: '/loyalty-programs/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppExpensesIndexRoute = AppExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
 const AppEmployeesIndexRoute = AppEmployeesIndexRouteImport.update({
@@ -184,9 +230,24 @@ const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
   path: '/customers/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
+const AppClubIndexRoute = AppClubIndexRouteImport.update({
+  id: '/club/',
+  path: '/club/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
   id: '/categories/',
   path: '/categories/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppCashRegisterIndexRoute = AppCashRegisterIndexRouteImport.update({
+  id: '/cash-register/',
+  path: '/cash-register/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppAgendaIndexRoute = AppAgendaIndexRouteImport.update({
+  id: '/agenda/',
+  path: '/agenda/',
   getParentRoute: () => AppLayoutRoute,
 } as any)
 const SlugSchedulingIndexRoute = SlugSchedulingIndexRouteImport.update({
@@ -194,11 +255,28 @@ const SlugSchedulingIndexRoute = SlugSchedulingIndexRouteImport.update({
   path: '/scheduling/',
   getParentRoute: () => SlugLayoutRoute,
 } as any)
+const SlugAvisosIndexRoute = SlugAvisosIndexRouteImport.update({
+  id: '/avisos/',
+  path: '/avisos/',
+  getParentRoute: () => SlugLayoutRoute,
+} as any)
+const AdminPublicResetPasswordRoute =
+  AdminPublicResetPasswordRouteImport.update({
+    id: '/_public/reset-password',
+    path: '/reset-password',
+    getParentRoute: () => AdminLayoutRoute,
+  } as any)
 const AdminPublicLoginRoute = AdminPublicLoginRouteImport.update({
   id: '/_public/login',
   path: '/login',
   getParentRoute: () => AdminLayoutRoute,
 } as any)
+const AdminPublicForgotPasswordRoute =
+  AdminPublicForgotPasswordRouteImport.update({
+    id: '/_public/forgot-password',
+    path: '/forgot-password',
+    getParentRoute: () => AdminLayoutRoute,
+  } as any)
 const AppServicesNewIndexRoute = AppServicesNewIndexRouteImport.update({
   id: '/services/new/',
   path: '/services/new/',
@@ -208,6 +286,22 @@ const AppServicesServiceIdIndexRoute =
   AppServicesServiceIdIndexRouteImport.update({
     id: '/services/$serviceId/',
     path: '/services/$serviceId/',
+    getParentRoute: () => AppLayoutRoute,
+  } as any)
+const AppProductsSellIndexRoute = AppProductsSellIndexRouteImport.update({
+  id: '/products/sell/',
+  path: '/products/sell/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppProductsNewIndexRoute = AppProductsNewIndexRouteImport.update({
+  id: '/products/new/',
+  path: '/products/new/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
+const AppProductsProductIdIndexRoute =
+  AppProductsProductIdIndexRouteImport.update({
+    id: '/products/$productId/',
+    path: '/products/$productId/',
     getParentRoute: () => AppLayoutRoute,
   } as any)
 const AppPackagesNewIndexRoute = AppPackagesNewIndexRouteImport.update({
@@ -255,6 +349,11 @@ const AppCustomersCustomerIdIndexRoute =
     path: '/customers/$customerId/',
     getParentRoute: () => AppLayoutRoute,
   } as any)
+const AppAgendaNewIndexRoute = AppAgendaNewIndexRouteImport.update({
+  id: '/agenda/new/',
+  path: '/agenda/new/',
+  getParentRoute: () => AppLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/$slug': typeof SlugLayoutRouteWithChildren
@@ -269,23 +368,36 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug/': typeof SlugIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
+  '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
+  '/admin/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos/': typeof SlugAvisosIndexRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
+  '/app/agenda/': typeof AppAgendaIndexRoute
+  '/app/cash-register/': typeof AppCashRegisterIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
+  '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
+  '/app/mercado-pago/': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks/': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
+  '/app/agenda/new/': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new/': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId/': typeof AppEmployeesEmployeeIdIndexRoute
@@ -294,6 +406,9 @@ export interface FileRoutesByFullPath {
   '/app/loyalty-programs/new/': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId/': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
+  '/app/products/new/': typeof AppProductsNewIndexRoute
+  '/app/products/sell/': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -306,23 +421,36 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug': typeof SlugIndexRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/checkout': typeof CheckoutIndexRoute
+  '/admin/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/login': typeof AdminPublicLoginRoute
+  '/admin/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos': typeof SlugAvisosIndexRoute
   '/$slug/scheduling': typeof SlugSchedulingIndexRoute
+  '/app/agenda': typeof AppAgendaIndexRoute
+  '/app/cash-register': typeof AppCashRegisterIndexRoute
   '/app/categories': typeof AppCategoriesIndexRoute
+  '/app/club': typeof AppClubIndexRoute
   '/app/customers': typeof AppCustomersIndexRoute
   '/app/dashboard': typeof AppDashboardIndexRoute
   '/app/employees': typeof AppEmployeesIndexRoute
+  '/app/expenses': typeof AppExpensesIndexRoute
   '/app/loyalty-programs': typeof AppLoyaltyProgramsIndexRoute
+  '/app/mercado-pago': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard': typeof AppMyDashboardIndexRoute
   '/app/packages': typeof AppPackagesIndexRoute
+  '/app/products': typeof AppProductsIndexRoute
   '/app/services': typeof AppServicesIndexRoute
   '/app/store': typeof AppStoreIndexRoute
+  '/app/agenda/new': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId': typeof AppEmployeesEmployeeIdIndexRoute
@@ -331,6 +459,9 @@ export interface FileRoutesByTo {
   '/app/loyalty-programs/new': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId': typeof AppProductsProductIdIndexRoute
+  '/app/products/new': typeof AppProductsNewIndexRoute
+  '/app/products/sell': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId': typeof AppServicesServiceIdIndexRoute
   '/app/services/new': typeof AppServicesNewIndexRoute
 }
@@ -348,6 +479,8 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_marketing/privacidade': typeof MarketingPrivacidadeRoute
+  '/admin/managers': typeof AdminManagersRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/checkout/cancel': typeof CheckoutCancelRoute
   '/checkout/success': typeof CheckoutSuccessRoute
   '/$slug/': typeof SlugIndexRoute
@@ -355,17 +488,28 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
+  '/admin/_public/forgot-password': typeof AdminPublicForgotPasswordRoute
   '/admin/_public/login': typeof AdminPublicLoginRoute
+  '/admin/_public/reset-password': typeof AdminPublicResetPasswordRoute
+  '/$slug/avisos/': typeof SlugAvisosIndexRoute
   '/$slug/scheduling/': typeof SlugSchedulingIndexRoute
+  '/app/agenda/': typeof AppAgendaIndexRoute
+  '/app/cash-register/': typeof AppCashRegisterIndexRoute
   '/app/categories/': typeof AppCategoriesIndexRoute
+  '/app/club/': typeof AppClubIndexRoute
   '/app/customers/': typeof AppCustomersIndexRoute
   '/app/dashboard/': typeof AppDashboardIndexRoute
   '/app/employees/': typeof AppEmployeesIndexRoute
+  '/app/expenses/': typeof AppExpensesIndexRoute
   '/app/loyalty-programs/': typeof AppLoyaltyProgramsIndexRoute
+  '/app/mercado-pago/': typeof AppMercadoPagoIndexRoute
+  '/app/my-blocks/': typeof AppMyBlocksIndexRoute
   '/app/my-dashboard/': typeof AppMyDashboardIndexRoute
   '/app/packages/': typeof AppPackagesIndexRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/services/': typeof AppServicesIndexRoute
   '/app/store/': typeof AppStoreIndexRoute
+  '/app/agenda/new/': typeof AppAgendaNewIndexRoute
   '/app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
   '/app/customers/new/': typeof AppCustomersNewIndexRoute
   '/app/employees/$employeeId/': typeof AppEmployeesEmployeeIdIndexRoute
@@ -374,6 +518,9 @@ export interface FileRoutesById {
   '/app/loyalty-programs/new/': typeof AppLoyaltyProgramsNewIndexRoute
   '/app/packages/$packageId/': typeof AppPackagesPackageIdIndexRoute
   '/app/packages/new/': typeof AppPackagesNewIndexRoute
+  '/app/products/$productId/': typeof AppProductsProductIdIndexRoute
+  '/app/products/new/': typeof AppProductsNewIndexRoute
+  '/app/products/sell/': typeof AppProductsSellIndexRoute
   '/app/services/$serviceId/': typeof AppServicesServiceIdIndexRoute
   '/app/services/new/': typeof AppServicesNewIndexRoute
 }
@@ -392,23 +539,36 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/managers'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug/'
     | '/admin/'
     | '/app/'
     | '/checkout/'
+    | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/reset-password'
+    | '/$slug/avisos/'
     | '/$slug/scheduling/'
+    | '/app/agenda/'
+    | '/app/cash-register/'
     | '/app/categories/'
+    | '/app/club/'
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
+    | '/app/expenses/'
     | '/app/loyalty-programs/'
+    | '/app/mercado-pago/'
+    | '/app/my-blocks/'
     | '/app/my-dashboard/'
     | '/app/packages/'
+    | '/app/products/'
     | '/app/services/'
     | '/app/store/'
+    | '/app/agenda/new/'
     | '/app/customers/$customerId/'
     | '/app/customers/new/'
     | '/app/employees/$employeeId/'
@@ -417,6 +577,9 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new/'
     | '/app/packages/$packageId/'
     | '/app/packages/new/'
+    | '/app/products/$productId/'
+    | '/app/products/new/'
+    | '/app/products/sell/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesByTo: FileRoutesByTo
@@ -429,23 +592,36 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/privacidade'
+    | '/admin/managers'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug'
     | '/admin'
     | '/app'
     | '/checkout'
+    | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/reset-password'
+    | '/$slug/avisos'
     | '/$slug/scheduling'
+    | '/app/agenda'
+    | '/app/cash-register'
     | '/app/categories'
+    | '/app/club'
     | '/app/customers'
     | '/app/dashboard'
     | '/app/employees'
+    | '/app/expenses'
     | '/app/loyalty-programs'
+    | '/app/mercado-pago'
+    | '/app/my-blocks'
     | '/app/my-dashboard'
     | '/app/packages'
+    | '/app/products'
     | '/app/services'
     | '/app/store'
+    | '/app/agenda/new'
     | '/app/customers/$customerId'
     | '/app/customers/new'
     | '/app/employees/$employeeId'
@@ -454,6 +630,9 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new'
     | '/app/packages/$packageId'
     | '/app/packages/new'
+    | '/app/products/$productId'
+    | '/app/products/new'
+    | '/app/products/sell'
     | '/app/services/$serviceId'
     | '/app/services/new'
   id:
@@ -470,6 +649,8 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_marketing/privacidade'
+    | '/admin/managers'
+    | '/admin/partners'
     | '/checkout/cancel'
     | '/checkout/success'
     | '/$slug/'
@@ -477,17 +658,28 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/checkout/'
+    | '/admin/_public/forgot-password'
     | '/admin/_public/login'
+    | '/admin/_public/reset-password'
+    | '/$slug/avisos/'
     | '/$slug/scheduling/'
+    | '/app/agenda/'
+    | '/app/cash-register/'
     | '/app/categories/'
+    | '/app/club/'
     | '/app/customers/'
     | '/app/dashboard/'
     | '/app/employees/'
+    | '/app/expenses/'
     | '/app/loyalty-programs/'
+    | '/app/mercado-pago/'
+    | '/app/my-blocks/'
     | '/app/my-dashboard/'
     | '/app/packages/'
+    | '/app/products/'
     | '/app/services/'
     | '/app/store/'
+    | '/app/agenda/new/'
     | '/app/customers/$customerId/'
     | '/app/customers/new/'
     | '/app/employees/$employeeId/'
@@ -496,6 +688,9 @@ export interface FileRouteTypes {
     | '/app/loyalty-programs/new/'
     | '/app/packages/$packageId/'
     | '/app/packages/new/'
+    | '/app/products/$productId/'
+    | '/app/products/new/'
+    | '/app/products/sell/'
     | '/app/services/$serviceId/'
     | '/app/services/new/'
   fileRoutesById: FileRoutesById
@@ -596,6 +791,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutCancelRouteImport
       parentRoute: typeof CheckoutLayoutRoute
     }
+    '/admin/partners': {
+      id: '/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AdminPartnersRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
+    '/admin/managers': {
+      id: '/admin/managers'
+      path: '/managers'
+      fullPath: '/admin/managers'
+      preLoaderRoute: typeof AdminManagersRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
     '/_marketing/privacidade': {
       id: '/_marketing/privacidade'
       path: '/privacidade'
@@ -659,6 +868,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppServicesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/products/': {
+      id: '/app/products/'
+      path: '/products'
+      fullPath: '/app/products/'
+      preLoaderRoute: typeof AppProductsIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/packages/': {
       id: '/app/packages/'
       path: '/packages'
@@ -673,11 +889,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMyDashboardIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/my-blocks/': {
+      id: '/app/my-blocks/'
+      path: '/my-blocks'
+      fullPath: '/app/my-blocks/'
+      preLoaderRoute: typeof AppMyBlocksIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/mercado-pago/': {
+      id: '/app/mercado-pago/'
+      path: '/mercado-pago'
+      fullPath: '/app/mercado-pago/'
+      preLoaderRoute: typeof AppMercadoPagoIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/loyalty-programs/': {
       id: '/app/loyalty-programs/'
       path: '/loyalty-programs'
       fullPath: '/app/loyalty-programs/'
       preLoaderRoute: typeof AppLoyaltyProgramsIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/expenses/': {
+      id: '/app/expenses/'
+      path: '/expenses'
+      fullPath: '/app/expenses/'
+      preLoaderRoute: typeof AppExpensesIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/app/employees/': {
@@ -701,11 +938,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/club/': {
+      id: '/app/club/'
+      path: '/club'
+      fullPath: '/app/club/'
+      preLoaderRoute: typeof AppClubIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
     '/app/categories/': {
       id: '/app/categories/'
       path: '/categories'
       fullPath: '/app/categories/'
       preLoaderRoute: typeof AppCategoriesIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/cash-register/': {
+      id: '/app/cash-register/'
+      path: '/cash-register'
+      fullPath: '/app/cash-register/'
+      preLoaderRoute: typeof AppCashRegisterIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/agenda/': {
+      id: '/app/agenda/'
+      path: '/agenda'
+      fullPath: '/app/agenda/'
+      preLoaderRoute: typeof AppAgendaIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/$slug/scheduling/': {
@@ -715,11 +973,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSchedulingIndexRouteImport
       parentRoute: typeof SlugLayoutRoute
     }
+    '/$slug/avisos/': {
+      id: '/$slug/avisos/'
+      path: '/avisos'
+      fullPath: '/$slug/avisos/'
+      preLoaderRoute: typeof SlugAvisosIndexRouteImport
+      parentRoute: typeof SlugLayoutRoute
+    }
+    '/admin/_public/reset-password': {
+      id: '/admin/_public/reset-password'
+      path: '/reset-password'
+      fullPath: '/admin/reset-password'
+      preLoaderRoute: typeof AdminPublicResetPasswordRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
     '/admin/_public/login': {
       id: '/admin/_public/login'
       path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminPublicLoginRouteImport
+      parentRoute: typeof AdminLayoutRoute
+    }
+    '/admin/_public/forgot-password': {
+      id: '/admin/_public/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/admin/forgot-password'
+      preLoaderRoute: typeof AdminPublicForgotPasswordRouteImport
       parentRoute: typeof AdminLayoutRoute
     }
     '/app/services/new/': {
@@ -734,6 +1013,27 @@ declare module '@tanstack/react-router' {
       path: '/services/$serviceId'
       fullPath: '/app/services/$serviceId/'
       preLoaderRoute: typeof AppServicesServiceIdIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/products/sell/': {
+      id: '/app/products/sell/'
+      path: '/products/sell'
+      fullPath: '/app/products/sell/'
+      preLoaderRoute: typeof AppProductsSellIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/products/new/': {
+      id: '/app/products/new/'
+      path: '/products/new'
+      fullPath: '/app/products/new/'
+      preLoaderRoute: typeof AppProductsNewIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
+    '/app/products/$productId/': {
+      id: '/app/products/$productId/'
+      path: '/products/$productId'
+      fullPath: '/app/products/$productId/'
+      preLoaderRoute: typeof AppProductsProductIdIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
     '/app/packages/new/': {
@@ -792,16 +1092,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersCustomerIdIndexRouteImport
       parentRoute: typeof AppLayoutRoute
     }
+    '/app/agenda/new/': {
+      id: '/app/agenda/new/'
+      path: '/agenda/new'
+      fullPath: '/app/agenda/new/'
+      preLoaderRoute: typeof AppAgendaNewIndexRouteImport
+      parentRoute: typeof AppLayoutRoute
+    }
   }
 }
 
 interface SlugLayoutRouteChildren {
   SlugIndexRoute: typeof SlugIndexRoute
+  SlugAvisosIndexRoute: typeof SlugAvisosIndexRoute
   SlugSchedulingIndexRoute: typeof SlugSchedulingIndexRoute
 }
 
 const SlugLayoutRouteChildren: SlugLayoutRouteChildren = {
   SlugIndexRoute: SlugIndexRoute,
+  SlugAvisosIndexRoute: SlugAvisosIndexRoute,
   SlugSchedulingIndexRoute: SlugSchedulingIndexRoute,
 }
 
@@ -832,13 +1141,21 @@ const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
 )
 
 interface AdminLayoutRouteChildren {
+  AdminManagersRoute: typeof AdminManagersRoute
+  AdminPartnersRoute: typeof AdminPartnersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminPublicForgotPasswordRoute: typeof AdminPublicForgotPasswordRoute
   AdminPublicLoginRoute: typeof AdminPublicLoginRoute
+  AdminPublicResetPasswordRoute: typeof AdminPublicResetPasswordRoute
 }
 
 const AdminLayoutRouteChildren: AdminLayoutRouteChildren = {
+  AdminManagersRoute: AdminManagersRoute,
+  AdminPartnersRoute: AdminPartnersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminPublicForgotPasswordRoute: AdminPublicForgotPasswordRoute,
   AdminPublicLoginRoute: AdminPublicLoginRoute,
+  AdminPublicResetPasswordRoute: AdminPublicResetPasswordRoute,
 }
 
 const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(
@@ -847,15 +1164,23 @@ const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(
 
 interface AppLayoutRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
+  AppAgendaIndexRoute: typeof AppAgendaIndexRoute
+  AppCashRegisterIndexRoute: typeof AppCashRegisterIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
+  AppClubIndexRoute: typeof AppClubIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppDashboardIndexRoute: typeof AppDashboardIndexRoute
   AppEmployeesIndexRoute: typeof AppEmployeesIndexRoute
+  AppExpensesIndexRoute: typeof AppExpensesIndexRoute
   AppLoyaltyProgramsIndexRoute: typeof AppLoyaltyProgramsIndexRoute
+  AppMercadoPagoIndexRoute: typeof AppMercadoPagoIndexRoute
+  AppMyBlocksIndexRoute: typeof AppMyBlocksIndexRoute
   AppMyDashboardIndexRoute: typeof AppMyDashboardIndexRoute
   AppPackagesIndexRoute: typeof AppPackagesIndexRoute
+  AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppServicesIndexRoute: typeof AppServicesIndexRoute
   AppStoreIndexRoute: typeof AppStoreIndexRoute
+  AppAgendaNewIndexRoute: typeof AppAgendaNewIndexRoute
   AppCustomersCustomerIdIndexRoute: typeof AppCustomersCustomerIdIndexRoute
   AppCustomersNewIndexRoute: typeof AppCustomersNewIndexRoute
   AppEmployeesEmployeeIdIndexRoute: typeof AppEmployeesEmployeeIdIndexRoute
@@ -864,21 +1189,32 @@ interface AppLayoutRouteChildren {
   AppLoyaltyProgramsNewIndexRoute: typeof AppLoyaltyProgramsNewIndexRoute
   AppPackagesPackageIdIndexRoute: typeof AppPackagesPackageIdIndexRoute
   AppPackagesNewIndexRoute: typeof AppPackagesNewIndexRoute
+  AppProductsProductIdIndexRoute: typeof AppProductsProductIdIndexRoute
+  AppProductsNewIndexRoute: typeof AppProductsNewIndexRoute
+  AppProductsSellIndexRoute: typeof AppProductsSellIndexRoute
   AppServicesServiceIdIndexRoute: typeof AppServicesServiceIdIndexRoute
   AppServicesNewIndexRoute: typeof AppServicesNewIndexRoute
 }
 
 const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppIndexRoute: AppIndexRoute,
+  AppAgendaIndexRoute: AppAgendaIndexRoute,
+  AppCashRegisterIndexRoute: AppCashRegisterIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
+  AppClubIndexRoute: AppClubIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppDashboardIndexRoute: AppDashboardIndexRoute,
   AppEmployeesIndexRoute: AppEmployeesIndexRoute,
+  AppExpensesIndexRoute: AppExpensesIndexRoute,
   AppLoyaltyProgramsIndexRoute: AppLoyaltyProgramsIndexRoute,
+  AppMercadoPagoIndexRoute: AppMercadoPagoIndexRoute,
+  AppMyBlocksIndexRoute: AppMyBlocksIndexRoute,
   AppMyDashboardIndexRoute: AppMyDashboardIndexRoute,
   AppPackagesIndexRoute: AppPackagesIndexRoute,
+  AppProductsIndexRoute: AppProductsIndexRoute,
   AppServicesIndexRoute: AppServicesIndexRoute,
   AppStoreIndexRoute: AppStoreIndexRoute,
+  AppAgendaNewIndexRoute: AppAgendaNewIndexRoute,
   AppCustomersCustomerIdIndexRoute: AppCustomersCustomerIdIndexRoute,
   AppCustomersNewIndexRoute: AppCustomersNewIndexRoute,
   AppEmployeesEmployeeIdIndexRoute: AppEmployeesEmployeeIdIndexRoute,
@@ -887,6 +1223,9 @@ const AppLayoutRouteChildren: AppLayoutRouteChildren = {
   AppLoyaltyProgramsNewIndexRoute: AppLoyaltyProgramsNewIndexRoute,
   AppPackagesPackageIdIndexRoute: AppPackagesPackageIdIndexRoute,
   AppPackagesNewIndexRoute: AppPackagesNewIndexRoute,
+  AppProductsProductIdIndexRoute: AppProductsProductIdIndexRoute,
+  AppProductsNewIndexRoute: AppProductsNewIndexRoute,
+  AppProductsSellIndexRoute: AppProductsSellIndexRoute,
   AppServicesServiceIdIndexRoute: AppServicesServiceIdIndexRoute,
   AppServicesNewIndexRoute: AppServicesNewIndexRoute,
 }

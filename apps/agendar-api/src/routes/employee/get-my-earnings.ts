@@ -3,8 +3,9 @@ import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
-import { appointments, employeeServices } from "@/db/schema"
+import { appointments } from "@/db/schema"
 import { employeeAuth } from "@/middlewares/employee-auth"
+import { commissionSql } from "@/utils/commission-sql"
 
 export async function getMyEarnings(app: FastifyInstance) {
   app
@@ -15,22 +16,15 @@ export async function getMyEarnings(app: FastifyInstance) {
       {
         schema: {
           tags: ["Employee Self"],
-          summary:
-            "Get authenticated employee earnings and commission",
+          summary: "Get authenticated employee earnings and commission",
           security: [{ bearerAuth: [] }],
           querystring: z.object({
             startDate: z
               .string()
-              .regex(
-                /^\d{4}-\d{2}-\d{2}$/,
-                "Formato deve ser YYYY-MM-DD"
-              ),
+              .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato deve ser YYYY-MM-DD"),
             endDate: z
               .string()
-              .regex(
-                /^\d{4}-\d{2}-\d{2}$/,
-                "Formato deve ser YYYY-MM-DD"
-              ),
+              .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato deve ser YYYY-MM-DD"),
           }),
           response: {
             200: z.object({
@@ -61,8 +55,7 @@ export async function getMyEarnings(app: FastifyInstance) {
                 WHEN ${appointments.status} = 'completed'
                 AND ${appointments.date} >= ${startDate}
                 AND ${appointments.date} <= ${endDate}
-                AND ${employeeServices.commission} IS NOT NULL
-                THEN ${appointments.paymentAmount} * ${employeeServices.commission}
+                THEN ${commissionSql}
               END
             ), 0)`,
             completedCount: sql<number>`COUNT(
@@ -75,25 +68,9 @@ export async function getMyEarnings(app: FastifyInstance) {
             )`.mapWith(Number),
           })
           .from(appointments)
-          .leftJoin(
-            employeeServices,
-            and(
-              eq(
-                employeeServices.employeeId,
-                appointments.employeeId
-              ),
-              eq(
-                employeeServices.serviceId,
-                appointments.serviceId
-              )
-            )
-          )
           .where(
             and(
-              eq(
-                appointments.establishmentId,
-                establishmentId
-              ),
+              eq(appointments.establishmentId, establishmentId),
               eq(appointments.employeeId, employeeId)
             )
           )

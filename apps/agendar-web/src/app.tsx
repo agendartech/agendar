@@ -6,15 +6,23 @@ import { I18nProvider } from "react-aria-components"
 
 import { toast } from "sonner"
 
+import { keepDialogsAboveKeyboard } from "@/lib/dialogs-above-keyboard"
 import { getErrorMessage } from "@/lib/error-message"
+import { restoreAtDashboard, returnToDashboard } from "@/lib/open-at-dashboard"
+import { openPagesAtTop } from "@/lib/open-pages-at-top"
 import { routeTree } from "@/router-tree.gen"
+import { RouteError } from "./components/route-error"
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "./components/ui/sonner"
 import { useAdminAuth } from "./hooks/use-admin-auth"
 import { useAuth } from "./hooks/use-auth"
 
+restoreAtDashboard()
+keepDialogsAboveKeyboard()
+
 const router = createRouter({
   routeTree,
+  defaultErrorComponent: RouteError,
   context: {
     auth: {
       isAuthenticated: false,
@@ -31,6 +39,9 @@ const router = createRouter({
     },
   },
 })
+
+openPagesAtTop(router)
+returnToDashboard(router)
 
 declare module "@tanstack/react-router" {
   interface Register {

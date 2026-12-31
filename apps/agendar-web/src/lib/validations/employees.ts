@@ -23,6 +23,10 @@ export const employeeSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, {
     message: "Selecione uma cor",
   }),
+  /** Acessos extras liberados pelo dono (lib/employee-permissions.ts). */
+  permissions: z.array(z.string()).optional(),
+  /** Salário mensal em centavos; null = só comissão. */
+  salary: z.string().nullish(),
   services: z.array(
     z.object({
       serviceId: z.string(),

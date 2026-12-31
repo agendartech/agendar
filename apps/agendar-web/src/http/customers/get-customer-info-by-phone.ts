@@ -10,6 +10,7 @@ export type GetCustomerInfoByPhoneResponse = {
     packageName: string
     packageDescription: string | null
     purchasedAt: Date
+    expiresAt?: string | null
     remainingSessions: number
     totalSessions: number
     paid: boolean

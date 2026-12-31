@@ -248,15 +248,6 @@ export function toISODateString(date: Date) {
 // TEMAS E CORES
 // ============================================
 
-export const themeOptions = [
-  { label: "Vermelho", value: "red", color: "#ef4444" },
-  { label: "Verde", value: "green", color: "#22c55e" },
-  { label: "Azul", value: "blue", color: "#3b82f6" },
-  { label: "Roxo", value: "purple", color: "#8b5cf6" },
-  { label: "Amarelo", value: "yellow", color: "#eab308" },
-  { label: "Laranja", value: "orange", color: "#ff6900" },
-]
-
 // Cores que o parceiro pode escolher para identificar um profissional.
 // O valor (hex) é o que a API salva; a lista é validada no backend.
 export const employeeColorOptions = [
@@ -294,6 +285,22 @@ export function suggestEmployeeColor(usedColors: string[]) {
     employeeColorOptions.find(option => !used.has(option.value))?.value ??
     DEFAULT_EMPLOYEE_COLOR
   )
+}
+
+/**
+ * Cor do texto sobre um fundo colorido: branco, ou escuro quando o fundo é
+ * claro demais para o branco (contraste menor que 3:1, ex.: amarelo e lima).
+ */
+export function textColorOn(background: string) {
+  const [r, g, b] = [1, 3, 5].map(start => {
+    const channel =
+      Number.parseInt(background.slice(start, start + 2), 16) / 255
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return 1.05 / (luminance + 0.05) >= 3 ? "#ffffff" : "#111827"
 }
 
 // ============================================

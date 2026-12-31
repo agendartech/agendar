@@ -5,7 +5,9 @@ import type { UpdateCustomerRequest } from "@/lib/validations/customer"
 export async function updateCustomer(inputs: UpdateCustomerRequest) {
   const payload = {
     ...inputs,
-    phone: inputs.phoneNumber ? onlyNumbers(inputs.phoneNumber) : undefined,
+    phoneNumber: inputs.phoneNumber
+      ? onlyNumbers(inputs.phoneNumber)
+      : undefined,
     birthDate: inputs.birthDate ? parseDateString(inputs.birthDate) : undefined,
     cpf: inputs.cpf ? onlyNumbers(inputs.cpf) : undefined,
   }

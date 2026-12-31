@@ -59,7 +59,7 @@ export async function updateLoyaltyService(app: FastifyInstance) {
             )
           )
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

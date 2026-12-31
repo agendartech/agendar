@@ -42,7 +42,9 @@ export async function getAverageTicket(app: FastifyInstance) {
         const result = await db
           .select({
             totalRevenue: sql<string>`COALESCE(SUM(${appointments.paymentAmount}), 0)`,
-            totalAppointments: sql<string>`COUNT(*)`,
+            // Assinatura, sessão de pacote e brinde saem com valor 0 e não
+            // entram na média.
+            totalAppointments: sql<string>`COUNT(*) FILTER (WHERE ${appointments.paymentAmount} > 0)`,
           })
           .from(appointments)
           .where(

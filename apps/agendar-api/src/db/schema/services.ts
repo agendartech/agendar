@@ -5,6 +5,7 @@ import {
   integer,
   pgTable,
   text,
+  timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
 import { establishments } from "@/db/schema/establishments"
@@ -23,6 +24,9 @@ export const services = pgTable("services", {
     .notNull()
     .references(() => establishments.id, { onDelete: "cascade" }),
   description: text("description"),
+  // Excluído pelo dono: some das telas, mas continua no banco para os
+  // atendimentos já feitos seguirem nos relatórios (utils/archive.ts).
+  deletedAt: timestamp("deleted_at"),
   ...lifecycleDates,
 })
 

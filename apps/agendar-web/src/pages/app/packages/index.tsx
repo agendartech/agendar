@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
-import {
-  createFileRoute,
-  Link,
-  useNavigate,
-} from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowRight, Hammer, PackageSearch } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { getPackages } from "@/http/packages/get-packages"
+import { requirePartner } from "@/lib/route-guards"
 import { formatPriceFromCents } from "@/lib/utils"
+import { PackagePurchases } from "./-components/package-purchases"
 
 export const Route = createFileRoute("/app/packages/")({
   beforeLoad: requirePartner,
@@ -57,7 +54,9 @@ function Packages() {
     <div className="p-6">
       <div className="flex flex-row justify-between">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Pacotes</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            Pacotes de serviços
+          </h1>
           <p className="text-muted-foreground">
             Gerencie todos os seus pacotes de serviços
           </p>
@@ -153,6 +152,8 @@ function Packages() {
           </p>
         </div>
       )}
+
+      <PackagePurchases packages={data ?? []} />
     </div>
   )
 }

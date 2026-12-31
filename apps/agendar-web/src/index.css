@@ -160,3 +160,15 @@
     scrollbar-color: hsl(var(--border)) transparent;
   }
 }
+
+/* Teclado do celular aberto: a janela sobe para a parte visível da tela
+   (lib/dialogs-above-keyboard.ts). Fora de @layer para valer sobre as classes. */
+html[data-keyboard]
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  top: calc(var(--visible-top) + 0.5rem);
+  max-height: calc(var(--visible-height) - 1rem);
+  overflow-y: auto;
+  translate: -50% 0;
+  /* O campo é medido logo em seguida, já no lugar novo. */
+  transition: none;
+}

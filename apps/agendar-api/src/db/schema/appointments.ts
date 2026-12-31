@@ -14,6 +14,7 @@ import { customerServicePackageUsages } from "@/db/schema/customer-service-packa
 import { customers } from "@/db/schema/customers"
 import { employees } from "@/db/schema/employees"
 import { establishments } from "@/db/schema/establishments"
+import { paymentTypeEnum, paymentTypeValues } from "@/db/schema/payment-type"
 import { services } from "@/db/schema/services"
 
 export const appointmentStatusValues = [
@@ -27,17 +28,7 @@ export const appointmentStatusEnum = pgEnum(
   appointmentStatusValues
 )
 
-export const paymentTypeValues = [
-  "pix",
-  "credit_card",
-  "debit_card",
-  "cash",
-  "package",
-  "loyalty",
-  "other",
-] as const
-
-export const paymentTypeEnum = pgEnum("payment_type", paymentTypeValues)
+export { paymentTypeEnum, paymentTypeValues }
 
 export const appointments = pgTable("appointments", {
   id: uuid("id").notNull().primaryKey().defaultRandom(),
@@ -59,9 +50,27 @@ export const appointments = pgTable("appointments", {
   status: appointmentStatusEnum("status").notNull().default("scheduled"),
   checkin: boolean("checkin").notNull().default(false),
   checkinAt: timestamp("checkin_at"),
+  // "Pronto": quando o profissional marcou que o serviço foi feito. Não cobra;
+  // na comanda o serviço já vem selecionado.
+  serviceDoneAt: timestamp("service_done_at"),
   paymentType: paymentTypeEnum("payment_type"),
   paymentAmount: decimal("payment_amount", { precision: 10, scale: 2 }),
   paymentNote: text("payment_note"),
+  // Base da comissão quando o valor pago não serve (assinatura do clube sai
+  // com valor 0): preço do serviço no momento. Null = usa paymentAmount.
+  commissionBase: decimal("commission_base", { precision: 10, scale: 2 }),
+  // Percentual (0 a 1) no momento da conclusão: mudar a comissão depois não
+  // altera os atendimentos já feitos. Ver utils/commission-sql.ts.
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 4 }),
+  // Momento em que foi concluído (pagamento recebido): é o que o caixa soma.
+  completedAt: timestamp("completed_at"),
+  // Cancelado (ou excluído da comanda): quem, quando e por quê, para o dono
+  // consultar. O nome fica gravado: continua certo se a pessoa sair.
+  canceledAt: timestamp("canceled_at"),
+  canceledBy: text("canceled_by"),
+  cancelReason: text("cancel_reason"),
+  // Lembrete de 1 hora antes já enviado (evita mandar de novo).
+  reminderSentAt: timestamp("reminder_sent_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   customerServicePackageId: uuid("customer_service_package_id").references(
     () => customerServicePackages.id

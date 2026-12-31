@@ -54,8 +54,12 @@ export async function listPartnerSubscriptions(app: FastifyInstance) {
           orderBy: (subs, { desc }) => [desc(subs.createdAt)],
         })
 
-        // @ts-expect-error
-        return reply.send(results)
+        return reply.send(
+          results.map(({ plan, ...subscription }) => ({
+            ...subscription,
+            plan: { ...plan, price: Number(plan.price) },
+          }))
+        )
       }
     )
   })

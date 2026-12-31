@@ -15,10 +15,19 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useAuth } from "@/hooks/use-auth"
 import { deleteCustomer } from "@/http/customers/delete-customer"
 import { updateCustomer } from "@/http/customers/update-customer"
+import { canAccess } from "@/lib/employee-permissions"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskCPF, maskDate, maskPhone } from "@/lib/masks"
 import { formatIsoToDateBr } from "@/lib/utils"
 import { type Customer, updateCustomerSchema } from "@/lib/validations/customer"
@@ -42,6 +51,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
       city: customer.city ?? "",
       state: customer.state ?? "",
       notes: customer.notes ?? "",
+      whatsappOptOut: customer.whatsappOptOut ?? null,
     },
   })
 
@@ -49,6 +59,8 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
     mutationFn: updateCustomer,
   })
 
+  // O dono libera por profissional; a API confere de novo.
+  const canDelete = canAccess(useAuth(), "excluir_clientes")
   const { mutateAsync: deleteCustomerMutate, isPending: deleteIsPending } =
     useMutation({
       mutationFn: deleteCustomer,
@@ -67,19 +79,21 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome</FormLabel>
+              <FormLabel>
+                Nome
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -91,10 +105,14 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
           name="phoneNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Telefone</FormLabel>
+              <FormLabel>
+                Telefone
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (obrigatório)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskPhone(e.target.value))}
                 />
@@ -109,10 +127,14 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
           name="birthDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Data de aniversário</FormLabel>
+              <FormLabel>
+                Data de aniversário
+                <span className="ml-1 text-xs font-normal text-red-600">
+                  (opcional)
+                </span>
+              </FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskDate(e.target.value))}
                 />
@@ -129,10 +151,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -147,7 +166,6 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
               <FormLabel>CPF</FormLabel>
               <FormControl>
                 <Input
-                 
                   maxLength={14}
                   {...field}
                   onChange={e => field.onChange(maskCPF(e.target.value))}
@@ -193,10 +211,7 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Complemento</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -210,11 +225,38 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
             <FormItem>
               <FormLabel>Anotações</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="whatsappOptOut"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Mensagens no WhatsApp</FormLabel>
+              <Select
+                value={field.value ?? "none"}
+                onValueChange={value =>
+                  field.onChange(value === "none" ? null : value)
+                }
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">Recebe todas</SelectItem>
+                  <SelectItem value="birthday">
+                    Só sobre os horários (sem aniversário)
+                  </SelectItem>
+                  <SelectItem value="all">Não recebe nenhuma</SelectItem>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -227,30 +269,32 @@ export function UpdateCustomerForm({ customer }: { customer: Customer }) {
               <Loader2 className="size-4 animate-spin ml-2" />
             ) : null}
           </Button>
-          <Button
-            variant="destructive"
-            type="button"
-            disabled={deleteIsPending}
-            onClick={async () => {
-              if (
-                confirm(
-                  "Tem certeza que deseja excluir este cliente? Todos os dados relacionados serão excluídos."
-                )
-              ) {
-                await deleteCustomerMutate(customer.id)
+          {canDelete && (
+            <Button
+              variant="destructive"
+              type="button"
+              disabled={deleteIsPending}
+              onClick={async () => {
+                if (
+                  confirm(
+                    "Tem certeza que deseja excluir este cliente? Os dados pessoais serão apagados e os agendamentos em aberto, a assinatura e os pacotes serão cancelados. Os valores já recebidos continuam nos relatórios."
+                  )
+                ) {
+                  await deleteCustomerMutate(customer.id)
 
-                queryClient.invalidateQueries({ queryKey: ["customers"] })
+                  queryClient.invalidateQueries({ queryKey: ["customers"] })
 
-                toast.success("Cliente excluído com sucesso!")
-                navigate({ to: "/app/customers" })
-              }
-            }}
-          >
-            Excluir
-            {deleteIsPending ? (
-              <Loader2 className="size-4 animate-spin ml-2" />
-            ) : null}
-          </Button>
+                  toast.success("Cliente excluído com sucesso!")
+                  navigate({ to: "/app/customers" })
+                }
+              }}
+            >
+              Excluir
+              {deleteIsPending ? (
+                <Loader2 className="size-4 animate-spin ml-2" />
+              ) : null}
+            </Button>
+          )}
         </div>
       </form>
     </Form>

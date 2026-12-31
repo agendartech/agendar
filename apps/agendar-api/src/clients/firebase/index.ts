@@ -5,17 +5,27 @@ import { getMessaging } from "firebase-admin/messaging"
 import { getStorage } from "firebase-admin/storage"
 import { env } from "@/env"
 
+const serviceAccount = env.FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON
+
+// Sem a service account, o app sobe sem credencial: o envio de push falha
+// (e quem chama ja trata o erro), mas o resto da API funciona.
 const app: App =
   getApps().length === 0
-    ? initializeApp({
-        credential: cert(
-          JSON.parse(atob(env.FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON))
-        ),
-        storageBucket: env.FIREBASE_STORAGE_BUCKET,
-      })
+    ? initializeApp(
+        serviceAccount
+          ? {
+              credential: cert(JSON.parse(atob(serviceAccount))),
+              storageBucket: env.FIREBASE_STORAGE_BUCKET,
+            }
+          : { projectId: "agendar-sem-firebase" }
+      )
     : getApps()[0]
 
-console.log("[firebase] Firebase Admin SDK está pronto")
+console.log(
+  serviceAccount
+    ? "[firebase] Firebase Admin SDK está pronto"
+    : "[firebase] sem service account: push desligado"
+)
 
 export const firebaseAuth = getAuth(app)
 export const firestore = getFirestore(app)

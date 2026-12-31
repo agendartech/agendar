@@ -54,8 +54,28 @@ function ProfessionalItem({ prof }: { prof: PublicProfessional }) {
   const navigate = useNavigate()
   const { slug } = useParams({ from: "/$slug" })
 
+  function open() {
+    navigate({
+      to: "/$slug/scheduling",
+      params: { slug },
+      search: {
+        professionalId: prof.id,
+        serviceId: undefined,
+        packageId: undefined,
+      },
+    })
+  }
+
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-4 bg-card rounded-xl border border-border">
+    <div
+      className="cursor-pointer transition hover:border-primary/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-4 bg-card rounded-xl border border-border"
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={e => {
+        if (e.key === "Enter") open()
+      }}
+    >
       <div className="flex items-center gap-4 w-full sm:w-auto">
         {prof.avatarUrl ? (
           <img
@@ -83,16 +103,9 @@ function ProfessionalItem({ prof }: { prof: PublicProfessional }) {
 
       <div className="flex items-center justify-end gap-4 w-full sm:w-auto">
         <Button
-          onClick={() => {
-            navigate({
-              to: "/$slug/scheduling",
-              params: { slug },
-              search: {
-                professionalId: prof.id,
-                serviceId: undefined,
-                packageId: undefined,
-              },
-            })
+          onClick={e => {
+            e.stopPropagation()
+            open()
           }}
         >
           Agendar

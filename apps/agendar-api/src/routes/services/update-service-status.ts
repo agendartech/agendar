@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -41,7 +41,8 @@ export async function UpdateServiceStatus(app: FastifyInstance) {
         const serviceExists = await db.query.services.findFirst({
           where: and(
             eq(services.establishmentId, establishmentId),
-            eq(services.id, serviceId)
+            eq(services.id, serviceId),
+            isNull(services.deletedAt)
           ),
           columns: {
             id: true,
@@ -64,7 +65,7 @@ export async function UpdateServiceStatus(app: FastifyInstance) {
             )
           )
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

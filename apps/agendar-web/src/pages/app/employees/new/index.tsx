@@ -1,15 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
-import { getErrorMessage } from "@/lib/error-message"
-import { requirePartner } from "@/lib/route-guards"
 import { ArrowUp, ChevronLeft, Loader2 } from "lucide-react"
 import React from "react"
 import { useForm } from "react-hook-form"
+import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
+import { EmployeeSalaryField } from "@/components/employee-salary-field"
 import LogoUploader from "@/components/logo-uploader"
+import { PasswordInput } from "@/components/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,15 +23,18 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { PasswordInput } from "@/components/password-input"
 import { useSubscription } from "@/hooks/use-subscription"
 import { createEmployee } from "@/http/employees/create-employee"
 import { getEmployees } from "@/http/employees/get-employees"
 import { getPlan } from "@/http/payments/get-plan"
+import { getErrorMessage } from "@/lib/error-message"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskPhone } from "@/lib/masks"
 import { queryKeys } from "@/lib/query-keys"
+import { requirePartner } from "@/lib/route-guards"
+import { inStoreApp } from "@/lib/store-app"
 import { uploadImage } from "@/lib/upload-image"
-import { suggestEmployeeColor } from "@/lib/utils"
+import { convertUnmaskedToCents, suggestEmployeeColor } from "@/lib/utils"
 import { createEmployeeSchema } from "@/lib/validations/employees"
 
 export const Route = createFileRoute("/app/employees/new/")({
@@ -77,6 +80,8 @@ function NewEmployee() {
       active: true,
       avatarUrl: "",
       color: suggestEmployeeColor(employees?.map(e => e.color) ?? []),
+      permissions: [],
+      salary: "",
     },
   })
 
@@ -89,6 +94,7 @@ function NewEmployee() {
     mutationFn: createEmployee,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employees"] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.expenses })
     },
     onError: error => {
       setIsLoading(false)
@@ -106,10 +112,18 @@ function NewEmployee() {
       image = imageUrl
     }
 
-    await mutateAsync({ ...values, avatarUrl: image ?? "", active: true })
+    const { employeeId } = await mutateAsync({
+      ...values,
+      salary: convertUnmaskedToCents(values.salary ?? ""),
+      avatarUrl: image ?? "",
+      active: true,
+    })
 
-    toast.success("Profissional cadastrado com sucesso!")
-    navigate({ to: "/app/employees" })
+    toast.success("Profissional cadastrado! Agora escolha os serviços dele.")
+    // Continua o cadastro: serviços e depois permissões.
+    navigate({
+      href: `/app/employees/${employeeId}?tab=services&cadastro=1`,
+    })
     setIsLoading(false)
   }
 
@@ -143,26 +157,30 @@ function NewEmployee() {
           </p>
         </div>
 
-        <Alert variant="destructive" className="max-w-md">
+        <Alert variant="destructive" className="max-w-md lg:max-w-none">
           <AlertTitle>Limite de funcionários atingido</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>
               Você atingiu o limite de {maxEmployees} funcionário(s) permitidos
               no plano {currentSubscription?.plan.name}.
             </p>
-            <p>
-              Para adicionar mais profissionais, faça o upgrade do seu plano
-              para uma opção que suporte mais funcionários.
-            </p>
-            <Button
-              className="w-full mt-2"
-              onClick={() => {
-                navigate({ to: "/", href: "/#plans" })
-              }}
-            >
-              <ArrowUp className="h-4 w-4 mr-2" />
-              Fazer Upgrade de Plano
-            </Button>
+            {!inStoreApp && (
+              <>
+                <p>
+                  Para adicionar mais profissionais, faça o upgrade do seu plano
+                  para uma opção que suporte mais funcionários.
+                </p>
+                <Button
+                  className="w-full mt-2"
+                  onClick={() => {
+                    navigate({ to: "/", href: "/#plans" })
+                  }}
+                >
+                  <ArrowUp className="h-4 w-4 mr-2" />
+                  Fazer Upgrade de Plano
+                </Button>
+              </>
+            )}
           </AlertDescription>
         </Alert>
       </div>
@@ -189,7 +207,7 @@ function NewEmployee() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-8 max-w-md"
+          className={WIDE_FORM}
         >
           <FormField
             control={form.control}
@@ -198,10 +216,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Nome*</FormLabel>
                 <FormControl>
-                  <Input
-                   
-                    {...field}
-                  />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -216,7 +231,6 @@ function NewEmployee() {
                 <FormLabel>Telefone*</FormLabel>
                 <FormControl>
                   <Input
-                   
                     maxLength={15}
                     {...field}
                     onChange={e => field.onChange(maskPhone(e.target.value))}
@@ -234,10 +248,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Email*</FormLabel>
                 <FormControl>
-                  <Input
-
-                    {...field}
-                  />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -255,6 +266,17 @@ function NewEmployee() {
                 </FormControl>
                 <FormMessage />
               </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="salary"
+            render={({ field }) => (
+              <EmployeeSalaryField
+                value={field.value ?? ""}
+                onChange={field.onChange}
+              />
             )}
           />
 
@@ -295,10 +317,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Endereço</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -312,10 +331,7 @@ function NewEmployee() {
               <FormItem>
                 <FormLabel>Biografia</FormLabel>
                 <FormControl>
-                  <Textarea
-                   
-                    {...field}
-                  />
+                  <Textarea {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

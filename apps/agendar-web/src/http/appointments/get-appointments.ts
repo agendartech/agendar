@@ -5,6 +5,10 @@ export type Appointment = {
   startTime: string
   endTime: string
   status: string
+  /** "Pronto": o profissional marcou que o serviço foi feito. */
+  serviceDoneAt: string | null
+  /** Quem cancelou, quando e por quê (só o dono recebe). */
+  cancellation: { at: string; by: string; reason: string | null } | null
   service: {
     id: string
     name: string
@@ -44,6 +48,7 @@ export interface GetAppointmentsParams {
   status?: "scheduled" | "completed" | "canceled"
   employeeId?: string
   serviceId?: string
+  customerId?: string
 }
 
 export async function getAppointments(params?: GetAppointmentsParams) {

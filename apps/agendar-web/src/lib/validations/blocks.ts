@@ -20,6 +20,24 @@ export const createRecurringBlockSchema = recurringBlockSchema.omit({
   id: true,
 })
 
+/**
+ * Formulário do bloqueio pontual. O que fica em branco usa o padrão: horário
+ * da loja no dia escolhido e fim no mesmo dia do início.
+ */
+export const blockFormSchema = z.object({
+  startDay: z.date("Escolha o dia"),
+  startTime: z.string().optional(),
+  endDay: z.date().optional(),
+  endTime: z.string().optional(),
+  reason: z.string(),
+})
+
+/** Hora em branco usa a da loja no dia da semana escolhido. */
+export const recurringBlockFormSchema = createRecurringBlockSchema.partial({
+  startTime: true,
+  endTime: true,
+})
+
 export type EmployeeRecurringBlock = z.infer<typeof recurringBlockSchema>
 export type EmployeeBlock = z.infer<typeof blockSchema>
 

@@ -12,6 +12,11 @@ export function maskPhone(phone: string): string {
   }
 }
 
+/** A API manda "•••• 1234" a quem não tem acesso ao telefone do cliente. */
+export function displayPhone(phone: string): string {
+  return phone.startsWith("•") ? phone : maskPhone(phone)
+}
+
 export function maskDate(value: string) {
   return value
     .replace(/\D/g, "")

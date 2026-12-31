@@ -16,6 +16,7 @@ export type GetEmployeeCommissionParams = z.infer<
 
 export type GetEmployeeCommission = {
   items: {
+    employeeId: string
     employee: string
     revenueInCents: number
   }[]

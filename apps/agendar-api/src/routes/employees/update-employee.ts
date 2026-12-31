@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt"
-import { and, eq, isNotNull } from "drizzle-orm"
+import { and, eq, isNotNull, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -8,7 +8,11 @@ import { categories, employees, partners } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { EMPLOYEE_COLORS } from "@/utils/employee-colors"
+import { EMPLOYEE_AREAS } from "@/utils/employee-permissions"
+import { syncEmployeeSalary } from "@/utils/payroll"
+import { centsToReais } from "@/utils/price"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { optionalMoneySchema } from "@/utils/schemas/money"
 import { BadRequestError } from "../_erros/bad-request-error"
 
 export async function updateEmployee(app: FastifyInstance) {
@@ -36,6 +40,9 @@ export async function updateEmployee(app: FastifyInstance) {
             biography: z.string().optional(),
             avatarUrl: z.string().optional(),
             color: z.enum(EMPLOYEE_COLORS).optional(),
+            permissions: z.array(z.enum(EMPLOYEE_AREAS)).optional(),
+            active: z.boolean().optional(),
+            salary: optionalMoneySchema,
           }),
           response: {
             204: z.null(),
@@ -46,12 +53,13 @@ export async function updateEmployee(app: FastifyInstance) {
         const { establishmentId } = await request.getCurrentEstablishmentId()
 
         const { id: employeeId } = request.params
-        const { password, ...inputs } = request.body
+        const { password, salary, ...inputs } = request.body
 
         const employee = await db.query.employees.findFirst({
           where: and(
             eq(categories.establishmentId, establishmentId),
-            eq(employees.id, employeeId)
+            eq(employees.id, employeeId),
+            isNull(employees.deletedAt)
           ),
           columns: {
             id: true,
@@ -64,35 +72,25 @@ export async function updateEmployee(app: FastifyInstance) {
         }
 
         if (inputs.email) {
-          const normalizedEmail =
-            inputs.email.toLowerCase()
+          const normalizedEmail = inputs.email.toLowerCase()
 
-          const existingPartner =
-            await db.query.partners.findFirst({
-              where: eq(partners.email, normalizedEmail),
-            })
+          const existingPartner = await db.query.partners.findFirst({
+            where: eq(partners.email, normalizedEmail),
+          })
 
           if (existingPartner) {
-            throw new BadRequestError(
-              "Este email já está em uso"
-            )
+            throw new BadRequestError("Este email já está em uso")
           }
 
-          const existingEmployee =
-            await db.query.employees.findFirst({
-              where: and(
-                eq(employees.email, normalizedEmail),
-                isNotNull(employees.password)
-              ),
-            })
+          const existingEmployee = await db.query.employees.findFirst({
+            where: and(
+              eq(employees.email, normalizedEmail),
+              isNotNull(employees.password)
+            ),
+          })
 
-          if (
-            existingEmployee &&
-            existingEmployee.id !== employeeId
-          ) {
-            throw new BadRequestError(
-              "Este email já está em uso"
-            )
+          if (existingEmployee && existingEmployee.id !== employeeId) {
+            throw new BadRequestError("Este email já está em uso")
           }
 
           inputs.email = normalizedEmail
@@ -103,23 +101,28 @@ export async function updateEmployee(app: FastifyInstance) {
         }
 
         if (password) {
-          updateData.password = await bcrypt.hash(
-            password,
-            10
-          )
+          updateData.password = await bcrypt.hash(password, 10)
         }
 
-        await db
-          .update(employees)
-          .set(updateData)
-          .where(
-            and(
-              eq(employees.id, employeeId),
-              eq(employees.establishmentId, establishmentId)
-            )
-          )
+        if (salary !== undefined) {
+          updateData.salary =
+            Number(salary) > 0 ? centsToReais(salary as string) : null
+        }
 
-        return reply.status(204).send()
+        await db.transaction(async tx => {
+          await tx
+            .update(employees)
+            .set(updateData)
+            .where(
+              and(
+                eq(employees.id, employeeId),
+                eq(employees.establishmentId, establishmentId)
+              )
+            )
+          await syncEmployeeSalary(tx, employeeId)
+        })
+
+        return reply.status(204).send(null)
       }
     )
   })

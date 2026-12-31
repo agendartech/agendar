@@ -29,6 +29,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { deletePackage } from "@/http/packages/delete-package"
 import { updatePackage } from "@/http/packages/update-package"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { uploadImage } from "@/lib/upload-image"
 import { convertCentsToUnmasked } from "@/lib/utils"
 import {
@@ -111,7 +112,7 @@ export function UpdatePackageForm({
         onSubmit={form.handleSubmit(values => {
           onSubmit(values)
         })}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormItem>
           <FormLabel>Imagem do pacote</FormLabel>

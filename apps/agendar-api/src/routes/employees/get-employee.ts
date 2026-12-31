@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -7,6 +7,7 @@ import { employees } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { commissionToFront } from "@/utils/commission"
+import { reaisToCents } from "@/utils/price"
 import { employeeSchema } from "@/utils/schemas/employees"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
@@ -29,6 +30,9 @@ export async function getEmployee(app: FastifyInstance) {
           }),
           response: {
             201: employeeSchema.extend({
+              permissions: z.array(z.string()),
+              // Salário mensal em centavos; null = só comissão.
+              salary: z.string().nullable(),
               services: z.array(
                 z.object({
                   serviceId: z.string(),
@@ -48,7 +52,8 @@ export async function getEmployee(app: FastifyInstance) {
         const employee = await db.query.employees.findFirst({
           where: and(
             eq(employees.establishmentId, establishmentId),
-            eq(employees.id, employeeId)
+            eq(employees.id, employeeId),
+            isNull(employees.deletedAt)
           ),
           columns: {
             id: true,
@@ -61,6 +66,8 @@ export async function getEmployee(app: FastifyInstance) {
             phone: true,
             biography: true,
             color: true,
+            permissions: true,
+            salary: true,
           },
           with: {
             employeeServices: {
@@ -94,6 +101,7 @@ export async function getEmployee(app: FastifyInstance) {
 
         return reply.status(201).send({
           ...employee,
+          salary: employee.salary ? reaisToCents(employee.salary) : null,
           services,
         })
       }

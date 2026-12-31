@@ -1,17 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft } from "lucide-react"
 import { useQueryState } from "nuqs"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useAuth } from "@/hooks/use-auth"
 import { useEstablishment } from "@/hooks/use-establishment"
 import { getEstablishmentAvailability } from "@/http/establishment/get-establishment-availability"
+import { requireArea } from "@/lib/route-guards"
+import { cn } from "@/lib/utils"
+import { CustomerMessages } from "./-components/customer-messages"
+import { ImportContacts } from "./-components/import-contacts"
+import { OnlinePayments } from "./-components/online-payments"
 import { UpdateAvailabilityForm } from "./-components/update-availability-form"
 import { UpdateStoreForm } from "./-components/update-store-form"
 
 export const Route = createFileRoute("/app/store/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("loja"),
   component: Store,
 })
 
@@ -20,7 +25,14 @@ function Store() {
     defaultValue: "geral",
   })
 
+  // Avisos e a volta do Mercado Pago abrem direto nos pagamentos, que ficam
+  // no fim da aba Geral.
+  const openPayments = tab === "pagamentos"
+
   const { establishment, isLoading } = useEstablishment()
+  // Dinheiro e conta do Mercado Pago são só do dono.
+  const { role } = useAuth()
+  const isPartner = role === "partner"
 
   const { data: availabilities, isLoading: availabilityIsLoading } = useQuery({
     queryKey: ["availabilities"],
@@ -30,7 +42,7 @@ function Store() {
   return (
     <div className="p-6">
       <Tabs
-        value={tab || "geral"}
+        value={openPayments ? "geral" : tab || "geral"}
         onValueChange={value => {
           setTab(value)
         }}
@@ -42,9 +54,18 @@ function Store() {
               <ChevronLeft />
             </Link>
           </Button>
-          <TabsList className="grid grid-cols-2 w-full md:w-auto">
+          <TabsList
+            className={cn(
+              "grid h-auto w-full md:w-auto [&>button]:h-auto [&>button]:whitespace-normal [&>button]:py-1.5 [&>button]:text-xs [&>button]:leading-tight sm:[&>button]:text-sm",
+              isPartner ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+            )}
+          >
             <TabsTrigger value="geral">Geral</TabsTrigger>
             <TabsTrigger value="availability">Funcionamento</TabsTrigger>
+            {isPartner && (
+              <TabsTrigger value="mensagens">Mensagens</TabsTrigger>
+            )}
+            <TabsTrigger value="contatos">Importar contatos</TabsTrigger>
           </TabsList>
         </div>
 
@@ -65,7 +86,17 @@ function Store() {
               </div>
             </div>
           ) : establishment ? (
-            <UpdateStoreForm establishment={establishment} />
+            <>
+              <UpdateStoreForm establishment={establishment} />
+              {isPartner && (
+                <section className="mt-8 border-t pt-6">
+                  <h2 className="mb-4 text-xl font-bold text-foreground">
+                    Pagamentos
+                  </h2>
+                  <OnlinePayments scrollTo={openPayments} />
+                </section>
+              )}
+            </>
           ) : null}
         </TabsContent>
         <TabsContent value="availability">
@@ -87,6 +118,24 @@ function Store() {
           ) : (
             <UpdateAvailabilityForm availabilities={availabilities ?? []} />
           )}
+        </TabsContent>
+        {isPartner && (
+          <TabsContent value="mensagens">
+            <div className="my-4">
+              <h1 className="text-2xl font-bold text-foreground">
+                Mensagens ao cliente
+              </h1>
+            </div>
+            {establishment && <CustomerMessages shop={establishment} />}
+          </TabsContent>
+        )}
+        <TabsContent value="contatos">
+          <div className="my-4">
+            <h1 className="text-2xl font-bold text-foreground">
+              Importar contatos
+            </h1>
+          </div>
+          <ImportContacts />
         </TabsContent>
       </Tabs>
     </div>

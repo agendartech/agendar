@@ -19,20 +19,20 @@ Como gerar e enviar versões Android e o status da Google Play:
 
 **Nome:** Agendar
 
-**Subtítulo (Apple, até 30):** Agenda para salões e clínicas
+**Subtítulo (Apple, até 30):** Agenda para o seu negócio
 
 **Descrição curta (Google, até 80):**
-Agenda, clientes, profissionais e relatórios do seu salão na palma da mão.
+Agenda, clientes, profissionais e relatórios do seu negócio na palma da mão.
 
 **Palavras-chave (Apple, até 100, separadas por vírgula):**
-agenda,agendamento,salão,barbearia,clínica,estética,manicure,comissão,clientes,horários
+agenda,agendamento,negócio,barbearia,clínica,estética,manicure,comissão,clientes,horários
 
 **Categoria:** Negócios (secundária na Apple: Produtividade)
 
 **Descrição longa:**
 
 ```
-O Agendar é o app de gestão para salões de beleza, barbearias, clínicas de estética e outros negócios que trabalham com horário marcado.
+O Agendar é o app de gestão para o seu negócio: barbearias, clínicas de estética e qualquer outro que trabalhe com horário marcado.
 
 Com ele, o proprietário acompanha a agenda do dia, cadastra serviços e profissionais e vê o faturamento em tempo real. Os clientes agendam sozinhos pelo link do estabelecimento, e você recebe uma notificação a cada novo horário.
 
@@ -120,6 +120,23 @@ identidade** do usuário e usados apenas para **Funcionalidade do app**:
 **Criptografia (Export Compliance):** usa apenas HTTPS padrão →
 `ITSAppUsesNonExemptEncryption = false`.
 
+## Versão 1.1.0: painel da web no aplicativo
+
+O aplicativo passa a mostrar o painel da web, com login, avisos e exclusão de
+conta nativos.
+
+- **Ordem:** publicar a web (`main`) primeiro e só depois enviar o app.
+- **Risco na Apple (Guideline 4.2, Minimum Functionality):** a Apple recusa
+  aplicativos que são só um site. Nas notas para o revisor, citar os avisos de
+  agendamento, a impressão, o compartilhamento de PDF e o login nativo.
+- **Capturas de tela:** refazer, o visual mudou.
+- **Testar antes em aparelho real** (perfil `preview`): login, aviso recebido e
+  tocado, foto do logo, PDF, impressão, Mercado Pago, teclado e botão voltar.
+
+**Novidades desta versão:**
+O aplicativo agora tem tudo o que a versão web tem: caixa e comandas, produtos,
+assinaturas, despesas e relatórios completos.
+
 ## Screenshots
 
 Imagens prontas em `docs/lojas/`: `icone-512.png` (ícone Google Play
@@ -146,7 +163,7 @@ Trocar os `<...>` antes de enviar.
 Recorded on <modelo do iPhone>, iOS <versão>. It starts at app launch and shows: login as owner, daily agenda, check-in and completing an appointment, cancelling an appointment, managing services/professionals/customers, reports, logout, login as a professional (employee view), and account deletion (Settings > Excluir conta).
 
 2. PURPOSE AND AUDIENCE
-Agendar is a management tool for appointment-based businesses in Brazil (beauty salons, barbershops, aesthetic clinics). Business owners use it to manage their daily agenda, services, professionals, customers, service packages, loyalty programs and revenue reports. Their customers book online through the business's public web page, and the owner receives a push notification for each new booking. It replaces paper agendas and WhatsApp-only scheduling, reducing no-shows and making commission calculation automatic. The app is open to any business in Brazil; it is not limited to a specific company.
+Agendar is a management tool for appointment-based businesses in Brazil (barbershops, aesthetic clinics). Business owners use it to manage their daily agenda, services, professionals, customers, service packages, loyalty programs and revenue reports. Their customers book online through the business's public web page, and the owner receives a push notification for each new booking. It replaces paper agendas and WhatsApp-only scheduling, reducing no-shows and making commission calculation automatic. The app is open to any business in Brazil; it is not limited to a specific company.
 
 3. HOW TO ACCESS
 The app has two account types. Both demo accounts below have sample data.

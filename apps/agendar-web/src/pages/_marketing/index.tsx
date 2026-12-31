@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import { WhatsAppButton } from "@/components/whatsapp-button"
+import { canonicalLink } from "@/lib/seo"
 import { About } from "./-components/about"
 import { FAQ } from "./-components/faq"
 import { Features } from "./-components/features"
@@ -13,6 +14,18 @@ import { WhyUse } from "./-components/why-use"
 
 export const Route = createFileRoute("/_marketing/")({
   component: RouteComponent,
+  // Mesmos textos do index.html.
+  head: () => ({
+    meta: [
+      { title: "Agendar | Agendamento online para o seu negócio" },
+      {
+        name: "description",
+        content:
+          "Agenda online para o seu negócio: seus clientes marcam horário pelo link e você controla agenda, profissionais, comissões e financeiro. Teste grátis por 30 dias.",
+      },
+    ],
+    links: [canonicalLink("/")],
+  }),
 })
 
 function RouteComponent() {

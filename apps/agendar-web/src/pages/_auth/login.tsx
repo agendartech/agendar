@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
+import React from "react"
 import { useForm } from "react-hook-form"
 import type z from "zod"
 import { PasswordInput } from "@/components/password-input"
@@ -18,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input"
 
 import { login } from "@/http/auth/login"
+import { inStoreApp, sendToStoreApp } from "@/lib/store-app"
 import { loginSchema } from "@/lib/validations/auth"
 
 type AuthParams = {
@@ -25,7 +27,7 @@ type AuthParams = {
 }
 
 export const Route = createFileRoute("/_auth/login")({
-  component: Login,
+  component: inStoreApp ? StoreAppLogin : Login,
   validateSearch: (search: AuthParams) => {
     return {
       redirect: search.redirect,
@@ -34,6 +36,13 @@ export const Route = createFileRoute("/_auth/login")({
 })
 
 type Inputs = z.infer<typeof loginSchema>
+
+/** No aplicativo das lojas quem faz o login é a tela dele. */
+function StoreAppLogin() {
+  React.useEffect(() => sendToStoreApp({ type: "login-needed" }), [])
+
+  return <Loader2 className="mx-auto size-8 animate-spin" />
+}
 
 function Login() {
   const { redirect } = Route.useSearch()

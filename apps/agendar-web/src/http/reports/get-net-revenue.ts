@@ -14,6 +14,8 @@ export type GetNetRevenueParams = z.infer<typeof getNetRevenueParamsSchema>
 
 export type GetNetRevenue = {
   value: number
+  /** false para o profissional: sem despesas nem salários no valor. */
+  includesExpenses: boolean
 }
 
 export async function getNetRevenue({

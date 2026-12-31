@@ -1,24 +1,26 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { fastifyPlugin } from "fastify-plugin"
 import { db } from "@/db"
 import { employees, establishments } from "@/db/schema"
 import { ForbiddenError } from "@/routes/_erros/forbidden-request-error"
 import { UnauthorizedError } from "@/routes/_erros/unauthorized-error"
+import { employeeCanAccess, seesWholeSalon } from "@/utils/employee-permissions"
 
 // Únicas rotas de partner liberadas ao employee; as de agendamento filtram
 // pelo employeeId retornado em getCurrentEstablishmentId.
 const EMPLOYEE_ALLOWED_ROUTES = new Set([
   "GET /establishments",
-  "GET /establishments/appointments",
   "GET /services",
+  "GET /club/coverage",
   "GET /check-bonus",
-  "PATCH /partner/appointments/:id/cancel",
-  "PATCH /partner/appointments/:id/status",
+  "POST /push/subscribe",
 ])
 
 export const auth = fastifyPlugin(async (app: FastifyInstance) => {
   app.addHook("preHandler", async request => {
+    // Acessos do profissional logado, lidos ao validar a rota.
+    let employeePermissions: string[] | null = null
     request.getCurrentPartnerId = async () => {
       try {
         const { sub, role, establishmentId } = await request.jwtVerify<{
@@ -30,11 +32,6 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
         if (role === "employee") {
           if (!establishmentId) {
             throw new UnauthorizedError("Invalid employee token")
-          }
-
-          const route = `${request.method} ${request.routeOptions.url}`
-          if (!EMPLOYEE_ALLOWED_ROUTES.has(route)) {
-            throw new ForbiddenError("You do not have access to this resource")
           }
 
           const establishment = await db.query.establishments.findFirst({
@@ -49,14 +46,25 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
           const employee = await db.query.employees.findFirst({
             where: and(
               eq(employees.id, sub),
-              eq(employees.establishmentId, establishmentId)
+              eq(employees.establishmentId, establishmentId),
+              isNull(employees.deletedAt)
             ),
-            columns: { id: true },
+            columns: { id: true, permissions: true },
           })
 
           if (!employee) {
             throw new UnauthorizedError("Employee not found")
           }
+
+          const url = request.routeOptions.url ?? ""
+          const route = `${request.method} ${url}`
+          if (
+            !EMPLOYEE_ALLOWED_ROUTES.has(route) &&
+            !employeeCanAccess(employee.permissions, request.method, url)
+          ) {
+            throw new ForbiddenError("You do not have access to this resource")
+          }
+          employeePermissions = employee.permissions
 
           return establishment.ownerId
         }
@@ -82,7 +90,11 @@ export const auth = fastifyPlugin(async (app: FastifyInstance) => {
         return {
           establishmentId: token.establishmentId,
           partnerId,
-          employeeId: token.sub,
+          employeeId: seesWholeSalon(employeePermissions)
+            ? undefined
+            : token.sub,
+          actorEmployeeId: token.sub,
+          employeePermissions: employeePermissions ?? [],
         }
       }
 

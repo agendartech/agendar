@@ -6,7 +6,12 @@ declare module "fastify" {
     getCurrentEstablishmentId(): Promise<{
       establishmentId: string
       partnerId: string
+      /** Só quando a visão é do próprio profissional (sem agenda/caixa). */
       employeeId?: string
+      /** Profissional logado, mesmo com a visão do salão todo. */
+      actorEmployeeId?: string
+      /** Acessos do profissional logado; ausente quando é o dono. */
+      employeePermissions?: string[]
     }>
     getCurrentCustomerId(): Promise<string>
     getCurrentCustomerEstablishmentId(): Promise<{
@@ -29,6 +34,8 @@ declare module "fastify" {
     getCurrentEmployeeEstablishmentId(): Promise<{
       employeeId: string
       establishmentId: string
+      /** Vazio em GET /employee/me, que não confere permissão. */
+      employeePermissions: string[]
     }>
     getCurrentAdminId(): string
     getCurrentAdminRole(): string | null

@@ -9,6 +9,7 @@ export type PaymentType =
   | "cash"
   | "package"
   | "loyalty"
+  | "subscription"
   | "other"
 
 export async function checkin({

@@ -375,15 +375,8 @@ const MASK_PATTERNS: Record<MaskPatternKey, MaskPattern> = {
           }
         }
 
-        if (!hasDecimalSeparator && cleaned.length >= 4) {
-          const match = cleaned.match(/^(\d+)\.(\d{3})(\d{1,2})$/)
-          if (match) {
-            const [, beforeDot, thousandsPart, decimalPart] = match
-            const integerPart = (beforeDot ?? "") + (thousandsPart ?? "")
-            const result = `${integerPart}.${decimalPart}`
-            return result
-          }
-        }
+        // "1.0000" é o quinto dígito de 10.000 sendo digitado, não centavos:
+        // cai na limpeza abaixo e vira 10000.
       } else {
         const lastDotIndex = cleaned.lastIndexOf(".")
         if (lastDotIndex !== -1) {
@@ -918,13 +911,16 @@ function MaskInput(props: MaskInputProps) {
       transform: maskPattern.transform,
       ...transformOpts,
     })
+    // Fora de edição, dinheiro aparece com os centavos: "650" vira "650,00".
+    const amount = Number.parseFloat(unmasked)
+    const showCents = mask === "currency" && !focused && !Number.isNaN(amount)
     return applyMask({
-      value: unmasked,
+      value: showCents ? amount.toFixed(2) : unmasked,
       pattern: maskPattern.pattern,
       ...transformOpts,
       mask,
     })
-  }, [value, maskPattern, withoutMask, transformOpts, mask])
+  }, [value, maskPattern, withoutMask, transformOpts, mask, focused])
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern))

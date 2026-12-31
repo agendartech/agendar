@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { establishmentAvailability, establishments } from "@/db/schema"
+import { getPaymentOptions } from "@/utils/payment-account"
 import { availabilitySchema } from "@/utils/schemas/availability"
 
 export async function getEstablishmentInfo(app: FastifyInstance) {
@@ -15,6 +16,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
         summary: "Exibir informações públicas da loja",
         params: z.object({ slug: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),
@@ -30,6 +32,10 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
             googleMapsLink: z.string().nullable(),
             address: z.string().nullable(),
             active: z.boolean(),
+            customerSignupMode: z.enum(["simple", "full"]),
+            packagesEnabled: z.boolean(),
+            // Como pagar pacotes e assinaturas pelo link.
+            payment: z.object({ online: z.boolean(), store: z.boolean() }),
             availabilities: z.array(availabilitySchema),
           }),
         },
@@ -55,10 +61,10 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
           servicesPerformed: true,
           theme: true,
           active: true,
+          customerSignupMode: true,
+          packagesEnabled: true,
         },
       })
-
-      console.log(establishment)
 
       if (!establishment) return reply.status(404).send()
 
@@ -69,6 +75,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
 
       const result = {
         ...establishment,
+        payment: await getPaymentOptions(establishment.id),
         availabilities: data.map(it => ({
           id: it.id,
           establishmentId: it.establishmentId,

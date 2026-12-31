@@ -22,7 +22,7 @@ export async function permanentDeleteLoyaltyProgram(app: FastifyInstance) {
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
           params: z.object({ id: z.string().uuid() }),
-          response: { 204: z.null() },
+          response: { 204: z.null(), 404: z.undefined() },
         },
       },
       async (request, reply) => {
@@ -40,7 +40,7 @@ export async function permanentDeleteLoyaltyProgram(app: FastifyInstance) {
 
         await db.delete(loyaltyPrograms).where(eq(loyaltyPrograms.id, id))
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

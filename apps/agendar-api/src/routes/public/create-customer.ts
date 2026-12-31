@@ -18,6 +18,7 @@ export async function createCustomer(app: FastifyInstance) {
           params: z.object({ slug: z.string() }),
           body: customerSchema.omit({ id: true }),
           response: {
+            404: z.undefined(),
             200: z.object({
               id: z.string(),
             }),
@@ -34,7 +35,6 @@ export async function createCustomer(app: FastifyInstance) {
           where: () => eq(establishments.slug, slug),
         })
 
-        console.log(establishment)
         if (!establishment) return reply.status(404).send()
 
         const data = request.body
@@ -48,12 +48,20 @@ export async function createCustomer(app: FastifyInstance) {
         })
 
         if (existingCustomer) {
+          // Rota sem login: só completa o que falta no cadastro. Trocar um
+          // dado que já existe é com o salão, pelo painel.
+          const missing = {
+            birthDate: existingCustomer.birthDate ?? data.birthDate ?? null,
+            email: existingCustomer.email || data.email || null,
+            cpf: existingCustomer.cpf || data.cpf || null,
+            address: existingCustomer.address || data.address || null,
+            city: existingCustomer.city || data.city || null,
+            state: existingCustomer.state || data.state || null,
+            notes: existingCustomer.notes || data.notes || null,
+          }
           const [updatedCustomer] = await db
             .update(customers)
-            .set({
-              ...data,
-              establishmentId: establishment.id,
-            })
+            .set(missing)
             .where(eq(customers.id, existingCustomer.id))
             .returning({ id: customers.id })
 

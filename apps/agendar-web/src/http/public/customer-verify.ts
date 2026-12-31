@@ -9,6 +9,8 @@ export type CustomerVerified = {
   city: string | null
   address: string | null
   birthDate: string
+  /** "DD/MM" do nascimento já cadastrado; o ano não vem sem login. */
+  birthDayMonth?: string | null
   phoneNumber: string
   cpf: string | null
   notes: string | null

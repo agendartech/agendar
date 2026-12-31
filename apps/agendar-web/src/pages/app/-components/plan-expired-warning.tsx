@@ -10,11 +10,24 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useSubscription } from "@/hooks/use-subscription"
+import { inStoreApp } from "@/lib/store-app"
 import { formatPrice } from "@/lib/utils"
 
 export function PlanExpiredWarning() {
   const navigate = useNavigate()
   const { currentSubscription, isTrial } = useSubscription()
+
+  if (inStoreApp) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-2xl font-bold">Nenhum plano ativo</h1>
+        <p className="text-muted-foreground">
+          Sua conta não possui um plano ativo no momento. Entre em contato com o
+          suporte para mais informações.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/20 p-4">

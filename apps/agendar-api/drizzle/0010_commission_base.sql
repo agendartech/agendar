@@ -1,0 +1,1 @@
+ALTER TABLE "appointments" ADD COLUMN "commission_base" numeric(10, 2);

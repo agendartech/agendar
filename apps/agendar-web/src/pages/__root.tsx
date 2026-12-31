@@ -3,6 +3,7 @@ import {
   HeadContent,
   Outlet,
 } from "@tanstack/react-router"
+import React from "react"
 import type { RouterContext } from "@/lib/router-context"
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -27,6 +28,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootComponent() {
+  // O navegador usa o primeiro <title>: sem retirar o do index.html, o título
+  // de cada página (o nome da loja, por exemplo) nunca apareceria.
+  React.useLayoutEffect(() => {
+    for (const element of document.head.querySelectorAll("[data-static]")) {
+      element.remove()
+    }
+  }, [])
+
   return (
     <>
       <HeadContent />

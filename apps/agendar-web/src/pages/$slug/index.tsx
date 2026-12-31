@@ -1,36 +1,45 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import {
-  CheckCircle,
-  Clock,
+  Crown,
   Loader2,
-  MapPin,
-  Phone,
+  Package,
+  Scissors,
+  ShoppingBag,
   TriangleAlert,
   Users,
 } from "lucide-react"
 import React from "react"
-import { ThemeWrapper } from "@/components/theme-wrapper"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getPublicClubPlans } from "@/http/public/club"
 import { getPublicEstablishment } from "@/http/public/get-public-establishment"
 import { getPublicLoyalties } from "@/http/public/get-public-loyalties"
 import { getPublicPackages } from "@/http/public/get-public-packages"
 import { getPublicProfessionals } from "@/http/public/get-public-professionals"
 import { getPublicServices } from "@/http/public/get-public-services"
-import { maskPhone } from "@/lib/masks"
+import { getPublicProducts } from "@/http/public/products"
+import { useSavedCustomer } from "@/lib/customer-session"
+import { canonicalLink } from "@/lib/seo"
 import { cn } from "@/lib/utils"
+import { useClubIncluded, usePlanBalance } from "./-components/club-included"
+import { EstablishmentClubList } from "./-components/establishment-club-list"
 import { EstablishmentFooter } from "./-components/establishment-footer"
 import { EstablishmentHeader } from "./-components/establishment-header"
 import { EstablishmentHeroBanner } from "./-components/establishment-hero-banner"
-import { EstablishmentLoyaltyProgramsList } from "./-components/establishment-loyalty-programs-list"
 import { EstablishmentPackagesList } from "./-components/establishment-package-list"
+import { EstablishmentProductsList } from "./-components/establishment-products-list"
 import { EstablishmentProfessionalsList } from "./-components/establishment-professionals-list"
 import { EstablishmentServicesList } from "./-components/establishment-service-list"
 import { EstablishmentSidebar } from "./-components/establishment-sidebar"
+import { LocationCard } from "./-components/location-card"
+import { PaymentReturn } from "./-components/payment-return"
 
 export const Route = createFileRoute("/$slug/")({
   component: RouteComponent,
+  // Só ao entrar na página. Lembrar o cliente muda o endereço (?cliente=) bem
+  // na hora de ir para o Mercado Pago, e no iPhone recarregar a loja nesse
+  // momento falhava e mostrava a tela de erro.
+  shouldReload: ({ cause }) => cause === "enter",
   loader: async ({ params }) => {
     const slug = params.slug
 
@@ -40,12 +49,14 @@ export const Route = createFileRoute("/$slug/")({
       ...data,
     }
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     return {
       meta: [
         {
           name: "description",
-          content: loaderData?.about ?? "",
+          content:
+            loaderData?.about ||
+            `Agende seu horário online${loaderData ? ` em ${loaderData.name}` : ""}.`,
         },
         {
           title: loaderData?.name ?? "Agendar",
@@ -56,6 +67,8 @@ export const Route = createFileRoute("/$slug/")({
           rel: "icon",
           href: "/favicon.ico",
         },
+        // Sem o "?cliente=", que leva o celular do cliente.
+        canonicalLink(`/${params.slug}`),
       ],
     }
   },
@@ -65,7 +78,11 @@ function RouteComponent() {
   const establishment = Route.useLoaderData()
 
   const { slug } = Route.useParams()
-  const [activeTab, setActiveTab] = React.useState("services")
+  const [activeTab, setActiveTab] = React.useState(() => {
+    // Aviso de vencimento da assinatura abre direto nela.
+    const tab = new URL(window.location.href).searchParams.get("aba")
+    return tab === "club" || tab === "packages" ? tab : "services"
+  })
 
   const { data: services, isLoading: servicesIsLoading } = useQuery({
     queryKey: ["public", "services", slug],
@@ -82,12 +99,37 @@ function RouteComponent() {
     queryFn: () => getPublicPackages(slug),
   })
 
+  const { data: clubPlans } = useQuery({
+    queryKey: ["public", "club", slug],
+    queryFn: () => getPublicClubPlans(slug),
+  })
+
+  // Com o cliente lembrado no aparelho, vem também o saldo de pontos.
+  const savedCustomer = useSavedCustomer(slug)
   const { data: loyalties, isLoading: _loyaltiesIsLoading } = useQuery({
-    queryKey: ["public", "loyalties", slug],
-    queryFn: () => getPublicLoyalties(slug),
+    queryKey: ["public", "loyalties", slug, savedCustomer?.phone ?? ""],
+    queryFn: () => getPublicLoyalties(slug, savedCustomer?.phone),
+  })
+
+  const isIncludedInClub = useClubIncluded(slug, savedCustomer?.phone)
+  const planBalance = usePlanBalance(slug, savedCustomer?.phone)
+
+  const { data: products } = useQuery({
+    queryKey: ["public", "products", slug],
+    queryFn: () => getPublicProducts(slug),
   })
 
   const isLoading = professionalsIsLoading || servicesIsLoading
+
+  // "Fazer novo agendamento" volta com #servicos: rola até a lista de
+  // serviços para o cliente escolher o próximo.
+  React.useEffect(() => {
+    if (isLoading || window.location.hash !== "#servicos") return
+    setActiveTab("services")
+    document
+      .getElementById("tabs")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [isLoading])
 
   if (isLoading) {
     return (
@@ -117,7 +159,8 @@ function RouteComponent() {
   }
 
   return (
-    <ThemeWrapper theme={establishment.theme}>
+    <div>
+      <PaymentReturn slug={slug} onOpenTab={setActiveTab} />
       <div className="fade-in min-h-screen bg-background p-2 sm:px-4 lg:flex lg:flex-col lg:justify-center lg:px-4">
         <div className="max-w-7xl mx-auto w-full">
           <EstablishmentHeader establishment={establishment} slug={slug} />
@@ -127,50 +170,10 @@ function RouteComponent() {
 
               {/* Mobile: Contact cards at the top */}
               <div className="lg:hidden mt-4 space-y-4">
-                {/* Location Card */}
-                <Card className="p-4 bg-card border-border">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    <h4 className="font-semibold text-card-foreground">
-                      Localização
-                    </h4>
-                  </div>
-                  <p className="text-sm text-muted-foreground text-balance">
-                    {establishment.address}
-                  </p>
-                  {establishment.googleMapsLink && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="mt-2 w-full"
-                      asChild
-                    >
-                      <a
-                        href={establishment.googleMapsLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full"
-                      >
-                        Ver no Mapa
-                      </a>
-                    </Button>
-                  )}
-                </Card>
-
-                {/* Phone Card */}
-                {establishment.phone && (
-                  <Card className="p-4 bg-card border-border gap-2">
-                    <h4 className="font-semibold text-card-foreground">
-                      Contato
-                    </h4>
-                    <div className="flex items-center gap-3">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm text-card-foreground">
-                        {maskPhone(establishment.phone)}
-                      </span>
-                    </div>
-                  </Card>
-                )}
+                <LocationCard
+                  address={establishment.address}
+                  googleMapsLink={establishment.googleMapsLink}
+                />
               </div>
 
               {establishment.about && (
@@ -186,110 +189,71 @@ function RouteComponent() {
                 </Card>
               )}
 
-              <Card className="mt-4 gap-2 md:mr-6">
-                <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    <div className="flex flex-col items-center text-center">
-                      <CheckCircle className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.servicesPerformed ?? "—"}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Serviços Realizados
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center text-center">
-                      <Users className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.activeCustomers ?? "—"}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Clientes Ativos
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center text-center">
-                      <Clock className="h-6 w-6 mb-2 text-primary" />
-                      <span className="text-lg font-semibold">
-                        {establishment.experienceTime ?? "—"}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Tempo de Experiência
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
+              {/* Abas na mesma linha, sem rolagem: ícone em cima do nome no
+                  celular (como em Meus agendamentos), lado a lado no PC. */}
               <div
                 id="tabs"
-                className="flex gap-4 sm:gap-6 px-4 sm:px-6 py-4 bg-background border-b border-border overflow-x-auto"
+                className="flex bg-background border-b border-border px-2 sm:px-6"
               >
-                {services && services?.length > 0 && (
+                {(
+                  [
+                    services &&
+                      services.length > 0 && {
+                        key: "services",
+                        label: "Serviços",
+                        Icon: Scissors,
+                      },
+                    professionals &&
+                      professionals.length > 0 && {
+                        key: "professionals",
+                        label: "Profissionais",
+                        Icon: Users,
+                      },
+                    packages &&
+                      packages.length > 0 && {
+                        key: "packages",
+                        label: "Pacotes",
+                        Icon: Package,
+                      },
+                    clubPlans &&
+                      clubPlans.length > 0 && {
+                        key: "club",
+                        label: "Assinatura",
+                        Icon: Crown,
+                      },
+                    products &&
+                      products.length > 0 && {
+                        key: "products",
+                        label: "Produtos",
+                        Icon: ShoppingBag,
+                      },
+                  ].filter(Boolean) as {
+                    key: typeof activeTab
+                    label: string
+                    Icon: typeof Scissors
+                  }[]
+                ).map(({ key, label, Icon }) => (
                   <button
+                    key={key}
                     type="button"
-                    onClick={() => setActiveTab("services")}
+                    onClick={() => setActiveTab(key)}
                     className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "services",
-                      }
+                      "flex min-w-0 flex-auto cursor-pointer flex-col items-center gap-1 border-b-2 border-transparent px-0.5 pt-3 pb-2 text-[11px] font-medium leading-tight text-muted-foreground hover:text-foreground sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
+                      activeTab === key && "border-primary text-foreground"
                     )}
                   >
-                    Serviços
+                    <Icon className="size-4 shrink-0" />
+                    <span className="max-w-full truncate">{label}</span>
                   </button>
-                )}
-
-                {professionals && professionals?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("professionals")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "professionals",
-                      }
-                    )}
-                  >
-                    Profissionais
-                  </button>
-                )}
-
-                {packages && packages?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("packages")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "packages",
-                      }
-                    )}
-                  >
-                    Pacotes
-                  </button>
-                )}
-
-                {loyalties && loyalties?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("loyalties")}
-                    className={cn(
-                      "text-sm font-medium pb-2 whitespace-nowrap text-muted-foreground hover:text-foreground border-0 cursor-pointer",
-                      {
-                        "text-foreground border-b-2 border-primary":
-                          activeTab === "loyalties",
-                      }
-                    )}
-                  >
-                    Fidelidade
-                  </button>
-                )}
+                ))}
               </div>
               {activeTab === "services" && (
-                <EstablishmentServicesList services={services ?? []} />
+                <EstablishmentServicesList
+                  services={services ?? []}
+                  loyalties={loyalties ?? []}
+                  isIncludedInClub={isIncludedInClub}
+                  planBalance={planBalance}
+                />
               )}
               {activeTab === "professionals" && (
                 <EstablishmentProfessionalsList
@@ -297,11 +261,21 @@ function RouteComponent() {
                 />
               )}
               {activeTab === "packages" && (
-                <EstablishmentPackagesList packages={packages ?? []} />
+                <EstablishmentPackagesList
+                  packages={packages ?? []}
+                  payment={establishment.payment}
+                />
               )}
 
-              {activeTab === "loyalties" && (
-                <EstablishmentLoyaltyProgramsList programs={loyalties ?? []} />
+              {activeTab === "club" && (
+                <EstablishmentClubList
+                  plans={clubPlans ?? []}
+                  payment={establishment.payment}
+                />
+              )}
+
+              {activeTab === "products" && (
+                <EstablishmentProductsList products={products ?? []} />
               )}
             </div>
             <EstablishmentSidebar establishment={establishment} />
@@ -309,6 +283,6 @@ function RouteComponent() {
         </div>
         <EstablishmentFooter />
       </div>
-    </ThemeWrapper>
+    </div>
   )
 }

@@ -4,10 +4,8 @@ import { set } from "date-fns"
 import { ArrowLeft, Check, Loader2, User } from "lucide-react"
 import React from "react"
 import { toast } from "sonner"
-
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-
 import {
   type CreateAppointmentRequest,
   createAppointment,
@@ -16,10 +14,22 @@ import { createPublicCustomer } from "@/http/public/create-public-customer"
 import type { PublicEstablishment } from "@/http/public/get-public-establishment"
 import { getPublicServiceById } from "@/http/public/get-public-service-by-id"
 import { getPublicServiceProfessionals } from "@/http/public/get-public-service-professionals"
-import { formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
+import {
+  forgetCustomer,
+  saveCustomer,
+  useRememberedCustomer,
+} from "@/lib/customer-session"
+import { cn, formatDate, formatPriceFromCents, onlyNumbers } from "@/lib/utils"
 import type { CreateCustomerRequest } from "@/lib/validations/customer"
+import { askPushPermissionOnConfirm } from "@/lib/web-push"
+import {
+  ClubIncludedBadge,
+  useClubIncluded,
+} from "../../-components/club-included"
+import { BookingPrice } from "../../-components/service-loyalty"
 import { CalendarBooking } from "./calendar-booking"
 import { CreateCustomerForm } from "./customer-form"
+import { CustomerPushOptIn } from "./customer-push-opt-in"
 
 type Step = "professional" | "calendar" | "customer" | "summary" | "success"
 
@@ -27,6 +37,11 @@ interface SchedulingProps {
   slug: string
   serviceId: string
   establishment: PublicEstablishment
+  /**
+   * "Incluir na agenda" do painel: a equipe marca para o cliente. Não usa nem
+   * salva o cliente lembrado neste aparelho e não ativa os avisos dele aqui.
+   */
+  staff?: { onDone: (day?: Date) => void; onAnother: () => void }
 }
 
 const steps = [
@@ -41,6 +56,7 @@ export function SchedulingFromService({
   slug,
   serviceId,
   establishment,
+  staff,
 }: SchedulingProps) {
   const [loading, setLoading] = React.useState(false)
   const queryClient = useQueryClient()
@@ -51,10 +67,38 @@ export function SchedulingFromService({
   >(null)
   const [selectedDate, setSelectedDate] = React.useState<Date>()
   const [selectedTime, setSelectedTime] = React.useState<string | null>(null)
+  const [createdAppointmentId, setCreatedAppointmentId] = React.useState<
+    string | undefined
+  >()
   const [customerData, setCustomerData] =
     React.useState<CreateCustomerRequest | null>(null)
 
   const customerFormRef = React.useRef<any>(null)
+
+  // Login automático: cliente lembrado neste aparelho pula "Seus dados".
+  // No painel o slug vazio desliga: o lembrado pode ser outra pessoa.
+  const remembered = useRememberedCustomer(staff ? "" : slug)
+  const isIncludedInClub = useClubIncluded(
+    slug,
+    customerData?.phoneNumber ?? remembered.customer?.data.phoneNumber
+  )
+
+  function chooseTime(time: string | null) {
+    setSelectedTime(time)
+    if (!time) return
+    if (remembered.customer) {
+      setCustomerData(remembered.customer.data)
+      setStep("summary")
+      return
+    }
+    setStep("customer")
+  }
+
+  function notMe() {
+    if (!staff) forgetCustomer(slug)
+    setCustomerData(null)
+    setStep("customer")
+  }
 
   const { data: service, isLoading: serviceLoading } = useQuery({
     queryKey: ["service", slug, serviceId],
@@ -93,6 +137,8 @@ export function SchedulingFromService({
       return
     }
 
+    // Pede os avisos dentro do toque; a confirmação chega sozinha.
+    if (!staff) askPushPermissionOnConfirm()
     setLoading(true)
 
     try {
@@ -121,7 +167,14 @@ export function SchedulingFromService({
         establishmentId: establishment.id,
       }
 
-      await createAppointmentMutate(payload)
+      const createdId = await createAppointmentMutate(payload)
+      setCreatedAppointmentId(createdId ?? undefined)
+      if (!staff) {
+        saveCustomer(slug, {
+          phone: customerData.phoneNumber ?? "",
+          name: customerData.name,
+        })
+      }
       setStep("success")
     } catch {
       toast.error("Falha ao criar o agendamento")
@@ -144,10 +197,17 @@ export function SchedulingFromService({
   const currentIndex = steps.findIndex(s => s.key === step)
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-muted/30 p-4">
-      <Card className="w-full max-w-md shadow-lg">
+    <div
+      className={cn(
+        "flex justify-center p-4",
+        !staff && "min-h-screen items-center bg-muted/30"
+      )}
+    >
+      <Card
+        className={cn("w-full max-w-md shadow-lg", staff && "lg:max-w-none")}
+      >
         <CardHeader className="flex flex-col items-center gap-4 pb-4">
-          {establishment.logoUrl ? (
+          {staff ? null : establishment.logoUrl ? (
             <img
               src={establishment.logoUrl}
               alt={establishment.name}
@@ -158,9 +218,11 @@ export function SchedulingFromService({
               <User className="w-8 h-8 text-primary" />
             </div>
           )}
-          <h2 className="text-lg font-semibold text-center">
-            {establishment.name}
-          </h2>
+          {!staff && (
+            <h2 className="text-lg font-semibold text-center">
+              {establishment.name}
+            </h2>
+          )}
 
           <div className="flex items-start justify-between w-full max-w-sm px-2">
             {steps.map((s, index) => {
@@ -172,11 +234,7 @@ export function SchedulingFromService({
                   <div
                     className={`
                       flex items-center justify-center w-9 h-9 shrink-0 rounded-full border-2 transition-all
-                      ${
-                        isActive
-                          ? "border-primary bg-primary text-white"
-                          : ""
-                      }
+                      ${isActive ? "border-primary bg-primary text-white" : ""}
                       ${
                         isCompleted
                           ? "border-primary bg-primary/20 text-primary"
@@ -197,7 +255,7 @@ export function SchedulingFromService({
                       isActive ? "text-primary" : "text-transparent"
                     }`}
                   >
-                    {s.label}
+                    {staff && s.key === "customer" ? "Cliente" : s.label}
                   </span>
                 </div>
               )
@@ -209,9 +267,18 @@ export function SchedulingFromService({
           {service && (
             <div className="text-center space-y-1">
               <h3 className="font-medium text-base">{service.name}</h3>
-              <span className="font-semibold text-primary">
-                {formatPriceFromCents(service.price)}
-              </span>
+              {isIncludedInClub(service.id) ? (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-sm text-muted-foreground line-through">
+                    {formatPriceFromCents(service.price)}
+                  </span>
+                  <ClubIncludedBadge kind={isIncludedInClub(service.id)} />
+                </div>
+              ) : (
+                <span className="font-semibold text-primary">
+                  {formatPriceFromCents(service.price)}
+                </span>
+              )}
             </div>
           )}
 
@@ -220,7 +287,12 @@ export function SchedulingFromService({
               <h3 className="font-medium text-center">
                 Escolha o profissional
               </h3>
-              <div className="space-y-3">
+              <div
+                className={cn(
+                  "space-y-3",
+                  staff && "lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0"
+                )}
+              >
                 {professionals?.map(p => (
                   <div
                     key={p.id}
@@ -229,7 +301,15 @@ export function SchedulingFromService({
                         ? "border-primary bg-primary/5"
                         : "hover:border-primary/50"
                     }`}
-                    onClick={() => setSelectedProfessionalId(p.id)}
+                    onClick={() => {
+                      // Outra agenda: volta a abrir no primeiro dia livre.
+                      if (p.id !== selectedProfessionalId) {
+                        setSelectedDate(undefined)
+                        setSelectedTime(null)
+                      }
+                      setSelectedProfessionalId(p.id)
+                      setStep("calendar")
+                    }}
                   >
                     {p.avatarUrl ? (
                       <img
@@ -262,7 +342,8 @@ export function SchedulingFromService({
               selectedDate={selectedDate}
               setSelectedDate={setSelectedDate}
               selectedTime={selectedTime}
-              setSelectedTime={setSelectedTime}
+              setSelectedTime={chooseTime}
+              wide={!!staff}
             />
           )}
 
@@ -273,8 +354,11 @@ export function SchedulingFromService({
                 setStep("summary")
               }}
               formRef={customerFormRef}
+              defaultValues={customerData ?? remembered.customer?.data}
               establishmentSlug={establishment.slug}
+              signupMode={establishment.customerSignupMode}
               serviceId={serviceId}
+              staff={!!staff}
             />
           )}
 
@@ -304,6 +388,20 @@ export function SchedulingFromService({
                   <span className="font-medium">Telefone:</span>{" "}
                   {customerData?.phoneNumber}
                 </p>
+                <BookingPrice
+                  slug={slug}
+                  serviceId={serviceId}
+                  price={service?.price}
+                  phone={customerData?.phoneNumber}
+                  staff={!!staff}
+                />
+                <button
+                  type="button"
+                  onClick={notMe}
+                  className="cursor-pointer text-xs text-primary underline-offset-2 hover:underline"
+                >
+                  {staff ? "Trocar cliente" : "Não é você? Trocar cliente"}
+                </button>
               </div>
             </div>
           )}
@@ -315,8 +413,17 @@ export function SchedulingFromService({
               </div>
               <h3 className="font-medium text-lg">Agendamento confirmado!</h3>
               <p className="text-sm text-muted-foreground">
-                Você receberá uma confirmação por WhatsApp.
+                {staff
+                  ? `O horário de ${customerData?.name} já está na agenda.`
+                  : "Você receberá uma confirmação por WhatsApp."}
               </p>
+              {!staff && (
+                <CustomerPushOptIn
+                  slug={slug}
+                  phone={customerData?.phoneNumber}
+                  appointmentId={createdAppointmentId}
+                />
+              )}
               <div className="text-sm space-y-1">
                 <p>{service?.name}</p>
                 <p>{selectedProfessional?.name}</p>
@@ -382,7 +489,7 @@ export function SchedulingFromService({
                   onClick={handleConfirmBooking}
                   disabled={isPending || loading}
                 >
-                  {(isPending || loading) ? (
+                  {isPending || loading ? (
                     <Loader2 className="animate-spin w-4 h-4" />
                   ) : (
                     "Confirmar"
@@ -391,11 +498,23 @@ export function SchedulingFromService({
               </>
             )}
 
-            {step === "success" && (
+            {step === "success" && staff && (
+              <div className="grid w-full gap-2">
+                <Button onClick={() => staff.onDone(selectedDate)}>
+                  Ver na agenda
+                </Button>
+                <Button variant="outline" onClick={staff.onAnother}>
+                  Incluir outro
+                </Button>
+              </div>
+            )}
+
+            {step === "success" && !staff && (
               <Button
                 className="w-full"
                 onClick={() => {
-                  navigate({ to: "/$slug", params: { slug } })
+                  // Abre o link já na lista de serviços para escolher o próximo.
+                  navigate({ to: "/$slug", params: { slug }, hash: "servicos" })
                 }}
               >
                 Fazer novo agendamento

@@ -20,6 +20,7 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
           response: {
+            404: z.undefined(),
             200: z.object({
               id: z.string(),
               name: z.string(),
@@ -35,6 +36,10 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
               googleMapsLink: z.string().nullable(),
               address: z.string().nullable(),
               active: z.boolean(),
+              customerSignupMode: z.enum(["simple", "full"]),
+              packagesEnabled: z.boolean(),
+              productsEnabled: z.boolean(),
+              clubEnabled: z.boolean(),
             }),
           },
         },
@@ -58,6 +63,10 @@ export async function getEstablishmentInfo(app: FastifyInstance) {
             googleMapsLink: true,
             address: true,
             active: true,
+            customerSignupMode: true,
+            packagesEnabled: true,
+            productsEnabled: true,
+            clubEnabled: true,
           },
         })
 

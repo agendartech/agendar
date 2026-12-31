@@ -1,4 +1,3 @@
-import { handleApiError } from "@/utils"
 import { api } from "../api-client"
 
 export type Partner = {
@@ -21,20 +20,9 @@ interface GetPartnerResponse {
   partner: Partner
 }
 
+/** Lança o erro do axios: quem chama separa acesso vencido de falta de rede. */
 export async function getPartner() {
-  try {
-    const response = await api.get<GetPartnerResponse>("/partner")
+  const response = await api.get<GetPartnerResponse>("/partner")
 
-    return {
-      data: response.data,
-      error: null,
-    }
-  } catch (err) {
-    const { error } = handleApiError(err)
-
-    return {
-      data: null,
-      error,
-    }
-  }
+  return response.data
 }

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import type z from "zod"
 import { EmployeeColorPicker } from "@/components/employee-color-picker"
+import { EmployeeSalaryField } from "@/components/employee-salary-field"
 import LogoUploader from "@/components/logo-uploader"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,8 +24,11 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useUpdateEmployee } from "@/hooks/use-employees"
 import { deleteEmployee } from "@/http/employees/delete-employee"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { maskPhone } from "@/lib/masks"
+import { queryKeys } from "@/lib/query-keys"
 import { uploadImage } from "@/lib/upload-image"
+import { convertCentsToUnmasked, convertUnmaskedToCents } from "@/lib/utils"
 import {
   type Employee,
   updateEmployeeSchema,
@@ -50,6 +54,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
       address: employee.address,
       biography: employee.biography,
       color: employee.color,
+      salary: employee.salary ? convertCentsToUnmasked(employee.salary) : "",
     },
   })
 
@@ -78,6 +83,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
         ...rest,
         ...(password ? { password } : {}),
         avatarUrl: image,
+        salary: convertUnmaskedToCents(values.salary ?? ""),
         id: employee.id,
       })
 
@@ -91,7 +97,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}
@@ -100,10 +106,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Nome</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -117,10 +120,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -153,13 +153,23 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
               <FormLabel>Telefone</FormLabel>
               <FormControl>
                 <Input
-                 
                   {...field}
                   onChange={e => field.onChange(maskPhone(e.target.value))}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="salary"
+          render={({ field }) => (
+            <EmployeeSalaryField
+              value={field.value ?? ""}
+              onChange={field.onChange}
+            />
           )}
         />
 
@@ -204,10 +214,7 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             <FormItem>
               <FormLabel>Biografia</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -246,12 +253,15 @@ export function UpdateEmployeeForm({ employee }: { employee: Employee }) {
             onClick={async () => {
               if (
                 confirm(
-                  "Tem certeza que deseja excluir este funcionário? Todos os dados relacionados serão excluídos."
+                  "Tem certeza que deseja excluir este funcionário? Os atendimentos já feitos continuam nos relatórios e os agendamentos em aberto serão cancelados."
                 )
               ) {
                 await deleteServiceMutate(employee.id)
 
                 queryClient.invalidateQueries({ queryKey: ["employees"] })
+                queryClient.invalidateQueries({
+                  queryKey: queryKeys.expenses,
+                })
 
                 toast.success("Profissional excluído com sucesso!")
 

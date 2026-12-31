@@ -7,6 +7,8 @@ export type PublicPackage = {
   price: string
   image: string | null
   totalServices: number
+  /** Serviços do pacote com a quantidade de cada um. */
+  items?: { serviceName: string; quantity: number }[]
 }
 
 export async function getPublicPackages(slug: string) {

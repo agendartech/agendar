@@ -7,6 +7,12 @@ import { customerServicePackages, customers, establishments } from "@/db/schema"
 import { customerSchema } from "@/utils/schemas/customers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
+/** Nascimento é gravado à meia-noite UTC: lê em UTC para não voltar um dia. */
+function formatDayMonth(date: Date) {
+  const [, month, day] = date.toISOString().slice(0, 10).split("-")
+  return `${day}/${month}`
+}
+
 export async function verifyCustomerByPhone(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().get(
     "/customers/verify",
@@ -22,6 +28,7 @@ export async function verifyCustomerByPhone(app: FastifyInstance) {
         response: {
           200: customerSchema.extend({
             hasPackageAvailable: z.boolean(),
+            birthDayMonth: z.string().nullable(),
           }),
           404: z.null(),
         },
@@ -45,13 +52,7 @@ export async function verifyCustomerByPhone(app: FastifyInstance) {
           id: true,
           name: true,
           phoneNumber: true,
-          address: true,
           birthDate: true,
-          city: true,
-          cpf: true,
-          email: true,
-          notes: true,
-          state: true,
         },
       })
 
@@ -86,6 +87,20 @@ export async function verifyCustomerByPhone(app: FastifyInstance) {
 
       return reply.status(200).send({
         ...customer,
+        // Rota sem login: qualquer um com o celular chega aqui. Os dados
+        // pessoais ficam só no painel do salão.
+        birthDate: null,
+        // Só "DD/MM", para o link mostrar o nascimento já preenchido. O ano não
+        // sai daqui.
+        birthDayMonth: customer.birthDate
+          ? formatDayMonth(customer.birthDate)
+          : null,
+        email: null,
+        cpf: null,
+        address: null,
+        city: null,
+        state: null,
+        notes: null,
         hasPackageAvailable,
       })
     }

@@ -8,8 +8,12 @@ import { employees, partners } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { requireActiveSubscription } from "@/middlewares/require-active-subscription"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { EMPLOYEE_AREAS, sanitizeAreas } from "@/utils/employee-permissions"
+import { syncEmployeeSalary } from "@/utils/payroll"
+import { centsToReais } from "@/utils/price"
 import { employeeSchema } from "@/utils/schemas/employees"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { optionalMoneySchema } from "@/utils/schemas/money"
 
 export async function createEmployee(app: FastifyInstance) {
   await app.register(async app => {
@@ -24,59 +28,62 @@ export async function createEmployee(app: FastifyInstance) {
           summary: "Create employee",
           security: [{ bearerAuth: [] }],
           headers: establishmentHeaderSchema,
-          body: employeeSchema
-            .omit({ id: true })
-            .extend({
-              email: z.string().email(),
-              password: z.string().min(8).max(100),
-            }),
+          body: employeeSchema.omit({ id: true }).extend({
+            email: z.string().email(),
+            password: z.string().min(8).max(100),
+            permissions: z.array(z.enum(EMPLOYEE_AREAS)).default([]),
+            salary: optionalMoneySchema,
+          }),
           response: {
-            204: z.null(),
+            201: z.object({ employeeId: z.string() }),
           },
         },
       },
       async (request, reply) => {
-        const { establishmentId } =
-          await request.getCurrentEstablishmentId()
+        const { establishmentId } = await request.getCurrentEstablishmentId()
 
-        const { password, ...data } = request.body
+        const { password, salary, ...data } = request.body
         const normalizedEmail = data.email.toLowerCase()
 
-        const existingPartner =
-          await db.query.partners.findFirst({
-            where: eq(partners.email, normalizedEmail),
-          })
+        const existingPartner = await db.query.partners.findFirst({
+          where: eq(partners.email, normalizedEmail),
+        })
 
         if (existingPartner) {
-          throw new BadRequestError(
-            "Este email já está em uso"
-          )
+          throw new BadRequestError("Este email já está em uso")
         }
 
-        const existingEmployee =
-          await db.query.employees.findFirst({
-            where: and(
-              eq(employees.email, normalizedEmail),
-              isNotNull(employees.password)
-            ),
-          })
+        const existingEmployee = await db.query.employees.findFirst({
+          where: and(
+            eq(employees.email, normalizedEmail),
+            isNotNull(employees.password)
+          ),
+        })
 
         if (existingEmployee) {
-          throw new BadRequestError(
-            "Este email já está em uso"
-          )
+          throw new BadRequestError("Este email já está em uso")
         }
 
         const hashedPassword = await bcrypt.hash(password, 10)
 
-        await db.insert(employees).values({
-          ...data,
-          email: normalizedEmail,
-          password: hashedPassword,
-          establishmentId,
+        const employee = await db.transaction(async tx => {
+          const [created] = await tx
+            .insert(employees)
+            .values({
+              ...data,
+              email: normalizedEmail,
+              password: hashedPassword,
+              permissions: sanitizeAreas(data.permissions),
+              salary:
+                Number(salary) > 0 ? centsToReais(salary as string) : null,
+              establishmentId,
+            })
+            .returning({ id: employees.id })
+          await syncEmployeeSalary(tx, created.id)
+          return created
         })
 
-        return reply.status(204).send()
+        return reply.status(201).send({ employeeId: employee.id })
       }
     )
   })

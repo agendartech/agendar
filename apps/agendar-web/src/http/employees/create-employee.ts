@@ -9,5 +9,7 @@ export async function createEmployee(inputs: CreateEmployeeRequest) {
     phone: inputs.phone ? onlyNumbers(inputs.phone) : undefined,
   }
 
-  await api.post("/employees", payload)
+  const { data } = await api.post<{ employeeId: string }>("/employees", payload)
+
+  return data
 }

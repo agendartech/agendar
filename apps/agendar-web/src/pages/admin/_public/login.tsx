@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import type z from "zod"
@@ -80,6 +80,14 @@ function AdminLogin() {
                   </FormItem>
                 )}
               />
+              <div className="text-right text-sm">
+                <Link
+                  to="/admin/forgot-password"
+                  className="underline underline-offset-4"
+                >
+                  Esqueceu a senha?
+                </Link>
+              </div>
               <Button type="submit" className="w-full" disabled={isPending}>
                 {isPending ? (
                   <Loader2 className="size-4 animate-spin" />

@@ -24,6 +24,27 @@ export const establishments = pgTable("establishments", {
   googleMapsLink: text("google_maps_link"),
   address: text("address"),
   active: boolean("active").default(true).notNull(),
+  // Clube de assinatura para clientes: só aparece no link público e na
+  // comanda quando o dono ativa.
+  clubEnabled: boolean("club_enabled").default(false).notNull(),
+  // Pacotes de serviços: desligado, somem do painel e do link (os pacotes e
+  // o saldo de quem já comprou continuam guardados).
+  packagesEnabled: boolean("packages_enabled").default(false).notNull(),
+  // Venda de produtos: desligada, eles somem do painel, da comanda e do link
+  // (cadastro, estoque e itens já lançados continuam guardados).
+  productsEnabled: boolean("products_enabled").default(false).notNull(),
+  // Como o cliente paga pacotes e assinaturas pelo link. Online só com a conta
+  // do Mercado Pago conectada (payment_accounts).
+  onlinePaymentEnabled: boolean("online_payment_enabled")
+    .default(false)
+    .notNull(),
+  storePaymentEnabled: boolean("store_payment_enabled").default(true).notNull(),
+  // Cadastro de clientes: "simple" (nome, telefone e nascimento) ou "full".
+  customerSignupMode: text("customer_signup_mode", {
+    enum: ["simple", "full"],
+  })
+    .default("simple")
+    .notNull(),
 
   ...lifecycleDates,
 })

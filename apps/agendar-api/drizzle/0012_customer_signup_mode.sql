@@ -1,0 +1,1 @@
+ALTER TABLE "establishments" ADD COLUMN "customer_signup_mode" text DEFAULT 'simple' NOT NULL;

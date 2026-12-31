@@ -5,6 +5,7 @@ import z from "zod"
 import { db } from "@/db"
 import { appointments } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { currentMonth } from "@/utils/months"
 
 export async function getMonthlyServices(app: FastifyInstance) {
   app
@@ -35,12 +36,10 @@ export async function getMonthlyServices(app: FastifyInstance) {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const { serviceId } = request.query
 
-        const currentYear = new Date().getFullYear()
-        const startDate = new Date(currentYear, 0, 1) // 1º de janeiro do ano atual
-        const endDate = new Date(currentYear, 11, 31) // 31 de dezembro do ano atual
-
-        const startDateStr = startDate.toISOString().split("T")[0]
-        const endDateStr = endDate.toISOString().split("T")[0]
+        // Ano no fuso do salão: em UTC, 31/12 às 21h já seria o ano seguinte.
+        const currentYear = Number(currentMonth().slice(0, 4))
+        const startDateStr = `${currentYear}-01-01`
+        const endDateStr = `${currentYear}-12-31`
 
         const conditions = [
           eq(appointments.establishmentId, establishmentId),
@@ -91,22 +90,13 @@ export async function getMonthlyServices(app: FastifyInstance) {
           "December",
         ]
 
-        const items = []
-        const currentDate = new Date(startDate)
-
-        for (let i = 0; i < 12; i++) {
-          const year = currentDate.getFullYear()
-          const month = currentDate.getMonth() + 1
-          const key = `${year}-${month.toString().padStart(2, "0")}`
-          const monthName = monthNames[month - 1]
-
-          items.push({
-            month: monthName,
-            value: dataMap.get(key) || 0,
-          })
-
-          currentDate.setMonth(currentDate.getMonth() + 1)
-        }
+        const items = monthNames.map((month, index) => ({
+          month,
+          value:
+            dataMap.get(
+              `${currentYear}-${String(index + 1).padStart(2, "0")}`
+            ) || 0,
+        }))
 
         return reply.send({ items })
       }

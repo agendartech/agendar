@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { toast } from "sonner"
-import { requirePartner } from "@/lib/route-guards"
+import { requireArea } from "@/lib/route-guards"
 import { Edit, Trash2 } from "lucide-react"
 import React from "react"
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,7 @@ import { CreateCategoryForm } from "./-components/create-category-form"
 import { UpdateCategoryForm } from "./-components/update-category-form"
 
 export const Route = createFileRoute("/app/categories/")({
-  beforeLoad: requirePartner,
+  beforeLoad: requireArea("servicos"),
   component: Categories,
 })
 

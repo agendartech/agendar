@@ -15,6 +15,7 @@ import {
   services,
 } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
+import { canSeeCustomerPhone } from "@/utils/employee-permissions"
 
 const appointmentStatusSchema = z.enum(appointmentStatusValues)
 
@@ -30,12 +31,13 @@ export async function listAppointments(app: FastifyInstance) {
           summary: "Listar agendamentos com filtros e paginação",
           querystring: z.object({
             page: z.coerce.number().min(1).default(1),
-            perPage: z.coerce.number().min(1).max(100).default(10),
+            perPage: z.coerce.number().min(1).max(500).default(10),
             startDate: z.string().optional(),
             endDate: z.string().optional(),
             status: appointmentStatusSchema.optional(),
             employeeId: z.string().uuid().optional(),
             serviceId: z.string().uuid().optional(),
+            customerId: z.string().uuid().optional(),
           }),
           response: {
             200: z.object({
@@ -45,6 +47,15 @@ export async function listAppointments(app: FastifyInstance) {
                   startTime: z.string(),
                   endTime: z.string(),
                   status: z.string(),
+                  serviceDoneAt: z.string().nullable(),
+                  // Só o dono recebe quem cancelou e o motivo.
+                  cancellation: z
+                    .object({
+                      at: z.string(),
+                      by: z.string(),
+                      reason: z.string().nullable(),
+                    })
+                    .nullable(),
                   service: z.object({
                     id: z.string(),
                     name: z.string(),
@@ -79,28 +90,39 @@ export async function listAppointments(app: FastifyInstance) {
         },
       },
       async (request, reply) => {
-        const { establishmentId, employeeId: currentEmployeeId } =
-          await request.getCurrentEstablishmentId()
-        const { page, perPage, startDate, endDate, status, serviceId } =
-          request.query
+        const {
+          establishmentId,
+          employeeId: currentEmployeeId,
+          actorEmployeeId,
+          employeePermissions,
+        } = await request.getCurrentEstablishmentId()
+        const {
+          page,
+          perPage,
+          startDate,
+          endDate,
+          status,
+          serviceId,
+          customerId,
+        } = request.query
         const employeeId = currentEmployeeId ?? request.query.employeeId
+
+        const showPhone = canSeeCustomerPhone(employeePermissions)
 
         const offset = (page - 1) * perPage
 
+        // Pelo dia do salão: das 21h em diante o `start_time` já é o dia
+        // seguinte em UTC.
         const filters = [
           eq(appointments.establishmentId, establishmentId),
-          startDate && gte(appointments.startTime, new Date(startDate)),
+          startDate && gte(appointments.date, startDate.slice(0, 10)),
           (endDate || startDate) &&
-            lte(
-              appointments.startTime,
-              new Date(`${endDate || startDate}T23:59:59`)
-            ),
+            lte(appointments.date, (endDate || startDate || "").slice(0, 10)),
           status && eq(appointments.status, status),
           employeeId && eq(appointments.employeeId, employeeId),
           serviceId && eq(appointments.serviceId, serviceId),
+          customerId && eq(appointments.customerId, customerId),
         ].filter(Boolean) as Parameters<typeof and>[0][]
-
-        console.log({ startDate, endDate })
 
         const [data, [{ count }]] = await Promise.all([
           db
@@ -109,6 +131,10 @@ export async function listAppointments(app: FastifyInstance) {
               startTime: appointments.startTime,
               endTime: appointments.endTime,
               status: appointments.status,
+              serviceDoneAt: appointments.serviceDoneAt,
+              canceledAt: appointments.canceledAt,
+              canceledBy: appointments.canceledBy,
+              cancelReason: appointments.cancelReason,
               service: {
                 id: services.id,
                 name: services.name,
@@ -122,7 +148,8 @@ export async function listAppointments(app: FastifyInstance) {
               customer: {
                 id: customers.id,
                 name: customers.name,
-                phoneNumber: customers.phoneNumber,
+                // Excluído não tem celular (utils/archive.ts).
+                phoneNumber: sql<string>`CASE WHEN ${customers.deletedAt} IS NULL AND ${showPhone}::boolean THEN ${customers.phoneNumber} ELSE '' END`,
               },
               customerServicePackageId: appointments.customerServicePackageId,
               package: {
@@ -171,6 +198,15 @@ export async function listAppointments(app: FastifyInstance) {
             startTime: app.startTime.toISOString(),
             endTime: app.endTime.toISOString(),
             status: app.status,
+            serviceDoneAt: app.serviceDoneAt?.toISOString() ?? null,
+            cancellation:
+              !actorEmployeeId && app.canceledAt && app.canceledBy
+                ? {
+                    at: app.canceledAt.toISOString(),
+                    by: app.canceledBy,
+                    reason: app.cancelReason,
+                  }
+                : null,
             service: app.service,
             professional: app.professional,
             customer: app.customer,

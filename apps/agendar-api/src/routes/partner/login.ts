@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { employees, partners } from "@/db/schema"
+import { startLoginAttempt } from "@/utils/login-attempts"
 import { UnauthorizedError } from "../_erros/unauthorized-error"
 
 export async function login(app: FastifyInstance) {
@@ -30,6 +31,8 @@ export async function login(app: FastifyInstance) {
       const { email, password } = request.body
       const normalizedEmail = email.toLowerCase()
 
+      const attempt = startLoginAttempt(request, "login", normalizedEmail)
+
       const existingPartner = await db.query.partners.findFirst({
         where: eq(partners.email, normalizedEmail),
       })
@@ -44,6 +47,7 @@ export async function login(app: FastifyInstance) {
           throw new UnauthorizedError("Credenciais inválidas")
         }
 
+        attempt.succeed()
         const token = await reply.jwtSign(
           { sub: existingPartner.id, role: "partner" },
           { sign: { expiresIn: "7d" } }
@@ -72,6 +76,7 @@ export async function login(app: FastifyInstance) {
         throw new UnauthorizedError("Credenciais inválidas")
       }
 
+      attempt.succeed()
       const token = await reply.jwtSign(
         {
           sub: existingEmployee.id,
@@ -81,9 +86,7 @@ export async function login(app: FastifyInstance) {
         { sign: { expiresIn: "7d" } }
       )
 
-      return reply
-        .status(201)
-        .send({ token, role: "employee" })
+      return reply.status(201).send({ token, role: "employee" })
     }
   )
 }

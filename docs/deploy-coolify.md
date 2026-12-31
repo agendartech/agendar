@@ -78,6 +78,10 @@ Valores ficam só no Coolify. Esta tabela documenta a origem de cada uma.
 | `FIREBASE_SERVICE_ACCOUNT_KEY_ENCODED_JSON` | service account em base64 |
 | `RESEND_API_KEY` | Resend, escopo `sending_access` |
 | `RESEND_EMAIL` | `noreply@agendar.tec.br` |
+| `MERCADO_PAGO_CLIENT_ID`, `MERCADO_PAGO_CLIENT_SECRET` | aplicação do Agendar em mercadopago.com.br/developers (ver [`deploy-render.md`](deploy-render.md#mercado-pago)) |
+
+Trocar o `JWT_SECRET` desconecta as contas do Mercado Pago das lojas: ele
+também cifra o acesso a elas.
 
 `FIREBASE_STORAGE_BUCKET` e `SUPPORT_EMAIL` são opcionais e não estão setadas.
 
@@ -213,4 +217,4 @@ que `VITE_*` exige rebuild.
 - **Planos não populados**: `/plans` retorna `[]` nos dois ambientes.
 - **Firebase compartilhado**: um agendamento criado em dev dispara push real nos
   aparelhos de produção, porque os tokens FCM vivem no mesmo projeto.
-- **Swagger público**: `/docs` está aberto na internet em ambos os ambientes.
+- **Swagger**: `/docs` só existe com `NODE_ENV` diferente de `production`.

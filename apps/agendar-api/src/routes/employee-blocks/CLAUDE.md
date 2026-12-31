@@ -17,6 +17,9 @@ Indisponibilidades específicas com data/hora exata:
 
 Exemplo: "Consulta médica dia 15/01 das 14:00 às 16:00"
 
+A tela já sugere a abertura e o fechamento da loja no dia escolhido; por isso
+"bloquear_horarios" libera também `GET /establishments/availability`.
+
 ### Bloqueios Recorrentes (`employeeRecurringBlocks`)
 Indisponibilidades semanais que se repetem:
 ```typescript
@@ -34,11 +37,13 @@ Exemplo: "Toda segunda-feira das 12:00 às 13:00 (almoço)"
 ## Validações
 
 ### Horário:
-- `startTime < endTime` (início deve ser antes do fim)
+- `startTime < endTime` no dia do salão (início antes do fim). As horas vêm em
+  UTC, então um bloqueio das 19h às 21h chega como 22:00 a 00:00
 - Weekday entre 0-6
 
 ### Ownership:
 - Funcionário deve pertencer ao estabelecimento do token
+- Profissional logado (permissão "bloquear_horarios") só vê e muda os próprios
 
 ## Impacto no Agendamento
 
@@ -57,7 +62,7 @@ const conflictingBlock = await db
   )
 
 // 2. Checa bloqueios recorrentes
-const weekday = startDatetime.getDay()
+const weekday = weekdayOf(localDayOf(startDatetime)) // utils/business-hours
 const recurringBlocks = await db
   .select()
   .from(employeeRecurringBlocks)

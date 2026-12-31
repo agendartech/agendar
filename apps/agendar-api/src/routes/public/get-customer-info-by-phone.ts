@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -40,6 +40,7 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
                   packageName: z.string(),
                   packageDescription: z.string().nullable(),
                   purchasedAt: z.date(),
+                  expiresAt: z.date().nullable(),
                   remainingSessions: z.number(),
                   totalSessions: z.number(),
                   paid: z.boolean(),
@@ -101,8 +102,6 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
             ),
         })
 
-        console.log(customer)
-
         if (!customer) {
           return reply.status(404).send({
             message: "Customer not found",
@@ -114,6 +113,7 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
             packageName: packages.name,
             packageDescription: packages.description,
             purchasedAt: customerServicePackages.purchasedAt,
+            expiresAt: customerServicePackages.expiresAt,
             remainingSessions: customerServicePackages.remainingSessions,
             totalSessions: customerServicePackages.totalSessions,
             paid: customerServicePackages.paid,
@@ -123,7 +123,12 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
             packages,
             eq(customerServicePackages.servicePackageId, packages.id)
           )
-          .where(eq(customerServicePackages.customerId, customer.id))
+          .where(
+            and(
+              eq(customerServicePackages.customerId, customer.id),
+              isNull(customerServicePackages.canceledAt)
+            )
+          )
 
         const customerLoyaltyData = await db
           .select({
@@ -174,8 +179,6 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
           paid: !!(appointment.paymentType && appointment.paymentAmount),
         }))
 
-        console.log(formattedAppointments)
-
         const formattedPrograms = customerLoyaltyData.map(program => {
           const progress = Math.min(
             (program.points / program.requiredPoints) * 100,
@@ -202,7 +205,8 @@ export async function getCustomerInfoByPhone(app: FastifyInstance) {
           customer: {
             name: customer.name,
             phoneNumber: customer.phoneNumber,
-            birthDate: customer.birthDate,
+            // Rota sem login: o nascimento fica só no painel do salão.
+            birthDate: null,
           },
           packages: customerPackages,
           loyaltyPrograms: formattedPrograms,

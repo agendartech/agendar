@@ -35,7 +35,8 @@ export async function createEmployeeBlock(app: FastifyInstance) {
       async (request, reply) => {
         const { id: employeeId } = request.params
         const { startsAt, endsAt, reason } = request.body
-        const { establishmentId } = await request.getCurrentEstablishmentId()
+        const { establishmentId, actorEmployeeId } =
+          await request.getCurrentEstablishmentId()
 
         if (startsAt >= endsAt) {
           return reply
@@ -47,7 +48,12 @@ export async function createEmployeeBlock(app: FastifyInstance) {
           where: eq(employees.id, employeeId),
         })
 
-        if (!employee || employee.establishmentId !== establishmentId) {
+        // Profissional logado só mexe nos próprios bloqueios.
+        if (
+          !employee ||
+          employee.establishmentId !== establishmentId ||
+          (actorEmployeeId && actorEmployeeId !== employee.id)
+        ) {
           return reply.status(403).send({ message: "Unauthorized" })
         }
 

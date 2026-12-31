@@ -17,6 +17,7 @@ export async function getServiceProfessionals(app: FastifyInstance) {
           serviceId: z.string().uuid(),
         }),
         response: {
+          404: z.undefined(),
           200: z.array(
             z.object({
               id: z.string(),

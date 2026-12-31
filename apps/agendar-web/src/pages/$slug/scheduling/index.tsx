@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ThemeWrapper } from "@/components/theme-wrapper"
 import { getPublicEstablishment } from "@/http/public/get-public-establishment"
 import { SchedulingFromPackage } from "./-components/scheduling-from-package"
 import { SchedulingFromProfessional } from "./-components/scheduling-from-professional"
@@ -7,6 +6,10 @@ import { SchedulingFromService } from "./-components/scheduling-from-service"
 
 export const Route = createFileRoute("/$slug/scheduling/")({
   component: RouteComponent,
+  // Só ao entrar na página. Lembrar o cliente muda o endereço (?cliente=) bem
+  // na hora de ir para o Mercado Pago, e no iPhone recarregar a loja nesse
+  // momento falhava e mostrava a tela de erro.
+  shouldReload: ({ cause }) => cause === "enter",
   loader: async ({ params }) => {
     const slug = params.slug
 
@@ -39,7 +42,7 @@ function RouteComponent() {
   if (!establishment) return
 
   return (
-    <ThemeWrapper theme={establishment.theme}>
+    <div>
       {serviceId && (
         <SchedulingFromService
           serviceId={serviceId}
@@ -61,6 +64,6 @@ function RouteComponent() {
           establishment={establishment}
         />
       )}
-    </ThemeWrapper>
+    </div>
   )
 }

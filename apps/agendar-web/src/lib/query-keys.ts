@@ -51,11 +51,17 @@ export const queryKeys = {
   plan: (id: string) => ["plan", id] as const,
   paymentMethods: ["payment-methods"] as const,
 
+  // Expenses
+  expenses: ["expenses"] as const,
+  expensesReport: (params: { startDate: string; endDate: string }) =>
+    ["expenses", params] as const,
+
   // Reports
   dailyRevenue: (params: { startDate: string; endDate: string }) =>
     ["reports", "daily-revenue", params] as const,
+  // Sob "expenses": mudar despesa ou salário também muda a receita líquida.
   netRevenue: (params: { startDate: string; endDate: string }) =>
-    ["reports", "net-revenue", params] as const,
+    ["expenses", "net-revenue", params] as const,
   averageTicket: (params: { startDate: string; endDate: string }) =>
     ["reports", "average-ticket", params] as const,
   appointmentsCount: (params: { startDate: string; endDate: string }) =>
@@ -70,6 +76,11 @@ export const queryKeys = {
     ["reports", "employee-commission", params] as const,
   employeeRevenue: (params: { startDate: string; endDate: string }) =>
     ["reports", "employee-revenue", params] as const,
+  employeeServices: (params: {
+    employeeId: string
+    startDate: string
+    endDate: string
+  }) => ["reports", "employee-services", params] as const,
   servicesByEmployee: (params: { startDate: string; endDate: string }) =>
     ["reports", "services-by-employee", params] as const,
   monthlyServices: (params: { serviceId?: string }) =>

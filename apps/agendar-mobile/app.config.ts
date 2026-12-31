@@ -18,7 +18,7 @@ const googleServicesFileAndroid = isProduction
 const config: ExpoConfig = {
   name,
   slug: "agendar",
-  version: "1.0.1",
+  version: "1.1.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme,
@@ -32,6 +32,12 @@ const config: ExpoConfig = {
     googleServicesFile: googleServicesFileIos,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // Escolha de imagens dentro do painel. O iPhone oferece a câmera junto
+      // e fecha o aplicativo se o texto dela faltar.
+      NSPhotoLibraryUsageDescription:
+        "O Agendar acessa suas fotos para que você escolha imagens para o logo do estabelecimento, serviços, pacotes e foto dos profissionais.",
+      NSCameraUsageDescription:
+        "O Agendar usa a câmera para que você tire fotos para o logo do estabelecimento, serviços, pacotes e profissionais.",
     },
   },
 
@@ -66,15 +72,6 @@ const config: ExpoConfig = {
             disableFollyCoroutines: true,
           },
         },
-      },
-    ],
-    [
-      "expo-image-picker",
-      {
-        photosPermission:
-          "O Agendar acessa suas fotos para que você escolha imagens para o logo do estabelecimento, serviços, pacotes e foto dos profissionais.",
-        cameraPermission: false,
-        microphonePermission: false,
       },
     ],
     [

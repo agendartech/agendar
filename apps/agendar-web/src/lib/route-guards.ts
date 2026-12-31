@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router"
+import { canAccessAny, type EmployeeArea } from "./employee-permissions"
 import type { RouterContext } from "./router-context"
 
 interface BeforeLoadContext {
@@ -8,10 +9,7 @@ interface BeforeLoadContext {
   }
 }
 
-export async function requireAuth({
-  context,
-  location,
-}: BeforeLoadContext) {
+export async function requireAuth({ context, location }: BeforeLoadContext) {
   if (context.auth.isLoading) {
     return
   }
@@ -26,9 +24,7 @@ export async function requireAuth({
   }
 }
 
-export async function requirePartner({
-  context,
-}: BeforeLoadContext) {
+export async function requirePartner({ context }: BeforeLoadContext) {
   if (context.auth.isLoading) {
     return
   }
@@ -37,5 +33,18 @@ export async function requirePartner({
     throw redirect({
       to: "/app",
     })
+  }
+}
+
+/**
+ * Rota liberável ao profissional por área (cadastro dele); basta uma das
+ * áreas.
+ */
+export function requireArea(...areas: EmployeeArea[]) {
+  return async ({ context }: BeforeLoadContext) => {
+    if (context.auth.isLoading) return
+    if (!canAccessAny(context.auth, areas)) {
+      throw redirect({ to: "/app" })
+    }
   }
 }

@@ -32,9 +32,6 @@ export function commissionToDb(value: string): string {
 export function commissionToFront(value: number | string): string {
   const num = typeof value === "string" ? Number(value) : value
   if (Number.isNaN(num)) return "0"
-  const percentage = num * 100
-  // Remove trailing zeros after decimal point
-  return percentage % 1 === 0
-    ? String(Math.round(percentage))
-    : String(percentage)
+  // Arredonda para tirar o erro do ponto flutuante (0.07 * 100 = 7.000...01)
+  return String(Number((num * 100).toFixed(2)))
 }

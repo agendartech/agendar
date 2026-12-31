@@ -1,29 +1,20 @@
-import * as React from "react"
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
+import { format, parseISO } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useMemo, useState } from "react"
+import { ChartCard, ChartCardMessage } from "@/components/chart-card"
+import { ColumnChart } from "@/components/column-chart"
+import { Button } from "@/components/ui/button"
 import { useDailyRevenue } from "@/hooks/use-daily-revenue"
 import type { GetDailyRevenueParams } from "@/http/reports/get-daily-revenue"
 import { formatPrice } from "@/lib/utils"
 
-const chartConfig = {
-  revenue: {
-    label: "Receita",
-    color: "hsl(var(--chart-1))",
-  },
-} satisfies ChartConfig
+const TITLE = "Receita Diária"
+
+// parseISO lê o dia no fuso do aparelho; new Date("2026-12-01") lê em UTC e,
+// no Brasil, mostra o dia anterior.
+const formatDay = (day: string, pattern: string) =>
+  format(parseISO(day), pattern, { locale: ptBR })
 
 interface DailyRevenueChartProps {
   params: GetDailyRevenueParams
@@ -32,127 +23,95 @@ interface DailyRevenueChartProps {
 export function DailyRevenueChart({ params }: DailyRevenueChartProps) {
   const { data, isLoading, isError } = useDailyRevenue(params)
 
-  const chartData = React.useMemo(() => {
-    if (!data?.items) return []
-    return data.items.map(item => ({
-      date: item.date,
-      value: item.value / 100,
-    }))
+  const chartData = useMemo(() => {
+    const allItems = data?.items ?? []
+    // Começa no primeiro dia com receita: a loja nova que abre no fim do mês
+    // vê logo a sua barra, sem rolar por dias vazios.
+    const firstDay = allItems.findIndex(item => item.value > 0)
+    const items = firstDay >= 0 ? allItems.slice(firstDay) : []
+    const manyMonths =
+      items.length > 0 &&
+      items[0].date.slice(0, 7) !== items[items.length - 1].date.slice(0, 7)
+    return items.map(item => {
+      const value = item.value / 100
+      // "dd/MM" não cabe na coluna estreita de períodos longos. Neles, o dia
+      // 1 mostra o mês.
+      const pattern =
+        items.length <= 15
+          ? "dd/MM"
+          : manyMonths && item.date.endsWith("-01")
+            ? "MMM"
+            : "dd"
+      return {
+        key: item.date,
+        value,
+        label: formatDay(item.date, pattern),
+        description: `${formatDay(item.date, "dd 'de' MMMM")}: ${formatPrice(value)}`,
+      }
+    })
   }, [data])
 
-  const total = React.useMemo(() => {
-    if (!chartData.length) return 0
-    return chartData.reduce((acc, curr) => acc + curr.value, 0)
-  }, [chartData])
+  // Dia tocado no gráfico. Se o período mudar e ele sair, volta para a dica.
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const selectedIndex = chartData.findIndex(item => item.key === selectedDay)
+  const selected = selectedIndex >= 0 ? chartData[selectedIndex] : null
 
-  if (isLoading) {
+  if (isLoading || isError || !chartData.length) {
     return (
-      <Card className="py-0">
-        <CardHeader className="flex flex-col items-stretch border-b !p-0">
-          <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3">
-            <CardTitle>Receita Diária</CardTitle>
-            <CardDescription>Carregando dados...</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="px-2 sm:p-6">
-          <div className="flex items-center justify-center h-[250px]">
-            <p className="text-muted-foreground">Carregando gráfico...</p>
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (isError || !chartData.length) {
-    return (
-      <Card className="py-0">
-        <CardHeader className="flex flex-col items-stretch border-b !p-0">
-          <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3">
-            <CardTitle>Receita Diária</CardTitle>
-            <CardDescription>Erro ao carregar dados</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="px-2 sm:p-6">
-          <div className="flex items-center justify-center h-[250px]">
-            <p className="text-muted-foreground">
-              Não foi possível carregar o gráfico
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <ChartCardMessage title={TITLE} isLoading={isLoading} isError={isError} />
     )
   }
 
   return (
-    <Card className="py-0">
-      <CardHeader className="flex flex-col items-stretch border-b !p-0 sm:flex-row">
-        <div className="flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:!py-6">
-          <CardTitle>Receita Diária</CardTitle>
-          <CardDescription>
-            Mostrando receita do período selecionado
-          </CardDescription>
-        </div>
-        <div className="flex">
-          <div className="data-[active=true]:bg-muted/50 relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left sm:border-t-0 sm:border-l sm:px-8 sm:py-6">
-            <span className="text-muted-foreground text-xs">
-              {chartConfig.revenue.label} Total
-            </span>
-            <span className="text-lg leading-none font-bold sm:text-3xl">
-              {formatPrice(total)}
-            </span>
+    <ChartCard title={TITLE}>
+      <div className="mb-2 flex min-h-16 items-center">
+        {selected ? (
+          <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-2 sm:max-w-xs dark:border-red-900 dark:bg-red-950/40">
+            <div aria-live="polite">
+              <p className="text-xs text-muted-foreground">
+                Receita de {formatDay(selected.key, "dd 'de' MMMM")}
+              </p>
+              <p className="text-lg font-bold text-red-600 dark:text-red-400">
+                {formatPrice(selected.value)}
+              </p>
+            </div>
+            {/* Em período longo as colunas são estreitas para acertar o dia
+                no toque: as setas ajustam. */}
+            <div className="flex shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Dia anterior"
+                disabled={selectedIndex === 0}
+                onClick={() => setSelectedDay(chartData[selectedIndex - 1].key)}
+              >
+                <ChevronLeft />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Próximo dia"
+                disabled={selectedIndex === chartData.length - 1}
+                onClick={() => setSelectedDay(chartData[selectedIndex + 1].key)}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent className="px-2 sm:p-6">
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-[250px] w-full"
-        >
-          <BarChart
-            accessibilityLayer
-            data={chartData}
-            margin={{
-              left: 12,
-              right: 12,
-            }}
-          >
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={32}
-              tickFormatter={value => {
-                const date = new Date(value)
-                return date.toLocaleDateString("pt-BR", {
-                  day: "2-digit",
-                  month: "short",
-                })
-              }}
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  className="w-[180px]"
-                  nameKey="revenue"
-                  labelFormatter={value => {
-                    return new Date(value).toLocaleDateString("pt-BR", {
-                      day: "2-digit",
-                      month: "long",
-                      year: "numeric",
-                    })
-                  }}
-                  formatter={value => {
-                    return formatPrice(value as number)
-                  }}
-                />
-              }
-            />
-            <Bar dataKey="value" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Toque em uma barra para ver a receita do dia
+          </p>
+        )}
+      </div>
+      <ColumnChart
+        data={chartData}
+        color="#EF4444"
+        selectedKey={selected?.key}
+        onSelect={setSelectedDay}
+        showValues
+        decimals={1}
+      />
+    </ChartCard>
   )
 }

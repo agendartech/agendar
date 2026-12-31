@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useUpdateService } from "@/hooks/use-services"
 import { getCategories } from "@/http/categories/get-categories"
 import { deleteService } from "@/http/services/delete-service"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { uploadImage } from "@/lib/upload-image"
 import { convertCentsToUnmasked, formatDurationToString } from "@/lib/utils"
 import { type Service, updateServiceSchema } from "@/lib/validations/service"
@@ -102,7 +103,7 @@ export function UpdateServiceForm({ service }: { service: Service }) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8 max-w-md"
+        className={WIDE_FORM}
       >
         <FormField
           control={form.control}
@@ -193,10 +194,7 @@ export function UpdateServiceForm({ service }: { service: Service }) {
             <FormItem>
               <FormLabel>Descrição</FormLabel>
               <FormControl>
-                <Textarea
-                 
-                  {...field}
-                />
+                <Textarea {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -232,7 +230,6 @@ export function UpdateServiceForm({ service }: { service: Service }) {
                   mask="currency"
                   currency="BRL"
                   locale="pt-BR"
-                 
                   value={field.value}
                   onValueChange={(_maskedValue, unmaskedValue) => {
                     field.onChange(unmaskedValue)
@@ -249,12 +246,9 @@ export function UpdateServiceForm({ service }: { service: Service }) {
           name="durationInMinutes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Duração do serviço</FormLabel>
+              <FormLabel>Duração do serviço (minutos)</FormLabel>
               <FormControl>
-                <Input
-                 
-                  {...field}
-                />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -275,7 +269,7 @@ export function UpdateServiceForm({ service }: { service: Service }) {
             onClick={async () => {
               if (
                 confirm(
-                  "Tem certeza que deseja excluir este serviço? Todos os dados relacionados serão excluídos."
+                  "Tem certeza que deseja excluir este serviço? Os atendimentos já feitos continuam nos relatórios e os agendamentos em aberto serão cancelados."
                 )
               ) {
                 await deleteServiceMutate(service.id)

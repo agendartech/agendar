@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { useAuth } from "@/hooks/use-auth"
+import { usePanelHomeScreen } from "@/lib/home-screen"
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
@@ -7,6 +8,7 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   const { isLoading } = useAuth()
+  usePanelHomeScreen(null)
 
   if (isLoading) {
     return (

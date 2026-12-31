@@ -1,11 +1,11 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
 import { db } from "@/db"
 import { customers } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
-import { customerSchema } from "@/utils/schemas/customers"
+import { customerSchema, whatsappOptOutSchema } from "@/utils/schemas/customers"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
 import { BadRequestError } from "../_erros/bad-request-error"
 
@@ -25,7 +25,9 @@ export async function getCustomer(app: FastifyInstance) {
             id: z.string().uuid(),
           }),
           response: {
-            201: customerSchema,
+            201: customerSchema.extend({
+              whatsappOptOut: whatsappOptOutSchema,
+            }),
           },
         },
       },
@@ -36,7 +38,8 @@ export async function getCustomer(app: FastifyInstance) {
         const result = await db.query.customers.findFirst({
           where: and(
             eq(customers.establishmentId, establishmentId),
-            eq(customers.id, id)
+            eq(customers.id, id),
+            isNull(customers.deletedAt)
           ),
         })
 

@@ -74,7 +74,7 @@ export function CustomerPackages({ customerId }: CustomerPackagesProps) {
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-6">
         <Package className="h-5 w-5" />
-        <h2 className="text-xl font-semibold">Pacotes de Serviços</h2>
+        <h2 className="text-xl font-semibold">Pacotes de serviços</h2>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

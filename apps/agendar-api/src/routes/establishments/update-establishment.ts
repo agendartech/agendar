@@ -6,7 +6,9 @@ import { db } from "@/db"
 import { establishments } from "@/db/schema"
 import { auth } from "@/middlewares/auth"
 import { BadRequestError } from "@/routes/_erros/bad-request-error"
+import { assertNoAutoRenewals } from "@/utils/online-payments"
 import { establishmentHeaderSchema } from "@/utils/schemas/headers"
+import { isUniqueViolation } from "@/utils/unique-violation"
 
 export async function updateEstablishment(app: FastifyInstance) {
   await app.register(async app => {
@@ -36,6 +38,10 @@ export async function updateEstablishment(app: FastifyInstance) {
               .enum(["blue", "green", "purple", "orange", "red"])
               .optional(),
             active: z.boolean().optional(),
+            customerSignupMode: z.enum(["simple", "full"]).optional(),
+            packagesEnabled: z.boolean().optional(),
+            productsEnabled: z.boolean().optional(),
+            clubEnabled: z.boolean().optional(),
           }),
           response: {
             204: z.null(),
@@ -45,6 +51,9 @@ export async function updateEstablishment(app: FastifyInstance) {
       async (request, reply) => {
         const { establishmentId } = await request.getCurrentEstablishmentId()
         const data = request.body
+        if (data.clubEnabled === false) {
+          await assertNoAutoRenewals(establishmentId)
+        }
 
         try {
           await db
@@ -52,12 +61,7 @@ export async function updateEstablishment(app: FastifyInstance) {
             .set({ ...data })
             .where(eq(establishments.id, establishmentId))
         } catch (error) {
-          if (
-            error &&
-            typeof error === "object" &&
-            "code" in error &&
-            error.code === "23505"
-          ) {
+          if (isUniqueViolation(error)) {
             throw new BadRequestError(
               "Já existe um estabelecimento com este slug. Por favor, escolha outro."
             )
@@ -65,7 +69,7 @@ export async function updateEstablishment(app: FastifyInstance) {
           throw error
         }
 
-        return reply.status(204).send()
+        return reply.status(204).send(null)
       }
     )
   })

@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { differenceInCalendarDays } from "date-fns"
 import {
   AlertCircle,
   Calendar,
+  Crown,
   Loader2,
   Package,
   Search,
@@ -36,8 +38,21 @@ import {
   type GetCustomerInfoByPhoneResponse,
 } from "@/http/customers/get-customer-info-by-phone"
 import { cancelAppointmentPublic } from "@/http/public/cancel-appointment-public"
+import {
+  adoptCustomerFromUrl,
+  forgetCustomer,
+  saveCustomer,
+  syncCustomerToUrl,
+  useSavedCustomer,
+} from "@/lib/customer-session"
 import { maskPhone } from "@/lib/masks"
+import {
+  rememberAppointmentStatus,
+  useCustomerAppointmentWatcher,
+} from "@/lib/use-customer-appointment-watcher"
 import { cn } from "@/lib/utils"
+import { CustomerClubTab } from "./customer-club-tab"
+import { OnlinePurchases } from "./online-purchases"
 
 interface CustomerSearchProps {
   slug: string
@@ -62,6 +77,38 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
 
   const queryClient = useQueryClient()
 
+  // Atalho da Tela de Início aberto com `?cliente=`: entra identificado.
+  React.useEffect(() => adoptCustomerFromUrl(slug), [slug])
+
+  // Login automático: cliente que já agendou ou consultou neste aparelho.
+  const savedCustomer = useSavedCustomer(slug)
+  useCustomerAppointmentWatcher(slug, compact ? savedCustomer : null)
+
+  // Endereço com o celular, para o atalho da Tela de Início levar o cliente.
+  const savedPhone = savedCustomer?.phone ?? null
+  React.useEffect(() => {
+    if (compact) syncCustomerToUrl(savedPhone)
+  }, [compact, savedPhone])
+
+  function openSavedCustomer() {
+    if (!savedCustomer) return
+    lastSearchedPhoneRef.current = savedCustomer.phone
+    setPhoneNumber(maskPhone(savedCustomer.phone))
+    searchCustomerMutation.mutate(savedCustomer.phone)
+  }
+
+  // "Sair (não é você?)" no perfil apaga o cliente salvo: limpa a consulta.
+  const hadSavedCustomer = React.useRef(!!savedCustomer)
+  React.useEffect(() => {
+    if (hadSavedCustomer.current && !savedCustomer) {
+      lastSearchedPhoneRef.current = null
+      setCustomerData(null)
+      setPhoneNumber("")
+      setIsModalOpen(false)
+    }
+    hadSavedCustomer.current = !!savedCustomer
+  }, [savedCustomer])
+
   const searchCustomerMutation = useMutation({
     mutationFn: async (phone: string) => {
       return await GetCustomerInfoByPhone({ slug, phone })
@@ -70,10 +117,19 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
       setCustomerData(data)
       setIsModalOpen(true)
       setError(null)
+      saveCustomer(slug, {
+        phone: data.customer.phoneNumber,
+        name: data.customer.name,
+      })
     },
-    onError: () => {
+    onError: (_error, phone) => {
       setCustomerData(null)
       lastSearchedPhoneRef.current = null
+      // Cliente lembrado que não existe mais no salão: volta a pedir o telefone.
+      if (savedCustomer?.phone === phone) {
+        forgetCustomer(slug)
+        toast.error("Não encontramos seu cadastro. Informe seu telefone.")
+      }
       setError("Cliente não encontrado. Verifique o número e tente novamente.")
     },
   })
@@ -88,7 +144,8 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
     }) => {
       return await cancelAppointmentPublic({ slug, id, phoneNumber })
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      rememberAppointmentStatus(slug, variables.id, "canceled")
       toast.success("Agendamento cancelado com sucesso!")
       setCancelDialogOpen(false)
       setAppointmentToCancel(null)
@@ -142,6 +199,12 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
     }
   }
 
+  // No modo compacto (topo do link) não há espaço para a mensagem embaixo
+  // do campo: mostra o erro num aviso, senão o cliente não vê nada.
+  React.useEffect(() => {
+    if (compact && error) toast.error(error)
+  }, [compact, error])
+
   React.useEffect(() => {
     const cleanPhone = phoneNumber.replace(/\D/g, "")
 
@@ -174,30 +237,52 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
   if (compact) {
     return (
       <>
-        <div className="relative flex-1 sm:min-w-[250px]">
-          <Input
-            placeholder="Consulta de agendamos, pacotes e fidelidade"
-            value={phoneNumber}
-            onChange={e => setPhoneNumber(maskPhone(e.target.value))}
-            className={cn("pr-9 h-10", error && "border-destructive")}
-            onKeyDown={e => {
-              if (e.key === "Enter") {
-                handleSearch()
-              }
-            }}
-          />
-          {searchCustomerMutation.isPending ? (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-          ) : (
-            <button
-              type="button"
-              onClick={handleSearch}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-accent rounded-sm transition-colors"
+        {savedCustomer ? (
+          <div className="flex flex-1 items-center gap-2 sm:min-w-[250px]">
+            <Button
+              variant="outline"
+              className="h-10 flex-1 justify-center gap-2"
+              onClick={openSavedCustomer}
+              disabled={searchCustomerMutation.isPending}
             >
-              <Search className="h-4 w-4 text-muted-foreground" />
-            </button>
-          )}
-        </div>
+              {searchCustomerMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Calendar className="h-4 w-4" />
+              )}
+              <span className="truncate">Meus agendamentos</span>
+            </Button>
+          </div>
+        ) : (
+          <div className="relative flex-1 sm:min-w-[250px]">
+            <Input
+              placeholder="Meus agendamentos"
+              inputMode="tel"
+              value={phoneNumber}
+              onChange={e => setPhoneNumber(maskPhone(e.target.value))}
+              className={cn(
+                "px-9 h-10 text-center",
+                error && "border-destructive"
+              )}
+              onKeyDown={e => {
+                if (e.key === "Enter") {
+                  handleSearch()
+                }
+              }}
+            />
+            {searchCustomerMutation.isPending ? (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+            ) : (
+              <button
+                type="button"
+                onClick={handleSearch}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-accent rounded-sm transition-colors"
+              >
+                <Search className="h-4 w-4 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        )}
 
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogContent
@@ -217,27 +302,34 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                 defaultValue="appointments"
                 className="flex-1 overflow-hidden flex flex-col"
               >
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid h-auto w-full grid-cols-4">
                   <TabsTrigger
                     value="appointments"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Calendar className="h-4 w-4" />
                     Agendamentos
                   </TabsTrigger>
                   <TabsTrigger
                     value="packages"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Package className="h-4 w-4" />
                     Pacotes
                   </TabsTrigger>
                   <TabsTrigger
                     value="loyalty"
-                    className="flex items-center gap-2"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                   >
                     <Trophy className="h-4 w-4" />
                     Fidelidade
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="club"
+                    className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
+                  >
+                    <Crown className="h-4 w-4" />
+                    Assinatura
                   </TabsTrigger>
                 </TabsList>
 
@@ -376,6 +468,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                     value="packages"
                     className="space-y-3 m-0 h-full"
                   >
+                    <OnlinePurchases slug={slug} kind="package" />
                     {customerData.packages.length > 0 ? (
                       <div className="space-y-3">
                         {customerData.packages.map((pkg, index) => (
@@ -400,7 +493,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                       : "bg-yellow-100 text-yellow-700"
                                   )}
                                 >
-                                  {pkg.paid ? "Pago" : "Pendente"}
+                                  {pkg.paid ? "Pago" : "Aguardando pagamento"}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -424,6 +517,11 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                   </p>
                                 </div>
                               </div>
+                              {pkg.expiresAt && (
+                                <p className="text-xs text-muted-foreground">
+                                  {packageExpiryText(pkg.expiresAt)}
+                                </p>
+                              )}
                             </div>
                           </Card>
                         ))}
@@ -483,6 +581,13 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                         <p>Nenhum programa de fidelidade encontrado.</p>
                       </div>
                     )}
+                  </TabsContent>
+
+                  <TabsContent value="club" className="m-0 h-full space-y-3">
+                    <CustomerClubTab
+                      slug={slug}
+                      phone={customerData.customer.phoneNumber}
+                    />
                   </TabsContent>
                 </div>
               </Tabs>
@@ -595,27 +700,34 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
               defaultValue="appointments"
               className="flex-1 overflow-hidden flex flex-col"
             >
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid h-auto w-full grid-cols-4">
                 <TabsTrigger
                   value="appointments"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Calendar className="h-4 w-4" />
                   Agendamentos
                 </TabsTrigger>
                 <TabsTrigger
                   value="packages"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Package className="h-4 w-4" />
                   Pacotes
                 </TabsTrigger>
                 <TabsTrigger
                   value="loyalty"
-                  className="flex items-center gap-2"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
                 >
                   <Trophy className="h-4 w-4" />
                   Fidelidade
+                </TabsTrigger>
+                <TabsTrigger
+                  value="club"
+                  className="flex h-auto flex-col gap-0.5 px-1 py-1.5 text-[11px] leading-tight sm:flex-row sm:gap-2 sm:text-sm"
+                >
+                  <Crown className="h-4 w-4" />
+                  Assinatura
                 </TabsTrigger>
               </TabsList>
 
@@ -750,6 +862,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
 
                 {/* Packages Tab */}
                 <TabsContent value="packages" className="space-y-3 m-0 h-full">
+                  <OnlinePurchases slug={slug} kind="package" />
                   {customerData.packages.length > 0 ? (
                     <div className="space-y-3">
                       {customerData.packages.map((pkg, index) => (
@@ -774,7 +887,7 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                     : "bg-yellow-100 text-yellow-700"
                                 )}
                               >
-                                {pkg.paid ? "Pago" : "Pendente"}
+                                {pkg.paid ? "Pago" : "Aguardando pagamento"}
                               </span>
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -796,6 +909,11 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                                 </p>
                               </div>
                             </div>
+                            {pkg.expiresAt && (
+                              <p className="text-xs text-muted-foreground">
+                                {packageExpiryText(pkg.expiresAt)}
+                              </p>
+                            )}
                           </div>
                         </Card>
                       ))}
@@ -856,6 +974,13 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
                     </div>
                   )}
                 </TabsContent>
+
+                <TabsContent value="club" className="m-0 h-full space-y-3">
+                  <CustomerClubTab
+                    slug={slug}
+                    phone={customerData.customer.phoneNumber}
+                  />
+                </TabsContent>
               </div>
             </Tabs>
           )}
@@ -900,4 +1025,14 @@ export function CustomerSearch({ slug, compact = false }: CustomerSearchProps) {
       </AlertDialog>
     </>
   )
+}
+
+/** "Vence em 10/01/2027 · faltam 19 dias" (ou "Venceu em ..."). */
+function packageExpiryText(expiresAt: string) {
+  const date = new Date(expiresAt)
+  const label = date.toLocaleDateString("pt-BR")
+  const days = differenceInCalendarDays(date, new Date())
+  if (days < 0) return `Venceu em ${label}`
+  if (days === 0) return `Vence hoje (${label})`
+  return `Vence em ${label} · ${days === 1 ? "falta 1 dia" : `faltam ${days} dias`}`
 }

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { getErrorMessage } from "@/lib/error-message"
+import { WIDE_FORM } from "@/lib/form-layout"
 import { requirePartner } from "@/lib/route-guards"
 import { ChevronLeft, Loader2, Plus, Trash } from "lucide-react"
 import React from "react"
@@ -102,7 +103,7 @@ function NewLoyaltyProgram() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-8 max-w-lg"
+          className={WIDE_FORM}
         >
           <FormField
             control={form.control}

@@ -33,7 +33,7 @@ export async function stripeWebhook(app: FastifyInstance) {
         event = stripe.webhooks.constructEvent(
           rawBody,
           sig,
-          env.STRIPE_WEBHOOK_SECRET
+          env.STRIPE_WEBHOOK_SECRET ?? ""
         )
       } catch (err) {
         request.log.error(err, "Webhook signature verification failed")
@@ -98,7 +98,10 @@ export async function stripeWebhook(app: FastifyInstance) {
             })
           }
 
-          request.log.info({ partnerId, planId }, "Subscription created/updated")
+          request.log.info(
+            { partnerId, planId },
+            "Subscription created/updated"
+          )
           break
         }
 

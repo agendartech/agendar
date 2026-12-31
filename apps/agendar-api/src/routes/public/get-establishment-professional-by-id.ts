@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 import z from "zod"
@@ -14,6 +14,7 @@ export async function getEstablishmentProfessionalById(app: FastifyInstance) {
         summary: "Buscar profissional da loja pelo ID",
         params: z.object({ slug: z.string(), id: z.string() }),
         response: {
+          404: z.undefined(),
           200: z.object({
             id: z.string(),
             name: z.string(),
@@ -34,7 +35,11 @@ export async function getEstablishmentProfessionalById(app: FastifyInstance) {
       if (!est) return reply.status(404).send()
 
       const result = await db.query.employees.findFirst({
-        where: and(eq(employees.establishmentId, est.id), eq(employees.id, id)),
+        where: and(
+          eq(employees.establishmentId, est.id),
+          eq(employees.id, id),
+          isNull(employees.deletedAt)
+        ),
         columns: {
           id: true,
           name: true,
@@ -42,6 +47,8 @@ export async function getEstablishmentProfessionalById(app: FastifyInstance) {
           biography: true,
         },
       })
+
+      if (!result) return reply.status(404).send()
 
       return reply.send(result)
     }

@@ -7,6 +7,7 @@ import { getCustomer } from "@/routes/customers/get-customer"
 import { getCustomers } from "@/routes/customers/get-customers"
 import { getAvailability } from "@/routes/customers/get-establishment-availability"
 import { getLoyaltyByEstablishmentAndService } from "@/routes/customers/get-loyalty-by-establishment-and-service"
+import { importCustomers } from "@/routes/customers/import-customers"
 import { listCustomerAppointments } from "@/routes/customers/list-customer-appointments"
 import { listCustomerLoyaltyPrograms } from "@/routes/customers/list-customer-loyalty-programs"
 import { listCustomerPackages } from "@/routes/customers/list-customer-packages"
@@ -18,6 +19,7 @@ export async function customersRoutes(app: FastifyInstance) {
   await getCustomers(app)
   await deleteCustomer(app)
   await createCustomer(app)
+  await importCustomers(app)
   await updateCustomer(app)
   await getAvailability(app)
   await listCustomerPackages(app)
