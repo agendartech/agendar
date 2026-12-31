@@ -44,7 +44,7 @@ import { setServiceDone } from "@/http/appointments/set-service-done"
 import { getEmployees } from "@/http/employees/get-employees"
 import { canAccess, canAccessAny } from "@/lib/employee-permissions"
 import { requireArea } from "@/lib/route-guards"
-import { cn } from "@/lib/utils"
+import { cn, textColorOn } from "@/lib/utils"
 import { SHOW_ALL } from "../-components/appointments-filters"
 import { AppointmentsSkeleton } from "../-components/appointments-skeleton"
 import { CancelDialog } from "../-components/cancel-dialog"
@@ -618,8 +618,11 @@ function AppointmentCard({
             </p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span
-                className="min-w-0 truncate rounded-[4px] border-2 px-2 py-0.5 text-xs font-bold"
-                style={{ borderColor: appointment.professional.color }}
+                className="min-w-0 truncate rounded-[4px] px-2 py-0.5 text-xs font-bold"
+                style={{
+                  backgroundColor: appointment.professional.color,
+                  color: textColorOn(appointment.professional.color),
+                }}
               >
                 {appointment.professional.name}
               </span>
