@@ -129,6 +129,9 @@ conta nativos.
 - **Risco na Apple (Guideline 4.2, Minimum Functionality):** a Apple recusa
   aplicativos que são só um site. Nas notas para o revisor, citar os avisos de
   agendamento, a impressão, o compartilhamento de PDF e o login nativo.
+- **Notas para o revisor:** texto pronto em
+  [`publicacao-1.1.0.md`](publicacao-1.1.0.md). O da recusa 2.1, abaixo,
+  descreve as telas do aplicativo antigo.
 - **Capturas de tela:** refazer, o visual mudou.
 - **Testar antes em aparelho real** (perfil `preview`): login, aviso recebido e
   tocado, foto do logo, PDF, impressão, Mercado Pago, teclado e botão voltar.
