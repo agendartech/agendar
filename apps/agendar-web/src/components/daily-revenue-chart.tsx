@@ -109,6 +109,7 @@ export function DailyRevenueChart({ params }: DailyRevenueChartProps) {
         color="#EF4444"
         selectedKey={selected?.key}
         onSelect={setSelectedDay}
+        showValues
       />
     </ChartCard>
   )
